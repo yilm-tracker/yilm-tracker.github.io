@@ -61,6 +61,7 @@ function season(t){
   return s+`</svg>`;
 }
 function draw(med){
+  if(med==='s')return sgDraw();if(med==='m')med=true;else if(med==='h')med=false;
   const o=med?M:H;
   const wl=x=>{const e=T[x];return med?[e[0]+e[2],e[1]+G-e[2]]:[e[0],e[1]]};
   document.getElementById('list').innerHTML=o.map((t,i)=>{
@@ -134,17 +135,36 @@ function dtab(med){
   box.innerHTML='<div class="dtp">'+h+'</tbody></table></div>';
   if(!box.dataset.w){box.dataset.w=1;box.addEventListener('click',e=>{
     const th=e.target.closest('th.srt');if(th){const k=th.dataset.k;box.dataset.d=box.dataset.k===k?-(+box.dataset.d||1):1;box.dataset.k=k===box.dataset.k&&+box.dataset.d===1?'seed':k;if(box.dataset.k==='seed')box.dataset.d=1;dtab(document.getElementById('bm').getAttribute('aria-pressed')==='true');return}
+    const sg=e.target.closest('.sgt');if(sg){sgGo(sg.dataset.sg);return}
     const tr=e.target.closest('tr.dtr');if(!tr)return;const c=document.querySelector('#list .r[data-t="'+CSS.escape(tr.dataset.t)+'"]');
     if(c){c.scrollIntoView({behavior:'smooth',block:'start'});c.classList.remove('dfl');void c.offsetWidth;c.classList.add('dfl')}})}
 }
 const list=document.getElementById('list');
 function toggle(row){const t=row.dataset.t;OPEN.has(t)?OPEN.delete(t):OPEN.add(t);const op=OPEN.has(t);row.classList.toggle('open',op);row.setAttribute('aria-expanded',op);row.querySelector('.strip').hidden=!op}
-list.addEventListener('click',e=>{if(e.target.closest('.strip'))return;if(e.target.closest('.fab')){setTimeout(()=>{const n=document.querySelector('nav.tabs');n&&n.scrollIntoView({block:'start'})},0);return}const r=e.target.closest('.r');if(r)toggle(r)});
+// shotgun rows (SG-1): the row's own button opens / closes its weeks; rows toggle independently
+function sgTog(row){const t=row.dataset.t,b=row.querySelector('.sgh'),x=row.querySelector('.sgx');if(!b||!x)return;SGO.has(t)?SGO.delete(t):SGO.add(t);const op=SGO.has(t);
+  row.classList.toggle('open',op);b.setAttribute('aria-expanded',op);x.hidden=!op;if(op)sgFit()}
+// a tally press (card or desktop table): Shotgun mode with that team open, its row top under the nav band (+16px), focus on its button
+function sgGo(t){SGO=new Set([t]);set('s');const r=document.querySelector('#list .sgr[data-t="'+CSS.escape(t)+'"]');if(!r)return;
+  const y=r.getBoundingClientRect().top+scrollY-((parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--tnh'))||0)+16);
+  scrollTo({top:y,behavior:'instant'});const b=r.querySelector('.sgh');b&&b.focus({preventScroll:true})}
+list.addEventListener('click',e=>{const sg=e.target.closest('.sgt');if(sg){e.stopPropagation();sgGo(sg.dataset.sg);return}
+  const sh=e.target.closest('.sgh');if(sh){sgTog(sh.closest('.sgr'));return}if(e.target.closest('.sgr'))return;
+  if(e.target.closest('.strip'))return;if(e.target.closest('.fab')){setTimeout(()=>{const n=document.querySelector('nav.tabs');n&&n.scrollIntoView({block:'start'})},0);return}const r=e.target.closest('.r');if(r)toggle(r)});
 list.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.classList.contains('r')){e.preventDefault();toggle(e.target)}});
 const bh=document.getElementById('bh'),bm=document.getElementById('bm');
-function set(med){bh.setAttribute('aria-pressed',!med);bm.setAttribute('aria-pressed',med);draw(med);dtab(med);
-  if(window.tileFit)tileFit();tnFit();s2Fit();sbFit();if(window.rrFit)rrFit();if(window.nrdFit)nrdFit();if(typeof rniSnap==='function')rniSnap();if(window.dsFit)dsFit()}  // names, Could have, streak tiles, desktop Nerd stack and the rank art's pixel snap too, in load order (2026-11-16, J1: rrFit ran 2 frames later on unfitted names, then tnFit moved the stat lines under it; a click fires no change, so rniSnap never ran)  // draw() rebuilds the rows: size their chips, then re-fit the stat lines as on load (2026-11-13; a press left Luck cut until a resize)
-bh.onclick=()=>set(false);bm.onclick=()=>set(true);
+// Shotgun (SG-1): a third button, only where SGT exists (BBP current season); YILM and past seasons keep the two-button switch byte-identical
+let bs=null;if(typeof SGT!=='undefined'){bs=document.createElement('button');bs.id='bs';bs.setAttribute('aria-pressed','false');bs.innerHTML='Shotgun';bm.after(bs);bm.parentElement.classList.add('tg3');
+}
+// MODE = 'h' | 'm' | 's' (Shotgun). set() takes a mode; a boolean still means Median (true) / H2H (false)
+let MODE='h';
+function set(med){const md=med===true?'m':med===false?'h':med;MODE=md;const s=md==='s';
+  bh.setAttribute('aria-pressed',md==='h');bm.setAttribute('aria-pressed',md==='m');if(bs)bs.setAttribute('aria-pressed',s);
+  const pn=document.querySelector('.pane-st');if(pn&&pn.classList.contains('sgm')!==s){pn.classList.toggle('sgm',s);const dn=pn.querySelector('.dens');if(dn)dn.inert=s}
+  if(!s)SGO=new Set();
+  draw(md);if(s){const d=document.getElementById('dtab');if(d)d.innerHTML=''}else dtab(md==='m');
+  if(window.tileFit)tileFit();tnFit();s2Fit();sbFit();if(window.rrFit)rrFit();if(window.nrdFit)nrdFit();if(typeof rniSnap==='function')rniSnap();if(window.dsFit)dsFit();if(s)sgFit()}  // names, Could have, streak tiles, desktop Nerd stack and the rank art's pixel snap too, in load order (2026-11-16, J1: rrFit ran 2 frames later on unfitted names, then tnFit moved the stat lines under it; a click fires no change, so rniSnap never ran)  // draw() rebuilds the rows: size their chips, then re-fit the stat lines as on load (2026-11-13; a press left Luck cut until a resize)
+bh.onclick=()=>set(false);bm.onclick=()=>set(true);if(bs)bs.onclick=()=>{SGO=new Set();set('s')};
 draw(false);if(!FL())dtab(false);
 if(typeof AVR!=='undefined')document.querySelectorAll('.pav[data-avt]').forEach(e=>{const r=AVR[e.dataset.avt];if(r)e.classList.add('av','av-'+r);else e.classList.add('nl')});
 function pfit(){document.querySelectorAll('.pr .pav.av+.psn').forEach(el=>{if(!el.offsetParent)return;el.style.fontSize='';let f=parseFloat(getComputedStyle(el).fontSize);while((el.scrollHeight>el.clientHeight+1||el.scrollWidth>el.clientWidth+1)&&f>11){f-=0.5;el.style.fontSize=f+'px'}})}
@@ -154,7 +174,7 @@ pfit();document.addEventListener('change',()=>requestAnimationFrame(pfit));
 function capC(e){const c=getComputedStyle(e),fs=parseFloat(c.fontSize);_cv.font=`${c.fontWeight} ${fs}px ${c.fontFamily}`;const m=_cv.measureText('H'),a=m.fontBoundingBoxAscent,d=m.fontBoundingBoxDescent,lh=c.lineHeight==='normal'?a+d:parseFloat(c.lineHeight);
   return {lh,c:(lh-a-d)/2+d+m.actualBoundingBoxAscent/2}}
 function mvAl(){
-  document.querySelectorAll('.board .r .nm').forEach(n=>{if(!n.offsetParent)return;const t=n.querySelector('.tn'),v=n.querySelector('.mv'),f=n.querySelector('.fab');if(!t)return;
+  document.querySelectorAll('.board .r:not(.sg0) .nm').forEach(n=>{if(!n.offsetParent)return;const t=n.querySelector('.tn'),v=n.querySelector('.mv'),f=n.querySelector('.fab');if(!t)return;
   const cap=e=>{const c=getComputedStyle(e);_cv.font=`${c.fontWeight} ${c.fontSize} ${c.fontFamily}`;return _cv.measureText('H').actualBoundingBoxAscent};
   if(v)v.style.verticalAlign=((cap(t)-cap(v))/2)+'px';
   // top of the name's capitals level with the top of the team logo
@@ -171,11 +191,13 @@ function tnFit(){
   // every row's record is laid out once as H2H and once as Median (the strings and .rr4 rule of draw()), read in one layout each, then
   // put back, so a name never refits when H2H / Median switches (Median "10-10" is wider than "5-5")
   const R=[...document.querySelectorAll('.board .r')].map(r=>[r.querySelector(':scope>.nm'),r.querySelector('.side .rr'),r.dataset.t]).filter(([n,k])=>n&&k&&n.offsetParent);
-  R.forEach(([n])=>n.style.paddingRight='');const gap=([n,k])=>(n.getBoundingClientRect().right-Math.min(...[...k.children].map(c=>c.getBoundingClientRect().left)))/dsK(n)+6;
+  R.forEach(([n])=>n.style.paddingRight='');const gap=([n,k])=>(n.getBoundingClientRect().right-Math.min(...[...k.children].filter(c=>!c.classList.contains('sgm')).map(c=>c.getBoundingClientRect().left)))/dsK(n)+6;
   const kb=R.map(([,k])=>[k.firstElementChild,k.firstElementChild&&k.firstElementChild.textContent,k.classList.contains('rr4')]);let pr=0;
-  if(typeof T!=='undefined'&&typeof G!=='undefined')[0,1].forEach(md=>{R.forEach(([,k,t],i)=>{const e=T[t],b=kb[i][0];if(!e||!b)return;const a=md?[e[0]+e[2],e[1]+G-e[2]]:[e[0],e[1]];
+  // Shotgun mode (SG-1b): the right column holds the count + mug, not a record: names end 6px before its ink box, measured as it stands
+  const SGR_=R.length&&R[0][0].closest('.sgr');
+  if(!SGR_&&typeof T!=='undefined'&&typeof G!=='undefined')[0,1].forEach(md=>{R.forEach(([,k,t],i)=>{const e=T[t],b=kb[i][0];if(!e||!b)return;const a=md?[e[0]+e[2],e[1]+G-e[2]]:[e[0],e[1]];
     b.textContent=a[0]+'-'+a[1];k.classList.toggle('rr4',(String(a[0])+String(a[1])).length>2)});pr=Math.max(pr,...R.map(gap))});
-  R.forEach(([,k],i)=>{const [b,tx,c4]=kb[i];if(b)b.textContent=tx;k.classList.toggle('rr4',c4)});pr=Math.max(pr,...R.map(gap));R.forEach(([n])=>n.style.paddingRight=pr+'px');
+  R.forEach(([,k],i)=>{const [b,tx,c4]=kb[i];if(b)b.textContent=tx;k.classList.toggle('rr4',c4)});if(SGR_){const P=R.map(([n,k])=>(n.getBoundingClientRect().right-k.getBoundingClientRect().left)/dsK(n)+12);R.forEach(([n],i)=>n.style.paddingRight=P[i]+'px')}else{pr=Math.max(pr,...R.map(gap));R.forEach(([n])=>n.style.paddingRight=pr+'px')}
   // the ▲/▼ change marker differs by mode too (H2H "▲1", Median "–"): each row's marker keeps the width of the wider of its two
   // (min-width in em of the marker's own size; the glyphs do not move), so the name fits the same in both modes (2026-11-17, job 2)
   if(typeof PH!=='undefined'&&typeof PM!=='undefined'&&typeof H!=='undefined'&&typeof M!=='undefined'){const tri=p=>`<svg class="tri" viewBox="0 0 8 7" aria-hidden="true"><path d="${p}"/></svg>`;
@@ -465,8 +487,8 @@ function dtPanels(box){
   box.innerHTML=groups.map((g,i)=>{const b=g.band,bh=b.querySelector('.dtbh'),em=bh&&bh.querySelector('em');if(em)em.remove();
     const band=`<tr class="${b.className}"><td class="dtbb" colspan="${NS}">${bh?bh.outerHTML:''}</td><td class="dsc" colspan="3">${i?'':'<span>20k simulations</span>'}</td></tr>`;
     return `<div class="dtp"><table class="dtt dtf" style="width:${TW}px">${cg()}${i?'<tbody>'+band:'<thead>'+band+hdr+'</thead><tbody>'}${g.rows.map(r=>r.outerHTML).join('')}</tbody></table></div>`}).join('')}
-addEventListener('resize',()=>{clearTimeout(window._dtR);window._dtR=setTimeout(()=>{const b=document.getElementById('bm');if(window.innerWidth>=1100&&typeof dtab==='function')dtab(!!b&&b.getAttribute('aria-pressed')==='true')},120)});
-document.fonts&&document.fonts.ready.then(()=>{const b=document.getElementById('bm');if(typeof dtab==='function')dtab(!!b&&b.getAttribute('aria-pressed')==='true')});
+addEventListener('resize',()=>{clearTimeout(window._dtR);window._dtR=setTimeout(()=>{const b=document.getElementById('bm');if(window.innerWidth>=1100&&typeof dtab==='function'&&MODE!=='s')dtab(!!b&&b.getAttribute('aria-pressed')==='true')},120)});
+document.fonts&&document.fonts.ready.then(()=>{const b=document.getElementById('bm');if(typeof dtab==='function'&&MODE!=='s')dtab(!!b&&b.getAttribute('aria-pressed')==='true')});
 // Desktop table: equal space either side of the simulations divider (Nicklaus, 2026-11-03). Proj finish gets 16px
 // padding; the column before the divider (Tot eff) gets the padding-right that puts its glyph ink exactly as far from the
 // divider as Proj finish's content is on the other side (judged by ink: canvas bearings on the last/first glyph).
