@@ -143,7 +143,7 @@ const list=document.getElementById('list');
 function toggle(row){const t=row.dataset.t;OPEN.has(t)?OPEN.delete(t):OPEN.add(t);const op=OPEN.has(t);row.classList.toggle('open',op);row.setAttribute('aria-expanded',op);row.querySelector('.strip').hidden=!op}
 // shotgun rows (SG-1): the row's own button opens / closes its weeks; rows toggle independently
 function sgTog(row){const t=row.dataset.t,b=row.querySelector('.sgh'),x=row.querySelector('.sgx');if(!b||!x)return;SGO.has(t)?SGO.delete(t):SGO.add(t);const op=SGO.has(t);
-  row.classList.toggle('open',op);b.setAttribute('aria-expanded',op);x.hidden=!op;if(op)sgFit()}
+  row.classList.toggle('open',op);b.setAttribute('aria-expanded',op);x.hidden=!op;sgFit()}   // on close too (SG-3): a fresh draw of the open set
 // a tally press (card or desktop table): Shotgun mode with that team open, its row top under the nav band (+16px), focus on its button
 function sgGo(t){SGO=new Set([t]);set('s');const r=document.querySelector('#list .sgr[data-t="'+CSS.escape(t)+'"]');if(!r)return;
   const y=r.getBoundingClientRect().top+scrollY-((parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--tnh'))||0)+16);
