@@ -101,6 +101,37 @@ def kpi(lab,val,r=None,sub='',neutral=False):
 # colour of a "Record with each team's schedule" cell (Nicklaus, 2026-11-17 14:53 ET): against the team's own record on its own
 # schedule, as the Stats matrix colours it: more wins = .up, the same = neutral, fewer = .dn
 def SWC(r,own):return 'up' if r[0]>own[0] else 'dn' if r[0]<own[0] else ''
+# ---------- 2026-11-30 TD reliance + franchise records (briefs NS-1 / NS-1b; identical in both repos)
+def td_view(t):
+    x=SB.TD['teams'][t];o=[sec('TD reliance',f"Share of starters' points that came from touchdowns · league {SB.TD['pct']:.1f}%")]
+    o.append('<div class="tqkg tq3">'+kpi('TD share',f'{x["pct"]:.1f}<small>%</small>',x['rank'],neutral=True)
+             +kpi('TD pts',f'{x["tdw"]:.1f}<small>/wk</small>',None,f'<span class="tqkn">{x["n"]} touchdowns</span>')
+             +kpi('Non-TD pts',f'{x["restw"]:.1f}<small>/wk</small>',x['nrank'],' <span class="tqkn">other scoring</span>',neutral=True)+'</div>')
+    wk=x['wk']
+    o.append(f'<div class="sxm bym tqgrid tqfw{" tqtd12" if len(wk)>=12 else ""}" style="--n:{len(wk)}"><div class="sxr sxhd"><span></span>{"".join(f"<span>W{w}</span>" for w,_,_ in wk)}</div>'
+             f'<div class="sxr"><span class="mxn">TD pts</span>{"".join(f"<span>{a:.0f}</span>" for _,a,b in wk)}</div>'
+             f'<div class="sxr"><span class="mxn">TD %</span>{"".join(f"<span>{(100*a/b if b else 0):.0f}</span>" for _,a,b in wk)}</div></div>')
+    return ''.join(o)
+_STW={'hi':('league record','all-time'),'lo':('league record','fewest'),'wlo':('league record','lowest'),'s1hi':('most on record','most'),'s1lo':('fewest on record','fewest')}
+def _std(r,kind='hi'):   # all-time league standing of a figure, only inside the top 5 of its list; wording per tile (NS-1d)
+    if not r or r>SB.D.REC_N:return ''
+    one,k=_STW[kind];return f' · {one}' if r==1 else f' · #{r} {k}'
+def rec_view(t):
+    R=SB.RC
+    if not R or t not in R['byteam']:return ''
+    b=R['byteam'][t];n=b['n'];yr=SB._rcyr() if R['done'] else ''
+    o=[sec('Franchise records',(f'Complete seasons {yr} · ' if yr else '')+(f'weeks through {R["cy"]} Wk {R["cg"]}' if R['cy'] else 'regular season'))]
+    def sv(k,lab):return kpi(lab,f'{b[k]["tot"]:,.2f}',None,f'<span class="tqkn">{b[k]["year"]}{_std(b[k]["rank"],"lo" if k in ("pflo","palo") else "hi")}</span>')
+    def s1(k,lab):   # one complete season: its standing in the high list, else the low list
+        x=b[k];sd=_std(x['rank'],'s1hi') or _std(x.get('orank'),'s1lo')
+        return kpi(lab,f'{x["tot"]:,.2f}',None,f'<span class="tqkn">{x["year"]}{sd}</span>')
+    def wv(k,lab):return kpi(lab,f'{b[k]["pts"]:.2f}',None,f'<span class="tqkn">Wk {b[k]["w"]}, {b[k]["year"]}{_std(b[k]["rank"],"wlo" if k=="wklo" else "hi")}</span>')
+    tiles=''
+    if n>=2:tiles=sv('pfhi','Most PF')+sv('pflo','Fewest PF')+sv('pahi','Most PA')+sv('palo','Fewest PA')
+    elif n==1:tiles=s1('pfhi','Season PF')+s1('pahi','Season PA')
+    if 'wkhi' in b:tiles+=wv('wkhi','Highest week')+wv('wklo','Lowest week')
+    o.append(f'<div class="tqkg">{tiles}</div>')
+    return ''.join(o)
 def data_view(t):
     o=[]
     x=T[t];sd=H.index(t)+1;O=OD[t]
@@ -158,6 +189,8 @@ def data_view(t):
     o.append(sec('Star dependence','Share of season points from the top 1 and top 3 scorers'))
     o.append(f'<div class="stb tqstb"><div class="stt"><span><b>{s["s1"]:.0f}%</b> top 1 <em class="tqr">{ordn(crank(s1,t))}</em></span><span><b>{s["s3"]:.0f}%</b> top 3 <em class="tqr">{ordn(crank(s3,t))}</em></span></div>'
              f'<div class="bar sbar">{segs}</div><div class="stn">{names}</div></div>')
+    # TD reliance (2026-11-30, brief NS-1): share of starters' points from touchdowns
+    if SB.TD:o.append(td_view(t))
     # age
     p_=YOS[t]['pct'];yr={u:YOS[u]['pct'][0] for u in TEAMS}
     o.append(sec('Production by age','Share of starters\' points by player age '+('at season end' if _dt_os.environ.get('DT_PAST')=='1' else 'today')))
@@ -242,7 +275,7 @@ def data_view(t):
     if not mg:o.append('<div class="tqnone">None</div>')
     # byes (none once the regular season is over)
     wk=list(range(D.NOW,15));B=BYS[t]
-    if not wk:return ''.join(o)
+    if not wk:return ''.join(o)+rec_view(t)
     cells=''.join(f'<span class="bx b{min(len(B[w]),3)}">{len(B[w]) or "–"}</span>' for w in wk)
     o.append(sec('Bye exposure','Core starters on bye each remaining week'))
     o.append(f'<div class="sxm bym tqgrid" style="--n:{len(wk)}"><div class="sxr sxhd"><span></span>{"".join(f"<span>W{w}</span>" for w in wk)}</div><div class="sxr"><span class="mxn">On bye</span>{cells}</div></div>')
@@ -253,7 +286,7 @@ def data_view(t):
         nm=''.join(f'<span>{SB.pz(p[2])}{e(p[3]+" DEF" if p[2]=="DEF" else p[1])}</span>' for p in B[w])
         notes+=(f'<div class="bnl"><span>Wk {w}</span><b class="bnt">vs <em class="{tone(r)}">{r}</em> {e(SHORT0.get(op,op))}</b><i>{nm}</i></div>')
     o.append(notes or '<div class="tqnone">No core starters on bye in the remaining weeks</div>')
-    return ''.join(o)
+    return ''.join(o)+rec_view(t)
 # ---------------------------------------------------------------- Trends view (SVG line charts + CSS week scrubber)
 VW,VH,PL,PR,PT,PB=320,128,30,12,12,20
 def xs(k):return PL+(VW-PL-PR)*(k-1)/max(G-1,1)
@@ -426,7 +459,8 @@ PKCSS=('.thx2 .tqpk{display:grid;grid-template-columns:repeat(var(--n),minmax(0,
  '.thx2 .tqpk label:hover .rfi{filter:none;opacity:1}.thx2 .tqpk label:hover span{color:var(--label)}'
  '@media(max-width:1099px){.thx2 .tqpk{grid-template-columns:repeat(var(--n2),minmax(0,1fr))}.thx2 .tqpk .rfi{width:40px;height:40px}.thx2 .tqpk span{font-size:13.5px}}'
  '@media(max-width:380px){.thx2 .tqpk span{font-size:12px;letter-spacing:0}.thx2 .tqpk .rfi{width:36px;height:36px}}'
- '.tqkn{font-size:10.5px;color:var(--text-dim)}')
+ '.tqkn{font-size:11px;color:var(--text-dim)}'
+ '@media (max-width:430px){.tqfw.tqtd12 .sxr>span:not(.mxn){font-size:11px}}')   # TD strip with 12+ weeks: week heads and figures 11px on narrow phones (NS-1c)
 css=PKCSS+(''.join(f'#thx-{i}:checked~.tqpk label[for="thx-{i}"]{{background:var(--ink)}}#thx-{i}:checked~.tqpk label[for="thx-{i}"] .rfi{{filter:none;opacity:1}}#thx-{i}:checked~.tqpk label[for="thx-{i}"] span{{color:var(--chalk)}}#thx-{i}:checked~.tqp-{i}{{display:block}}' for i in range(N))
  +''.join(f'#thw-{k}:checked~.tqp .tqwk label[for="thw-{k}"]{{background:var(--chalk);color:var(--ink)}}#thw-{k}:checked~.tqp .twm-{k},#thw-{k}:checked~.tqp .tro-{k}{{display:inline}}#thw-{k}:checked~.tqp .trc-{k}{{display:grid}}' for k in range(1,G+1))
  +'#thv-d:checked~.tqctl label[for="thv-d"],#thv-t:checked~.tqctl label[for="thv-t"]{background:var(--chalk);color:var(--ink)}'

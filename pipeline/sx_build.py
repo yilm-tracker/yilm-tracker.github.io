@@ -433,10 +433,10 @@ def sos_block():
 LCAP=25   # a league-wide game list shows every game up to this many rows; past it, the newest LCAP ("N of M shown"); Team Hub has each team's full lists
 def _cap(gs):
     m=len(gs);return sorted(gs,key=lambda g:-g['w'])[:LCAP],(str(m) if m<=LCAP else f'{LCAP} of {m} shown')
-def gmrow(w,win,ws,lose,ls,chip,best=None,cls=''):   # the Margins "closest games" row: winner on top, loser under, the deciding figure at the right
+def gmrow(w,win,ws,lose,ls,chip,best=None,cls='',wl=None):   # the Margins "closest games" row: winner on top, loser under, the deciding figure at the right
     # best=(winner's, loser's best-lineup points): a second figure column beside the actual scores (Could-have games)
     def nm(v,i):return f'<em>{v:.2f}</em>' if not best else f'<span class="gnm"><em>{v:.2f}</em><em class="gbx">{"" if best[i] is None else f"{best[i]:.2f}"}</em></span>'
-    return (f'<div class="gml{" gm2" if best else ""}{cls}"><span class="gwk">Wk {w}</span><span class="gtm"><span><b class="gln"><i class="wl w">W</i>{e(win)}</b>{nm(ws,0)}</span>'
+    return (f'<div class="gml{" gm2" if best else ""}{cls}"><span class="gwk">{wl or f"Wk {w}"}</span><span class="gtm"><span><b class="gln"><i class="wl w">W</i>{e(win)}</b>{nm(ws,0)}</span>'
             f'<span><span class="gln"><i class="wl l">L</i>{e(lose)}</span>{nm(ls,1)}</span></span><b class="gmv cl">{chip}</b></div>')
 def close_list():
     gs,cnt=_cap([dict(g,team=t) for t in TEAMS for g in CGM[t] if g['win']]);gs.sort(key=lambda g:(g['m'],-g['w']))
@@ -521,6 +521,75 @@ def medsplit_block():
             +table([('Team',''),('<i class="msf">vs median</i><i class="mss">vs med</i>','40px'),('<i class="msf">Won below</i><i class="mss">Won &lt;</i>','36px'),('<i class="msf">Lost above</i><i class="mss">Lost &gt;</i>','36px'),('<i class="msf">Opp above</i><i class="mss">Opp &gt;</i>','36px')],rows,'nsh nsm')
             +head(f'Median-split games · {cnt}','Wins scored below the week\'s median and losses scored above it · winner on top · the median beside the split team\'s score · newest first')
             +(hd+''.join(_msg(t,g,k) for g,t,k in gs) if gs else '<div class="tqnone">None yet</div>'))
+# ---------- 2026-11-30 league records + TD reliance (briefs NS-1 / NS-1b; Stats › Records, Stats › Stars; identical in both repos)
+RC=D.records() if not PASTS else {}
+TD=D.tdrel() if not PASTS else {}
+RCL={'pfhi':'Most points for','pflo':'Fewest points for','pahi':'Most points against','palo':'Fewest points against'}
+RCMAX=3   # pace rows shown per table, best would-be rank first
+def _f2(v):return f'{v:,.2f}'
+def _rcn(r):return f'<em class="rcn">{r}</em>'   # list rank: plain figure (a rank chip means a rank among current teams)
+def _rcface():
+    """a past manager's own face from his last past season's capture (history/raw/<y>/avatars.json.gz, by roster id), for the
+    teams in the season lists only; none = the slot stays empty (.pav.nl). -> ({team: i}, css) (NS-1c)"""
+    m={};css='';RCFV.clear();ts=sorted({r['team'] for L in (RC.get('season') or {}).values() for r in L} & set(D._PAV))
+    for t in ts:
+        y,rid=D._PAV[t]
+        try:
+            import gzip as _gz;u=_js.load(_gz.open(D._ROOT+f'history/raw/{y}/avatars.json.gz')).get(str(rid))
+        except Exception:u=None
+        if u and u.startswith('data:image/'):i=len(m);m[t]=i;RCFV.append(f'--rcpf-{i}:url({u})');css+=f'.nsr .sxnl .pav.rcpf-{i}{{background-image:var(--rcpf-{i})}}'
+    return m,css
+RCFV=[]   # the faces as custom properties on the Records panel (.sxp-rec): their bytes stay in the Stats chunk (a pane's <style> moves to the first-load page)
+RCF,RCFCSS=_rcface()
+def rcnm(t,r):
+    pv=f'<i class="pav rcpf rcpf-{RCF[t]}" aria-hidden="true"></i>' if t in RCF else f'<i class="pav" data-avt="{e(t)}" aria-hidden="true"></i>'
+    return f'<span class="sxnb"><span class="sxnl">{_rcn(r)}{pv}{nm(t)}</span></span>'
+RCOLS=lambda first:[(first,''),('Season','44px'),('Total','80px')]
+def _rcrow(r):return [rcnm(r['team'],r['rank']),f'<span class="sxv rcy">{r["year"]}</span>',f'<span class="sxv fm2 rct"><b>{_f2(r["tot"])}</b><i class="fma"><b>{r["avg"]:.2f}</b> /gm</i></span>']
+def _chase(k,c):
+    if not c:return ''
+    hi=k.endswith('hi');rows=[]
+    for r in c[:RCMAX]:
+        nd=(f'+{_f2(r["need"])} in {r["left"]}' if hi else f'≤ {_f2(r["need"])} in {r["left"]}') if 'need' in r else f'in {r["left"]}'
+        rows.append([rcnm(r['team'],r['wr']),'<span class="sxv"></span>',f'<span class="sxv fm2 rct"><b>{_f2(r["pace"])}</b><i class="fma">{nd}</i></span>'])
+    more=f'<div class="rcmore">+{len(c)-RCMAX} more on pace for the top {D.REC_N}</div>' if len(c)>RCMAX else ''
+    return table([(f'{RC["cy"]} pace · after Wk {RC["cg"]}',''),('','44px'),('For #1','80px')],rows,'nsr rcch')+more
+def _wlab(y,w):return f'<span class="rcw"><b>Wk {w}</b><small>{y}</small></span>'
+def _rcyr():
+    d=RC['done'];return f'{d[0]}–{d[-1]}' if len(d)>1 else str(d[0])
+def m_records():
+    R=RC;o=[]
+    if any(R['season'].values()):
+        sub=f'Complete seasons {_rcyr()} · top {D.REC_N} of each'+(f' · {R["cy"]} pace under each list: points over the remaining games that would set the #1 mark' if R['chase'] and any(R['chase'].values()) else '')+(' · '+', '.join(map(str,R['note21']))+' was scored in whole points' if R['note21'] else '')
+        o.append(head('Season records',sub))
+        ks=[k for k in ('pfhi','pflo','pahi','palo') if R['season'][k]]
+        def blk(k):return head(RCL[k],'')+table(RCOLS('Team'),[_rcrow(r) for r in R['season'][k]],'nsr')+_chase(k,R['chase'].get(k) or [])
+        for i in range(0,len(ks),2):o.append('<div class="rc2">'+''.join(f'<div>{blk(k)}</div>' for k in ks[i:i+2])+'</div>')
+    o.append(head('Single-week records','Highest and lowest team scores, regular season · winner on top · the record score on the right'))
+    def wk(k,lab):
+        x=[head(lab,'')]
+        for g in R['week'][k]:
+            a,sa,b,sb=(g['team'],g['pts'],g['opp'],g['opts']) if g['pts']>=g['opts'] else (g['opp'],g['opts'],g['team'],g['pts'])
+            x.append(gmrow(g['w'],a,sa,b,sb,f'{g["pts"]:.2f}',wl=_wlab(g['year'],g['w']),cls=' rcg'))
+        return ''.join(x)
+    o.append('<div class="rc2">'+f'<div>{wk("hi","Highest scores")}</div><div>{wk("lo","Lowest scores")}</div></div>')
+    return ''.join(o)
+def td_block():
+    if not TD:return ''
+    tm=TD['teams'];order=sorted(TEAMS,key=lambda t:(tm[t]['rank'],D.seed(t)));mx=max(tm[t]['pct'] for t in TEAMS) or 1
+    rows=[[nmb(t,hbar(tm[t]['pct'],mx,'am')),f'<span class="sxv">{tm[t]["pct"]:.1f}<small>%</small></span>',
+           f'<span class="sxv b fm2"><b>{tm[t]["td"]:,.0f}</b><i class="fma"><b>{tm[t]["tdw"]:.1f}</b> /wk</i></span>',
+           f'<span class="sxv b fm2"><b>{tm[t]["rest"]:,.0f}</b><i class="fma"><b>{tm[t]["restw"]:.1f}</b> /wk</i></span>'] for t in order]
+    return (head('TD reliance',f"Share of starters' points that came from touchdowns · league {TD['pct']:.1f}%")
+            +table([('Team',''),('TD %','46px'),('TD pts','50px'),('Non-TD','50px')],rows,'nst'))
+RCCSS=('.rcn{flex:none;min-width:10px;font-style:normal;font-family:var(--display);font-weight:700;font-size:14px;line-height:1;color:var(--text-dim);text-align:right;font-variant-numeric:tabular-nums}'
+       '.rcw{display:flex;flex-direction:column;gap:3px;line-height:1}.rcw b{font-weight:600;color:inherit;white-space:nowrap}.rcw small{font-size:11px;color:var(--text-dim);font-variant-numeric:tabular-nums}'
+       '.sxt>.sxr>span.sxv.rcy{color:var(--text-dim)}'
+       '.sxt.rcch{margin-top:6px}.sxt.rcch>.sxr.sxhd{background:var(--row-divider);padding-top:3px;padding-bottom:3px}.rcch .fm2 .fma{color:var(--chalk)}'
+       '.rcmore{padding:6px 0 0;font-size:11px;color:var(--text-dim)}'
+       '.nst .fm2 .fma b{color:var(--text-dim)}'   # TD reliance: per-week lines dim, the TD % headline in --label (NS-1c, Nicklaus 2026-11-30 21:49 ET)
+       '.nsr .sxnl .pav.nl{visibility:hidden}'   # a past manager with no face keeps the slot empty (the Paper Trail rule, repeated here)
+       '@media (min-width:1100px){.rc2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 16px;align-items:start}}')
 NSCSS=('.sxm.sosm .sxr>span.sox{display:grid;grid-template-columns:auto auto;justify-content:center;align-items:center;column-gap:3px;row-gap:5px;height:auto;background:none;border-radius:0}'
        '.sosm .sox .pav{display:block;flex:none;width:22px;height:22px;border-radius:50%;background-color:var(--deck-2);background-position:center;background-size:cover;background-repeat:no-repeat}'
        '.sosm .sox .ch{margin:0;font-family:var(--display);font-weight:700;font-style:normal}'
@@ -537,14 +606,14 @@ NSCSS=('.sxm.sosm .sxr>span.sox{display:grid;grid-template-columns:auto auto;jus
        '.gml.gmd .gtm>span .gnm em.gbx{color:var(--text-dim)!important;font-weight:600}'
        '.tqcg{margin-top:8px}.tqcg+.tqnone{color:var(--text-dim)}.tqcg.tqce{margin-bottom:0}')
 MODS=[('pos','Positions',None),('odds','Odds',m_odds),*([('drf','Draft',m_draft)] if 'pick' in next(iter(PS['teams'].values())) else []),*([('frm','Form',m_form)] if FM['rows'] else []),('sch','Schedules',m_sched),('ew','Every week',m_everyweek),('trd','Trades',m_trades),('lu','Lineups',m_lineups),('prj','Projections',m_proj),
-      ('mg','Margins',m_close),*([('pt','Prime time',m_prime)] if SWL['of'] else []),('cs','Consistency',m_cons),('st','Stars',m_stars),('yo','Age',m_youth),('rk','Ranks',m_heat),('by','Byes',m_byes),('hr','Home / Road',m_homeroad)]
+      ('mg','Margins',m_close),*([('pt','Prime time',m_prime)] if SWL['of'] else []),('cs','Consistency',m_cons),('st','Stars',lambda:m_stars()+td_block()),('yo','Age',m_youth),('rk','Ranks',m_heat),('by','Byes',m_byes),('hr','Home / Road',m_homeroad),*([('rec','Records',m_records)] if RC else [])]
 if NOW>14:MODS=[m for m in MODS if m[0]!='by']  # regular season over: no byes ahead
 def build():
     radios=''.join(f'<input type="radio" name="sxs" id="sx-{k}" class="lr"{" checked" if i==0 else ""}>' for i,(k,_,_) in enumerate(MODS))
     nav='<div class="lbc sxnav" role="tablist" aria-label="Stats">'+''.join(f'<label for="sx-{k}">{lab}</label>' for k,lab,_ in MODS)+'</div>'
-    pans=''.join(f'<div class="sxp sxp-{k}">'+('POS_SECTION' if f is None else f'<section class="sxc">{f()}</section>')+'</div>' for k,_,f in MODS)
+    pans=''.join(f'<div class="sxp sxp-{k}"'+(f' style="{";".join(RCFV)}"' if k=='rec' and RCFV else '')+'>'+('POS_SECTION' if f is None else f'<section class="sxc">{f()}</section>')+'</div>' for k,_,f in MODS)
     css=''.join(f'#sx-{k}:checked~.sxnav label[for="sx-{k}"]{{background:var(--chalk);color:var(--ink);border-color:var(--chalk)}}#sx-{k}:checked~.sxp-{k}{{display:block}}' for k,_,_ in MODS)
-    css+=NSCSS+HXCSS+'.ssm{position:relative}.ssm .mx[data-w]{cursor:pointer;-webkit-tap-highlight-color:transparent}.ssm .mx.on{box-shadow:inset 0 0 0 1.5px var(--chalk)}.ssb{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;column-gap:14px;height:68px;margin:0 0 10px;padding:0 12px 0 14px;box-sizing:border-box;border-radius:8px;background:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}.ssb.on{box-shadow:inset 0 0 0 1px var(--line-strong)}.ssb .ssh{grid-column:1/-1;text-align:center;font-size:12.5px;font-weight:500;color:var(--text-dim)}.ssb .ssn,.ssb .ssw,.ssb .ssd{display:none}.ssb.on .ssh{display:none}.ssb.on .ssn,.ssb.on .ssw{display:flex}.ssb.on .ssd{display:inline-flex}.ssn{flex-direction:column;gap:4px;min-width:0}.ssn>*{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ssa{font-size:14.5px;font-weight:600;line-height:1.15;color:var(--chalk)}.ssn .sso{font-size:12px;font-weight:500;line-height:1.2;color:var(--steel);white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}.ssw{flex-direction:column;align-items:center;gap:4px}.ssw small{font-size:10px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;line-height:1;color:var(--text-dim)}.ssv{display:flex;align-items:baseline;gap:6px;font-family:var(--display);font-weight:700;font-variant-numeric:tabular-nums;line-height:1}.ssv i{font-style:normal}.ss0{font-size:16px;color:var(--steel)}.ssr{font-size:13px;color:var(--text-dim)}.ss1{font-size:20px;color:var(--chalk)}.ssb.own .ssr{display:none}.ssd{align-items:center;justify-content:center;min-width:46px;height:28px;padding:0 8px;box-sizing:border-box;border-radius:7px;font-family:var(--display);font-weight:700;font-size:15px;font-variant-numeric:tabular-nums;line-height:1;background:var(--line);color:var(--steel)}.ssb.up .ssd{background:var(--win-bg);color:var(--win)}.ssb.dn .ssd{background:var(--loss-bg);color:var(--loss)}.ssb.own .ssd{font-family:var(--body);font-weight:600;font-size:11px;letter-spacing:.06em;text-transform:uppercase}.ewm{position:relative}.ewm .mx[data-w]{cursor:pointer;-webkit-tap-highlight-color:transparent}.ewm .mx.on{box-shadow:inset 0 0 0 1.5px var(--chalk)}.ewb{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;column-gap:12px;height:42px;margin:0 0 10px;padding:0 12px;box-sizing:border-box;border-radius:8px;background:var(--ink);box-shadow:inset 0 0 0 1px var(--line);font-size:13.5px;font-weight:600;line-height:1.2;color:var(--label)}.ewb .ewa,.ewb .ewo{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ewb .ewa{text-align:right}.ewb .ewo{text-align:left}.ewb .ewr{font-weight:500;font-size:12.5px;color:var(--text-dim);white-space:nowrap}.ewb.on{box-shadow:inset 0 0 0 1px var(--line-strong);color:var(--chalk)}.ewb.on .ewr{font-family:var(--display);font-weight:700;font-size:19px;letter-spacing:.02em;font-variant-numeric:tabular-nums;color:var(--chalk)}.sxm .sxr>span.ewd{background:var(--line-strong);opacity:.55}.ewl .sxr>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.ewl .sxr>span:nth-child(2){text-align:center}'+('.bnl .bnt{display:flex;flex-direction:column;gap:3px;white-space:nowrap;overflow:visible}'
+    css+=NSCSS+(RCCSS+RCFCSS if RC or TD else '')+HXCSS+'.ssm{position:relative}.ssm .mx[data-w]{cursor:pointer;-webkit-tap-highlight-color:transparent}.ssm .mx.on{box-shadow:inset 0 0 0 1.5px var(--chalk)}.ssb{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;column-gap:14px;height:68px;margin:0 0 10px;padding:0 12px 0 14px;box-sizing:border-box;border-radius:8px;background:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}.ssb.on{box-shadow:inset 0 0 0 1px var(--line-strong)}.ssb .ssh{grid-column:1/-1;text-align:center;font-size:12.5px;font-weight:500;color:var(--text-dim)}.ssb .ssn,.ssb .ssw,.ssb .ssd{display:none}.ssb.on .ssh{display:none}.ssb.on .ssn,.ssb.on .ssw{display:flex}.ssb.on .ssd{display:inline-flex}.ssn{flex-direction:column;gap:4px;min-width:0}.ssn>*{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ssa{font-size:14.5px;font-weight:600;line-height:1.15;color:var(--chalk)}.ssn .sso{font-size:12px;font-weight:500;line-height:1.2;color:var(--steel);white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}.ssw{flex-direction:column;align-items:center;gap:4px}.ssw small{font-size:10px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;line-height:1;color:var(--text-dim)}.ssv{display:flex;align-items:baseline;gap:6px;font-family:var(--display);font-weight:700;font-variant-numeric:tabular-nums;line-height:1}.ssv i{font-style:normal}.ss0{font-size:16px;color:var(--steel)}.ssr{font-size:13px;color:var(--text-dim)}.ss1{font-size:20px;color:var(--chalk)}.ssb.own .ssr{display:none}.ssd{align-items:center;justify-content:center;min-width:46px;height:28px;padding:0 8px;box-sizing:border-box;border-radius:7px;font-family:var(--display);font-weight:700;font-size:15px;font-variant-numeric:tabular-nums;line-height:1;background:var(--line);color:var(--steel)}.ssb.up .ssd{background:var(--win-bg);color:var(--win)}.ssb.dn .ssd{background:var(--loss-bg);color:var(--loss)}.ssb.own .ssd{font-family:var(--body);font-weight:600;font-size:11px;letter-spacing:.06em;text-transform:uppercase}.ewm{position:relative}.ewm .mx[data-w]{cursor:pointer;-webkit-tap-highlight-color:transparent}.ewm .mx.on{box-shadow:inset 0 0 0 1.5px var(--chalk)}.ewb{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;column-gap:12px;height:42px;margin:0 0 10px;padding:0 12px;box-sizing:border-box;border-radius:8px;background:var(--ink);box-shadow:inset 0 0 0 1px var(--line);font-size:13.5px;font-weight:600;line-height:1.2;color:var(--label)}.ewb .ewa,.ewb .ewo{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ewb .ewa{text-align:right}.ewb .ewo{text-align:left}.ewb .ewr{font-weight:500;font-size:12.5px;color:var(--text-dim);white-space:nowrap}.ewb.on{box-shadow:inset 0 0 0 1px var(--line-strong);color:var(--chalk)}.ewb.on .ewr{font-family:var(--display);font-weight:700;font-size:19px;letter-spacing:.02em;font-variant-numeric:tabular-nums;color:var(--chalk)}.sxm .sxr>span.ewd{background:var(--line-strong);opacity:.55}.ewl .sxr>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.ewl .sxr>span:nth-child(2){text-align:center}'+('.bnl .bnt{display:flex;flex-direction:column;gap:3px;white-space:nowrap;overflow:visible}'
       '.bnl .bop{font-size:11.5px;font-weight:500;color:var(--steel)}.bnl .bop em{font-style:normal;font-family:var(--display);font-weight:700;color:var(--label);margin:0 1px}'
       '.bnl .bop em{display:inline-flex;align-items:center;justify-content:center;width:20px;height:16px;padding-bottom:1px;box-sizing:border-box;margin:0 4px 0 3px;border-radius:3px;background:rgba(238,240,244,.08);font-size:11px;vertical-align:1px}'
       '.bnl .bop em.gold{color:#e8c15a;background:rgba(232,193,90,.14)}.bnl .bop em.g{color:var(--win);background:rgba(63,214,155,.12)}.bnl .bop em.b{color:#ff8a9a;background:rgba(255,93,115,.12)}'

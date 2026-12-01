@@ -462,6 +462,230 @@ def medsplit():
         if out[t]['ab']!=T[t][2]:
             import sys;print(f'WARNING medsplit: {t} above {out[t]["ab"]} != Top-N wins {T[t][2]}',file=sys.stderr)
     return out
+# ---------- 2026-11-30 league records + TD reliance (brief NS-1; identical in both repos; warnings only, never fatal)
+import glob as _glob,gzip as _gz,sys as _sys
+def _warn(m):print('WARNING '+m,file=_sys.stderr)
+_ROOT=P.split('/.season/')[0]+'/pipeline/' if '/.season/' in P else P   # the repo's pipeline/ (YILM builds in a .season workspace)
+def _cyear():
+    """the current season's year: lg.SEASON (YILM), else the league object of BBP's committed Sleeper capture"""
+    s=getattr(globals().get('lg'),'SEASON',None)
+    if s:return int(s)
+    f=sorted(_glob.glob(_ROOT+'history/paper/sleeper_*.json'))
+    for x in f[::-1]:
+        try:return int(json.load(open(x))['league']['season'])
+        except Exception:pass
+    return None
+CYEAR=_cyear()
+_OVR={}   # year -> {team: (season PF, season PA)} where the source keeps its own season totals
+_PAV={}   # YILM: a past manager with no current team -> (year, roster id) of his last past season, for his own face (NS-1c)
+def _past_games():
+    """{year: [(week, a, b, pa, pb)]} regular-season games of every completed past season, current team names.
+    BBP: history/mfl_<y>.json (weeks <= lastRegular) + history/sleeper_<y>.json (weeks < playoff_week_start), names via
+    history/teams.json (the loop of history_summary.py, lifted: importing it writes summary.json).
+    YILM: history/raw/<y>/core.json.gz for every y before the current season (weeks < playoff_week_start), a past
+    roster named by its manager's current team (owner id), as Paper Trail does."""
+    out={};H=_ROOT+'history/'
+    try:TM=json.load(open(H+'teams.json'))
+    except Exception:TM=None
+    if TM:
+        for f in sorted(_glob.glob(H+'mfl_*.json')):
+            y=int(re.search(r'(\d{4})',f.rsplit('/',1)[1]).group(1))
+            if CYEAR and y>=CYEAR:continue
+            d=json.load(open(f));N=TM['mfl'];LR=d['lastRegular'];g=[]
+            for w,ms in d['weeks'].items():
+                if int(w)>LR:continue
+                for m in ms:
+                    a,b=m['f'];g.append((int(w),N[a['id']],N[b['id']],_fx(a['score']),_fx(b['score'])))
+            out[y]=g
+        for f in sorted(_glob.glob(H+'sleeper_*.json')):
+            y=int(re.search(r'(\d{4})',f.rsplit('/',1)[1]).group(1))
+            if CYEAR and y>=CYEAR:continue
+            s=json.load(open(f));N=TM['sleeper_roster'];PW=s['playoff_week_start'];g=[]
+            for w,ms in s['weeks'].items():
+                w=int(w)
+                if w>=PW:continue
+                by={}
+                for m in ms:by.setdefault(m['mid'],[]).append(m)
+                for mid,pr in by.items():
+                    if mid is None or len(pr)!=2:continue
+                    a,b=pr;g.append((w,N[str(a['rid'])],N[str(b['rid'])],_fx(a['pts']),_fx(b['pts'])))
+            out[y]=g
+            # Sleeper's own season PF / PA (stat corrections made after the weekly scores were saved), as history_summary.py
+            _OVR[y]={N[str(r['rid'])]:(_fx(r['pf']),_fx(r['pa'])) for r in s.get('rosters') or [] if 'pf' in r and 'pa' in r}
+        return out
+    RAW=_ROOT+'history/raw/'
+    yrs=sorted(int(y) for y in _os.listdir(RAW) if y.isdigit() and _os.path.exists(RAW+y+'/core.json.gz')) if _os.path.isdir(RAW) else []
+    if not yrs or not CYEAR:return out
+    C={y:json.load(_gz.open(RAW+f'{y}/core.json.gz')) for y in yrs if y<=CYEAR}
+    def gk(c,suf):return next((v for k,v in c.items() if re.search(r'/league/\d+'+suf+'$',k)),None)
+    RNc=dict(getattr(globals().get('lg'),'RN',{}) or {})
+    NOWN={}
+    if CYEAR in C:
+        for r in gk(C[CYEAR],'/rosters') or []:NOWN[r['owner_id']]=RNc.get(r['roster_id'])
+    for y,c in C.items():
+        if y>=CYEAR:continue
+        U={u['user_id']:u for u in gk(c,'/users') or []};lgo=gk(c,'') or {}
+        PW=int((lgo.get('settings') or {}).get('playoff_week_start') or 15)
+        nm={}
+        for r in gk(c,'/rosters') or []:
+            u=U.get(r['owner_id']) or {};md=u.get('metadata') or {}
+            nm[r['roster_id']]=NOWN.get(r['owner_id']) or md.get('team_name') or u.get('display_name') or f'Team {r["roster_id"]}'
+            if not NOWN.get(r['owner_id']):_PAV[nm[r['roster_id']]]=(y,r['roster_id'])
+        g=[]
+        for w in range(1,PW):
+            ms=gk(c,f'/matchups/{w}') or [];by={}
+            for m in ms:by.setdefault(m.get('matchup_id'),[]).append(m)
+            for mid,pr in by.items():
+                if mid is None or len(pr)!=2:continue
+                a,b=pr;g.append((w,nm[a['roster_id']],nm[b['roster_id']],_fx(str(a.get('points') or 0)),_fx(str(b.get('points') or 0))))
+        if g:out[y]=g
+    return out
+def _cur_games():
+    """the current season's completed regular-season games (season.act / season.sched, weeks <= min(G, REGW))"""
+    try:
+        import season as SE
+    except Exception as x:_warn(f'records: no current season ({x})');return []
+    g=[]
+    for w in sorted(SE.sched):
+        if w>min(G,REGW) or w not in SE.act:continue
+        for a,b in SE.sched[w]:
+            if a in SE.act[w] and b in SE.act[w]:g.append((w,a,b,_fx(SE.act[w][a]),_fx(SE.act[w][b])))
+    return g
+REC_N=5
+def _top(rows,key,hi):
+    """rows ranked by key (exact Fractions), ties share a rank, every row ranked <= REC_N kept"""
+    v=lambda r:r[key]
+    for r in rows:r['rank']=1+sum(1 for u in rows if (v(u)>v(r) if hi else v(u)<v(r)))
+    return sorted([r for r in rows if r['rank']<=REC_N],key=lambda r:(r['rank'],r.get('year',0),r.get('w',0)))
+RECT=(('pfhi','pf',True),('pflo','pf',False),('pahi','pa',True),('palo','pa',False))
+def records():
+    """league records (2026-11-30, brief NS-1). Regular season only. season = top 5 completed seasons per type
+    (pfhi / pflo / pahi / palo; the current season joins once G >= REGW); chase = current teams whose straight-line pace
+    (tot / g * REGW) would enter a top 5 while the season is incomplete; week = top 5 high / low single-week scores of
+    every completed week (current season included); byteam = each team's own bests and the league #1s it holds;
+    note21 = the years scored in whole points. Empty dict when there is no data."""
+    try:
+        past=_past_games()
+    except Exception as x:_warn(f'records: past seasons unreadable ({x})');past={}
+    if not past:_warn('records: no past-season data, current season only')
+    cur=_cur_games();games=dict(past)
+    if cur and CYEAR:games[CYEAR]=cur
+    if not games:_warn('records: no games');return {}
+    done={y for y in games if y!=CYEAR or G>=REGW}
+    ST={}   # (year, team) -> pf, pa, g
+    WKR=[]
+    for y,gs in games.items():
+        for w,a,b,pa,pb in gs:
+            for x,o,px,po in ((a,b,pa,pb),(b,a,pb,pa)):
+                s=ST.setdefault((y,x),dict(pf=_F(0),pa=_F(0),g=0));s['pf']+=px;s['pa']+=po;s['g']+=1
+                WKR.append(dict(team=x,year=y,w=w,x=px,pts=q2(px),opp=o,opts=q2(po),won=px>po,tie=px==po))
+    for y,o in _OVR.items():
+        for t,(pf,pa) in o.items():
+            if (y,t) in ST:ST[(y,t)]['pf'],ST[(y,t)]['pa']=pf,pa
+    rows=[dict(team=t,year=y,pf=v['pf'],pa=v['pa'],g=v['g']) for (y,t),v in ST.items() if y in done]
+    def fmt(r,k):return dict(team=r['team'],year=r['year'],tot=q2(r[k]),g=r['g'],avg=q2(r[k]/r['g']),rank=r['rank'],x=r[k])
+    season={nm:[fmt(r,k) for r in _top([dict(r) for r in rows],k,hi)] for nm,k,hi in RECT}
+    chase={}
+    if CYEAR in games and CYEAR not in done and G:
+        left=REGW-G
+        for nm,k,hi in RECT:
+            L=season[nm];c=[]
+            if not L:chase[nm]=c;continue
+            fifth=L[-1]['x'];first=L[0]['x']
+            for t in TEAMS:
+                s=ST.get((CYEAR,t))
+                if not s:continue
+                pace=s[k]/s['g']*REGW
+                if (pace>=fifth) if hi else (pace<=fifth):
+                    wr=1+sum(1 for u in rows if (u[k]>pace if hi else u[k]<pace))   # the all-time rank the pace figure would take
+                    r=dict(team=t,tot=q2(s[k]),g=s['g'],pace=q2(pace),left=left,x=pace,wr=wr)
+                    if hi and s[k]<=first:r['need']=q2(first-s[k]+_F(1,100))   # points still needed to pass #1 (2-decimal scoring)
+                    if not hi and s[k]<first:r['need']=q2(first-s[k])          # stays under #1 while scoring / allowing less than this
+                    c.append(r)
+            for r in c:r['wr0']=r['wr']
+            for r in c:r['wr']=r['wr0']+sum(1 for u in c if u is not r and (u['x']>r['x'] if hi else u['x']<r['x']))   # the other current teams' paces of this list that are better (2026-12-01, NS-1c); ties share
+            for r in c:r.pop('wr0')
+            c=[r for r in c if r['wr']<=REC_N]   # only paces that would make the top 5 (NS-1d)
+            c.sort(key=lambda r:(r['wr'],-r['x'] if hi else r['x']));chase[nm]=c
+    week=dict(hi=[{k:v for k,v in r.items() if k!='x'} for r in _top([dict(r) for r in WKR],'x',True)],
+              lo=[{k:v for k,v in r.items() if k!='x'} for r in _top([dict(r) for r in WKR],'x',False)])
+    allt=sorted({t for (_,t) in ST})
+    byteam={}
+    for t in allt:
+        sr=[r for r in rows if r['team']==t];wr=[r for r in WKR if r['team']==t];b={'n':len(sr)}   # n = complete seasons
+        for nm,k,hi in RECT:
+            if sr:
+                r=(max if hi else min)(sr,key=lambda r:(r[k],-r['year']) if hi else (r[k],r['year']))
+                b[nm]=dict(tot=q2(r[k]),year=r['year'],g=r['g'],rank=1+sum(1 for u in rows if (u[k]>r[k] if hi else u[k]<r[k])))
+                if len(sr)==1:   # one complete season: its standing in the opposite list too (Team Hub "Season PF / PA" tiles)
+                    b[nm]['orank']=1+sum(1 for u in rows if (u[k]<r[k] if hi else u[k]>r[k]))
+        if wr:
+            for nm,hi in (('wkhi',True),('wklo',False)):
+                r=(max if hi else min)(wr,key=lambda r:r['x']);b[nm]=dict(pts=r['pts'],year=r['year'],w=r['w'],rank=1+sum(1 for u in WKR if (u['x']>r['x'] if hi else u['x']<r['x'])))
+        held=[]
+        for nm,k,hi in RECT:
+            for r in season[nm]:
+                if r['rank']==1 and r['team']==t:held.append(dict(type=nm,fig=r['tot'],year=r['year']))
+        for nm,src in (('wkhi','hi'),('wklo','lo')):
+            for r in week[src]:
+                if r['rank']==1 and r['team']==t:held.append(dict(type=nm,fig=r['pts'],year=r['year'],w=r['w']))
+        b['held']=held;byteam[t]=b
+    for nm in season:
+        for r in season[nm]:r.pop('x',None)
+    for nm in chase:
+        for r in chase[nm]:r.pop('x',None)
+    note21=sorted(y for y,gs in games.items() if all(a.denominator==1 and b.denominator==1 for _,_,_,a,b in gs))
+    yrs=sorted(games)
+    sums={y:(q2(sum(v['pf'] for (yy,_),v in ST.items() if yy==y)),q2(sum(v['pa'] for (yy,_),v in ST.items() if yy==y))) for y in yrs}
+    gcount={y:sorted({v['g'] for (yy,_),v in ST.items() if yy==y}) for y in yrs}
+    return dict(season=season,chase=chase,week=week,byteam=byteam,note21=note21,years=yrs,done=sorted(done),sums=sums,gcount=gcount,cy=CYEAR if CYEAR in games else None,cg=min(G,REGW))
+def _scoring():
+    """the league's scoring settings: BBP history/paper/sleeper_<season>.json league, else the YILM capture's league object"""
+    try:
+        f=_ROOT+f'history/paper/sleeper_{CYEAR}.json'
+        if _os.path.exists(f):return json.load(open(f))['league']['scoring_settings']
+        f=_ROOT+f'history/raw/{CYEAR}/core.json.gz'
+        if _os.path.exists(f):
+            c=json.load(_gz.open(f));lo=next(v for k,v in c.items() if re.search(r'/league/\d+$',k))
+            return lo['scoring_settings']
+    except Exception as x:_warn(f'tdrel: scoring settings unreadable ({x})')
+    return None
+def tdrel():
+    """TD reliance (2026-11-30, brief NS-1): starters' points from touchdowns (every scored key whose name contains 'td',
+    bonuses included: stat x points, stat lines from nfl_wk.json.gz) against the rest, completed weeks 1..min(G, REGW).
+    Starters from hist.json; rest = points - TD points. Empty dict + one WARNING without scoring settings or NFL data."""
+    ss=_scoring()
+    if not ss:_warn('tdrel: no scoring settings, TD reliance not built');return {}
+    try:
+        import nflx as _NX;d=_NX.load()
+    except Exception as x:_warn(f'tdrel: nflx unreadable ({x})');return {}
+    if not d.get('ok'):_warn('tdrel: no nfl_wk data, TD reliance not built');return {}
+    tk={k:_fx(v) for k,v in ss.items() if 'td' in k and v}
+    base=[k for k in tk if not re.search(r'\d|bonus',k)]   # touchdown counts (bonus keys re-count the same TD)
+    wk=[w for w in range(1,min(G,REGW)+1) if w in d['weeks']]
+    if len(wk)<min(G,REGW):_warn(f'tdrel: nfl_wk has weeks {d["weeks"][:1]}..{d["weeks"][-1:]} of 1..{min(G,REGW)}')
+    out={};miss=0
+    for t in TEAMS:
+        td=rest=_F(0);n=0;W=[]
+        for w in wk:
+            st,_=lineup(t,w);wt=wtot=_F(0)
+            for q in st:
+                p=_fx(q['pts']);L=_NX.line(w,q['pid'])
+                if L is None:
+                    if p:miss+=1
+                    x=_F(0)
+                else:
+                    x=sum((_fx(_NX.stat(L,k))*v for k,v in tk.items()),_F(0));n+=sum(_NX.stat(L,k) for k in base)
+                wt+=x;wtot+=p
+            td+=wt;rest+=wtot-wt;W.append((w,q2(wt),q2(wtot)))
+        tot=td+rest;g=len(wk) or 1
+        out[t]=dict(td=q2(td),rest=q2(rest),tot=q2(tot),pct=float(td/tot*100) if tot else 0.0,tdw=q2(td/g),restw=q2(rest/g),wk=W,n=int(n),x=td/tot if tot else 0,xr=rest/g)
+    for t in TEAMS:out[t]['rank']=1+sum(1 for u in TEAMS if out[u]['x']>out[t]['x'])
+    for t in TEAMS:out[t]['nrank']=1+sum(1 for u in TEAMS if out[u]['xr']>out[t]['xr'])   # Non-TD points per week, 1 = most, ties share (NS-1c)
+    for t in TEAMS:out[t].pop('x');out[t].pop('xr')
+    if miss:_warn(f'tdrel: {miss} starter-weeks with points and no stat line')
+    lt=sum(_fx(out[t]['tot']) for t in TEAMS);ltd=sum(_fx(out[t]['td']) for t in TEAMS)
+    return dict(teams=out,pct=float(ltd/lt*100) if lt else 0.0,weeks=wk,miss=miss)
 if __name__=='__main__':
     o,m=odds()
     for t in sorted(TEAMS,key=lambda t:-o[t]['po']):print(f"{t:24s} po {o[t]['po']:5.1f} bye {o[t]['bye']:5.1f} #1 {o[t]['top']:5.1f} W {o[t]['w']:.2f}")
