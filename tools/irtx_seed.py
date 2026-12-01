@@ -26,7 +26,7 @@ if YILM:
         return {str(r['roster_id']):{'ir':sorted(set(r.get('reserve') or [])),'tx':sorted(set(r.get('taxi') or []))} for r in C[f'https://api.sleeper.app/v1/league/{LID}/rosters']}
 else:
     SRC='pipeline/rosters.json';OUT=os.path.join(REPO,'pipeline','irtx.json')
-    RID={"Convicts":1,"Homer's Heroes":2,"Team Ram Rod":3,"Team RIPMFL":4,"Reverse Apache Master":5,"Canton waitlist":6,"Nuts in the Face":7,"Bill's Block Party":8,"Mandingoes":9,"Cheating is Trying":10}
+    RID={"Convicts":1,"Homer's Heroes":2,"Team Ram Rod":3,"Team RIPMFL":4,"Reverse Apache Master":5,"Murphy's Law":6,"Nuts in the Face":7,"Bill's Block Party":8,"Mandingoes":9,"Cheating is Trying":10}
     def lists(h):
         R=json.loads(git('show',f'{h}:{SRC}'));o={}
         for k,pl in R.items():
