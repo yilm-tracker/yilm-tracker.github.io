@@ -47,7 +47,12 @@ def build(S,GAMES,win,winp,PT,SHORT,seed,e,tone,final=None,av=lambda t:'',live=N
     bye(S[0],y[0]);q2=match('qf2',0,y[1]);bye(S[1],y[2]);q1=match('qf1',0,y[3])
     s1=match('sf1',1,sfc[0]-MH/2);s2=match('sf2',1,sfc[1]-MH/2)
     fw=match('fin',2,fc-MH/2)
-    elbow(0,y[0]+(TB+2)/2,c[1],s1==S[0],s1==q2,sfc[0]);elbow(0,y[2]+(TB+2)/2,c[3],s2==S[1],s2==q1,sfc[1]);elbow(1,sfc[0],sfc[1],fw==s1,fw==s2,fc)
+    # every line leaves from a team row's centre (FR-3ac, Nicklaus 2026-12-02): a bye box from its team row, a two-team card from
+    # the centre of its BOTTOM team row, no longer from the divider between the two teams. The card is border-box with a BW frame
+    # (.pbm border below), so each row is (MH - 2*BW - 1)/2 = 69px, not TB: bottom row centre = card bottom - BW - row/2 (top + 105.5)
+    BW=1;RW=(MH-2*BW-1)/2
+    bot=lambda mid:mid+MH/2-BW-RW/2
+    elbow(0,y[0]+(TB+2)/2,bot(c[1]),s1==S[0],s1==q2,sfc[0]);elbow(0,y[2]+(TB+2)/2,bot(c[3]),s2==S[1],s2==q1,sfc[1]);elbow(1,bot(sfc[0]),bot(sfc[1]),fw==s1,fw==s2,fc)
     hd=''.join(f'<span class="pbh" style="left:{X[i]};width:{CW}"><b>{r}</b>Week {wk}</span>' for i,(r,wk) in enumerate((('Wild Card',15),('Semi Finals',16),('Final',17))))
     html=(f'<div class="prd pbx"><div class="pbk" style="height:{H}px">{hd}{"".join(ln)}{"".join(box)}</div></div>'
           '<script>(function(){function fit(){document.querySelectorAll(".pbt .bn").forEach(function(el){if(!el.clientWidth||el.dataset.fw==el.clientWidth)return;'

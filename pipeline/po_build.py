@@ -206,8 +206,41 @@ def placings():
         if m.get('p') in(1,3,5) and m.get('w'):pl[m['p']]=RNi[m['w']];pl[m['p']+1]=RNi[m['l']]
     if len(pl)<6:return ''
     for i,t in enumerate(H[6:]):pl[7+i]=t
-    rows=''.join(f'<div class="pfpr{" pfp1" if p_==1 else ""}"><em>{p_}</em>{chip(seed(pl[p_]))}<b>{e(pl[p_])}</b><span class="pfprc">{T[pl[p_]][0]}-{T[pl[p_]][1]}</span></div>' for p_ in sorted(pl))
-    return '<div class="msh pfph">Final placings<small>playoff results, then regular-season seed</small></div><div class="pfpx">'+rows+'</div>'
+    # 2026-12-02 (brief FR-3a): its own panel in the Leaderboards recipe (section.lbx, .posh head, .lbd subtitle, .lbr rows,
+    # .lbn name, .lbv figure); place = an ordinal figure (FR-3ab: Team Hub's ordn(), no chip: the chip read as the bracket's seed chip),
+    # team picture = the Stats-table .pav (22px; Leaderboards rows carry none), SEED a plain figure, W-L the record.
+    # Two columns from 1100px (first half left, column-major), each with its SEED / W-L head; one list below.
+    try:  # approved short team names (DESIGN.md §2.16), single source: PSN in pos/build_pos.py (read as paper_build.py does)
+        import ast;PSN=ast.literal_eval(re.search(r'^PSN=(\{.*?\})',open(P+'pos/build_pos.py',encoding='utf-8').read(),re.M).group(1))
+    except Exception:PSN={}
+    from assess import ordn  # Team Hub's ordinal helper (th_build_v1 takes it from here; th_build.ordn is the same function)
+    ps=sorted(pl);n=len(ps);half=(n+1)//2
+    def row(p_):
+        t=pl[p_];ab=f' data-ab="{e(PSN[t])}"' if PSN.get(t) and PSN[t]!=t else ''
+        W,L=T[t][0],T[t][1]
+        return (f'<div class="lbr pfpr" role="listitem" aria-label="{ordn(p_)}, {e(t)}, seed {seed(t)}, {W}-{L}">'
+                f'<b class="pfpo" aria-hidden="true">{ordn(p_)}</b>'
+                f'<i class="pav" data-avt="{e(t)}" aria-hidden="true"></i><span class="lbn" data-f="{e(t)}"{ab} aria-hidden="true">{e(t)}</span>'
+                f'<span class="lbv pfps" aria-hidden="true">{seed(t)}</span><span class="lbv pfpw2" aria-hidden="true">{W}-{L}</span></div>')
+    # an invisible zero-height row holding the widest ordinal ("10th"; YILM "12th") in the place column, so both halves
+    # (one list below 1100px, two columns from 1100px) share one place-column width; a row of its own (not in the head line)
+    # so it inherits the rows' letter-spacing / case, not the head's
+    wo=max((ordn(p_) for p_ in ps),key=len)
+    hd=('<div class="pfhd" aria-hidden="true"><span class="pfhp">Place</span><span class="pfhs">Seed</span><span class="pfhw">W-L</span></div>'
+        f'<div class="pfgr" aria-hidden="true"><b class="pfpo">{wo}</b></div>')
+    col=lambda c,ps_:f'<div class="pfpc{c}" role="list">'+hd+''.join(row(p_) for p_ in ps_)+'</div>'
+    fit=('<script>(function(){var R=document.createRange();'
+         'function ov(n){R.selectNodeContents(n);return R.getBoundingClientRect().right>n.getBoundingClientRect().right+.05}'
+         'function fit(){var a=[].slice.call(document.querySelectorAll(".pfpr .lbn"));a.forEach(function(n){if(n.textContent!==n.dataset.f)n.textContent=n.dataset.f;n.style.fontSize=""});'
+         'a=a.filter(function(n){return n.clientWidth});var o=a.filter(ov),r={rows:a.length,ab:0,px:null};'
+         'o.forEach(function(n){if(n.dataset.ab){n.textContent=n.dataset.ab;r.ab++}});o=o.filter(ov);'
+         'for(var z=13.5;o.length&&z>=11;z-=.5){o.forEach(function(n){n.style.fontSize=z+"px"});r.px=z;o=o.filter(ov)}r.still=o.length;window.__pfFit=r}'
+         'addEventListener("resize",fit);document.addEventListener("change",fit);document.addEventListener("panebuilt",fit);'
+         'if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",fit);else fit();'
+         'if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fit)})()</script>')
+    return ('<section class="lbx pfpp" aria-labelledby="pfph"><div class="posh"><b id="pfph">Final placings</b></div>'
+            '<div class="lbd">Playoff results, then regular-season seed</div>'
+            '<div class="pfpx">'+col('',ps[:half])+'<i class="pfpd" aria-hidden="true"></i>'+col(' pfpc2',ps[half:])+'</div></section>'+fit)
 if FINAL:
     sec=('<section class="pox" aria-labelledby="poh">'+radios+
          '<div class="posh"><b id="poh">Playoffs</b></div><div class="prsub">Final · seeds by record, then points for</div>'+br+
@@ -237,12 +270,18 @@ if WSP:
 else:
     css+=','.join(f'#pa-{i}:checked~#pb-{j}:checked~.pp-{i}-{j}' for i in range(lg.N) for j in range(lg.N) if i!=j)+'{display:block}'
     css+=''.join(f'#pw-{w}:checked~.ppn .pwl-{w}{{display:inline}}' for w in WEEKS)
-css+=('.pox .pfph{margin-top:22px;display:flex;justify-content:space-between;align-items:baseline;gap:10px}.pox .pfph small{font-family:var(--body);font-weight:500;font-size:11px;letter-spacing:0;text-transform:none;color:var(--steel)}.pfph{margin-bottom:8px}.pfpx{display:flex;flex-direction:column;gap:4px}'
-      '.pfpr{display:grid;grid-template-columns:1.6em 2.9em minmax(0,1fr) auto;align-items:center;gap:8px;padding:7px 10px;border:1px solid var(--line);border-radius:6px;background:var(--ink)}'
-      '.pfpr>em{font-style:normal;font-family:var(--display);font-weight:700;font-size:15px;color:var(--steel);text-align:right;font-variant-numeric:tabular-nums}'
-      '.pfpr>b{font-weight:600;color:var(--chalk);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'
-      '.pfpr .pfprc{color:var(--steel);font-variant-numeric:tabular-nums;font-size:.92em}'
-      '.pfpr.pfp1>em{color:#e8c15a}.pfpr>.ch{justify-self:start}') if FINAL else ''
+css+=('.pfpx{display:grid;grid-template-columns:minmax(0,1fr)}.pfpd{display:none}'
+      '.pfpc{display:grid;grid-template-columns:auto 10px 22px 8px minmax(0,1fr) 12px auto 12px auto}'
+      '.pfpr,.pfhd,.pfgr{grid-column:1/-1;grid-template-columns:auto 10px 22px 8px minmax(0,1fr) 12px auto 12px auto;column-gap:0}'
+      '@supports (grid-template-columns:subgrid){.pfpr,.pfhd,.pfgr{grid-template-columns:subgrid}}'
+      '.pfgr{grid-column:1/-1;display:grid;grid-template-columns:subgrid;height:0;overflow:hidden;visibility:hidden}.pfpo{grid-column:1;justify-self:start;font-family:var(--display);font-weight:700;font-size:16px;color:var(--chalk);font-variant-numeric:tabular-nums;white-space:nowrap}.pfpr>.pav{grid-column:3}.pfpr>.lbn{grid-column:5}.pfpr>.pfps{grid-column:7}.pfpr>.pfpw2{grid-column:9}'
+      '.pfpr .pav{display:block;flex:none;width:22px;height:22px;border-radius:50%;background-color:var(--deck-2);background-position:center;background-size:cover;background-repeat:no-repeat}'
+      '.pfpr .pav.nl{visibility:hidden}'
+      '.pfpr .lbn{overflow:visible;text-overflow:clip;color:var(--chalk)}.pfpr .lbv{color:var(--text-dim)}'
+      '.pfhd{display:grid;padding:0 0 6px;font-family:var(--display);font-weight:600;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--text-dim)}'
+      '.pfhd>span{justify-self:end;width:0;display:flex;justify-content:flex-end;white-space:nowrap;translate:var(--pfhx,0px) 0}.pfhd>.pfhp{grid-column:1;justify-self:start;justify-content:flex-start;translate:var(--pfhpx,0px) 0}.pfhd>.pfhs{grid-column:7}.pfhd>.pfhw{grid-column:9}'
+      '.pfpc2>.pfhd{display:none}'
+      '@media (min-width:1100px){.pfpx{grid-template-columns:minmax(0,1fr) 2px minmax(0,1fr);column-gap:12px}.pfpd{display:block;background:var(--frame)}.pfpc2>.pfhd{display:grid}}') if FINAL else ''
 MB.needchk(sec+''.join(_M.values()) if '_M' in globals() else sec,'Playoffs')
 open(P+'po_section.html','w',encoding='utf-8').write(sec);open(P+'po_css.css','w',encoding='utf-8').write(css)
 if __name__=='__main__':
