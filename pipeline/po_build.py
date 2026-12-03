@@ -201,11 +201,9 @@ wk='<div class="pseg pwk" role="group" aria-label="Week">'+''.join(f'<label for=
 def placings():
     # places 1-6 from the placement games (1st, 3rd, 5th) in the winners bracket; 7-10 by regular-season seed
     if not ACT:return ''
-    RNi={int(k):v for k,v in _RN.items()};pl={}
-    for m in ACT['bracket']:
-        if m.get('p') in(1,3,5) and m.get('w'):pl[m['p']]=RNi[m['w']];pl[m['p']+1]=RNi[m['l']]
+    from finals import finals as _finals  # the one placing rule (SIM-1, 2026-12-03): Team Hub's tiles and the page's FINP read it too
+    pl={p_:t for t,(p_,_r) in _finals(P,H).items()}
     if len(pl)<6:return ''
-    for i,t in enumerate(H[6:]):pl[7+i]=t
     # 2026-12-02 (brief FR-3a): its own panel in the Leaderboards recipe (section.lbx, .posh head, .lbd subtitle, .lbr rows,
     # .lbn name, .lbv figure); place = an ordinal figure (FR-3ab: Team Hub's ordn(), no chip: the chip read as the bracket's seed chip),
     # team picture = the Stats-table .pav (22px; Leaderboards rows carry none), SEED a plain figure, W-L the record.

@@ -608,6 +608,9 @@ NSCSS=('.sxm.sosm .sxr>span.sox{display:grid;grid-template-columns:auto auto;jus
 MODS=[('pos','Positions',None),('odds','Odds',m_odds),*([('drf','Draft',m_draft)] if 'pick' in next(iter(PS['teams'].values())) else []),*([('frm','Form',m_form)] if FM['rows'] else []),('sch','Schedules',m_sched),('ew','Every week',m_everyweek),('trd','Trades',m_trades),('lu','Lineups',m_lineups),('prj','Projections',m_proj),
       ('mg','Margins',m_close),*([('pt','Prime time',m_prime)] if SWL['of'] else []),('cs','Consistency',m_cons),('st','Stars',lambda:m_stars()+td_block()),('yo','Age',m_youth),('rk','Ranks',m_heat),('by','Byes',m_byes),('hr','Home / Road',m_homeroad),*([('rec','Records',m_records)] if RC else [])]
 if NOW>14:MODS=[m for m in MODS if m[0]!='by']  # regular season over: no byes ahead
+# SIM-1b (2026-12-02): a settled season has no odds to show: no Odds (or Draft order odds) section; same test as rebuild.py / th_build.py SIM_SETTLED
+SIM_SETTLED=_dt_os.environ.get('DT_PAST')=='1'
+if SIM_SETTLED:MODS=[m for m in MODS if m[0] not in ('odds','drf')]
 def build():
     radios=''.join(f'<input type="radio" name="sxs" id="sx-{k}" class="lr"{" checked" if i==0 else ""}>' for i,(k,_,_) in enumerate(MODS))
     nav='<div class="lbc sxnav" role="tablist" aria-label="Stats">'+''.join(f'<label for="sx-{k}">{lab}</label>' for k,lab,_ in MODS)+'</div>'

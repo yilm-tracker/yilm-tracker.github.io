@@ -4,6 +4,13 @@ import subprocess,json
 P=__DTP__+''
 subprocess.run(['python3',P+'pos/build_pos.py'],check=True,stdout=subprocess.DEVNULL)
 h=open(P+'new_head.html',encoding='utf-8').read();t=open(P+'new_tail.js',encoding='utf-8').read()
+# SIM-1 (2026-12-02): a settled season shows no simulation. SIM_SETTLED is the one test (past seasons today); th_build.py and
+# sx_build.py carry the same line: to switch the trigger (e.g. regular season complete), change all three together.
+SIM_SETTLED=_dt_os.environ.get('DT_PAST')=='1'
+_GO="<b>Data</b>: the team's row from every league table: odds, "
+if SIM_SETTLED:  # Glossary, Team Hub: a settled season has no odds; its Data view leads with the final place and playoff round
+    if h.count(_GO)==1:h=h.replace(_GO,"<b>Data</b>: the team's row from every league table: final place and playoff round, ")
+    else:print('WARNING glossary: Team Hub Data line not found, odds wording kept',file=__import__('sys').stderr)  # never fatal
 import re as _r0
 DONE=int(_r0.search(r'const G=(\d+);',open(P+'data_block.js',encoding='utf-8').read()).group(1))  # last completed week (from data_block)
 BYES={5,6,7,8,9,10,11,13,14}  # 2026 NFL weeks with teams on bye (NFL.com schedule release)
@@ -165,7 +172,12 @@ d+='// dropped points per week by position [QB,RB,WR,TE,K,DEF]: bench player who
 import psim as _PSM
 _SO0=_PSM.run()['teams']
 _SO={_t:[round(sum((k+1)*q for k,q in enumerate(_o['dist']))/100,1),_o['top'],_o['bye'],_o['po']] for _t,_o in _SO0.items()}
-d+='// season-end sim (player-level sim, 20,000 runs): [average finishing seed, % 1st, % bye, % playoffs]\nconst SO='+json.dumps({_t:[round(x,2) for x in v] for _t,v in _SO.items()})+';\n'
+# SIM-1: a settled season shows no simulation (SIM_SETTLED, set at the top of this file): no const SO; new_tail.js reads typeof SO==='undefined'.
+if SIM_SETTLED:
+    from finals import finals as _finals
+    _FINP=_finals(P,_D._g('H'))
+    if _FINP:d+='// final standings of a finished season (finals.py): team -> [place, playoff round]\nconst FINP='+json.dumps(_FINP,ensure_ascii=False)+';\n'
+if not SIM_SETTLED:d+='// season-end sim (player-level sim, 20,000 runs): [average finishing seed, % 1st, % bye, % playoffs]\nconst SO='+json.dumps({_t:[round(x,2) for x in v] for _t,v in _SO.items()})+';\n'
 d+=d_av
 # FAAB balances (standings card tiles): pull_faab.json from node pull.mjs faab; current season only (the page refreshes them from Sleeper on load)
 try:

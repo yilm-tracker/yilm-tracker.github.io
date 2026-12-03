@@ -132,6 +132,14 @@ def rec_view(t):
     if 'wkhi' in b:tiles+=wv('wkhi','Highest week')+wv('wklo','Lowest week')
     o.append(f'<div class="tqkg">{tiles}</div>')
     return ''.join(o)
+# SIM-1 (2026-12-02): a settled season shows no simulation (same test as rebuild.py SIM_SETTLED; change both lines together)
+SIM_SETTLED=_dt_os.environ.get('DT_PAST')=='1'
+from finals import finals as _finals
+FINP=_finals(P,H) if SIM_SETTLED else {}
+def hero_tiles(t,sd,x,O):
+    if not SIM_SETTLED:return '<div class="tqod">'+''.join(f'<div><span>{lab}</span><b>{SB.pct(v)}</b></div>' for lab,v in (('Playoffs',O['po']),('Bye',O['bye']),('#1 seed',O['top'])))+'</div>'
+    if t not in FINP:return ''  # settled but not final: the id block alone
+    return '<div class="tqod tqo2">'+''.join(f'<div><span>{lab}</span><b>{v}</b></div>' for lab,v in (('Finish',ordn(FINP[t][0])),('Playoffs',FINP[t][1])))+'</div>'
 def data_view(t):
     o=[]
     x=T[t];sd=H.index(t)+1;O=OD[t]
@@ -139,7 +147,7 @@ def data_view(t):
     while k<len(strk) and strk[-k-1]==strk[-1]:k+=1
     o.append('<div class="tqhero">'
              f'<div class="tqid"><span class="tqsd {tone(sd)}">{sd}</span><div><b>{e(t)}</b><span>{x[0]}-{x[1]} · <i class="stk {strk[-1].lower()}">{strk[-1]}{k}</i> · {x[5]:.1f} PF/wk</span></div></div>'
-             '<div class="tqod">'+''.join(f'<div><span>{lab}</span><b>{SB.pct(v)}</b></div>' for lab,v in (('Playoffs',O['po']),('Bye',O['bye']),('#1 seed',O['top'])))+'</div></div>')
+             +hero_tiles(t,sd,x,O)+'</div>')
     apr={u:T[u][10]/(T[u][10]+T[u][11]) for u in TEAMS};lk={u:T[u][12] for u in TEAMS}
     o.append('<div class="tqkg">'
              +kpi('Points for',f'{x[3]:.1f}',x[4])+kpi('Points against',f'{x[6]:.1f}',x[7],' <span class="tqkn">most = 1st</span>',neutral=True)
@@ -474,7 +482,7 @@ css=PKCSS+(''.join(f'#thx-{i}:checked~.tqpk label[for="thx-{i}"]{{background:var
  +'.tqsd{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:10px;font-family:var(--display);font-weight:700;font-size:22px;background:var(--ink);color:var(--label);box-shadow:inset 0 0 0 1px var(--line-strong,rgba(255,255,255,.14))}'
  +'.tqsd.gold{color:#e8c15a;box-shadow:inset 0 0 0 1.5px rgba(232,193,90,.6)}.tqsd.g{color:var(--win);box-shadow:inset 0 0 0 1.5px rgba(63,214,155,.5)}.tqsd.b{color:#ff8a9a;box-shadow:inset 0 0 0 1.5px rgba(255,93,115,.5)}'
  +'.tqid .stk{font-style:normal;font-family:var(--display);font-weight:700;font-size:11px;padding:1px 4px 0;border-radius:3px}.tqid .stk.w{color:var(--win);background:rgba(63,214,155,.12)}.tqid .stk.l{color:var(--loss);background:rgba(255,93,115,.12)}'
- +'.tqod{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.tqod>div{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 4px;border-radius:8px;background:var(--ink);border:1px solid var(--line)}'
+ +'.tqod{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.tqod>div{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 4px;border-radius:8px;background:var(--ink);border:1px solid var(--line)}'+('.tqod.tqo2{grid-template-columns:repeat(2,minmax(0,1fr))}' if FINP else '')
  +'.tqod span{font-family:var(--display);font-weight:600;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--steel)}.tqod b{font-family:var(--display);font-weight:700;font-size:22px;color:var(--chalk);font-variant-numeric:tabular-nums}'
  +'.tqod b small,.tqkv small,.tqv small,.tqhr2 b small{font-size:.6em;color:var(--steel);margin-left:1px}'
  # kpi grid

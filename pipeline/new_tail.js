@@ -12,6 +12,12 @@ const ALLSC=Object.values(WK).flat().flatMap(g=>[g[2],g[3]]);
 const SCHI=Math.max(...ALLSC),SCLO=30;
 const rankOf=(v,i,low)=>1+V.filter(d=>low?d[i]<v-1e-9:d[i]>v+1e-9).length;
 const tied=(v,i)=>V.filter(d=>Math.abs(d[i]-v)<1e-9).length>1;
+// SIM-1 (2026-12-02): no SO on the page = the season's sim is settled (rebuild.py SIM_SETTLED): no sim columns, no Season sim block
+const SIM=typeof SO!=='undefined';
+// SIM-1b: a final season's facts in the sim's places (rebuild.py FINP from finals.py): {team:[place, round]}; none = plain removal
+const FIN=!SIM&&typeof FINP!=='undefined'?FINP:null,ordS=n=>n+(n%100>=10&&n%100<=20?'th':({1:'st',2:'nd',3:'rd'}[n%10]||'th')),PRK={Champion:4,'Runner-up':3,'Semi-final':2,'Wild card':1,Missed:0};
+// the Playoffs column's "Missed" in the muted text colour (a final-season rule only, so current-season pages keep their CSS byte for byte)
+if(FIN){const st=document.createElement('style');st.textContent='.dtt td.dmi:not(#z){color:var(--text-dim)!important}';document.head.appendChild(st)}
 const tone=r=>r==1?'gold':r<=3?'g':r>=NT?'b last':r>NT-3?'b':'';
 const rkt=(v,dp)=>`<b class="rkb ${tone(Math.round(v))}">${dp?v.toFixed(dp):v}</b>`;
 const dpR=(i,t)=>{const v=DP[t][i];return 1+Object.keys(DP).filter(u=>DP[u][i]<v-1e-9).length},dpT=(i,t)=>Object.keys(DP).filter(u=>u!==t&&Math.abs(DP[u][i]-DP[t][i])<1e-9).length>0;
@@ -94,7 +100,7 @@ function draw(med){
       <div class="sb s-pf"><div class="stx"><em class="lb">PF</em><span class="pf">${d[3].toFixed(2)}</span>${chip(d[4])} <i class="pw"><span class="pws">· </span><b class="pwv">${d[5].toFixed(1)}</b>/wk <b class="psd" title="Weekly spread: standard deviation of the team's weekly scores">±${SDV(t).toFixed(0)}</b></i></div>${seg(d[4])}</div>
       <div class="sb s-pa"><div class="stx"><em class="lb">PA</em><span class="v">${d[6].toFixed(2)}</span>${chip(d[7])} <i class="pw"><span class="pws">· </span><b class="pwv">${d[8].toFixed(1)}</b>/wk</i></div>${seg(d[7])}</div>
       <div class="sb s-lu"><div class="stx"><em class="lb">Tot Eff</em><span class="v">${EF[t][0].toFixed(0)}%</span>${chip(rankEf(t),tiedEf(t))} <i class="pw"><span class="pws">· </span><b class="lw">${EF[t][1].toFixed(1)}</b>/wk</i></div>${seg(rankEf(t))}</div>
-      <div class="sb s-sk"><div class="stx spl dps"><span class="dpb dpd"><span class="dph"><em class="lb dpl">Dropped pts</em><i class="pw pu">/wk</i></span><span class="dpg">${['QB','RB','WR','TE'].map((k,i)=>LPOS.includes(k)?`<span class="dpc p-${k.toLowerCase()}"><b>${k}</b><span class="${DP[t][i]>=0.05?'':'z'}">${DP[t][i].toFixed(1)}</span>${chip(dpR(i,t),dpT(i,t))}</span>`:'').join('')}</span></span><span class="dpb dso"><span class="dph"><em class="lb dpl">Season sim</em></span><span class="dpg sog">${[['Finish',SO[t][0].toFixed(1)],['#1',pctS(SO[t][1])],['Bye',pctS(SO[t][2])],['Playoffs',pctS(SO[t][3])]].map(([k,v],i)=>k==='Bye'?'':`<span class="dpc so s${i}"><b>${k}</b><span class="${i&&v==='0%'?'z':''}">${i?v:`<span class="sof ${tone(Math.round(SO[t][0]))}">${v}</span>`}</span></span>`).join('')}</span></span></div></div>
+      <div class="sb s-sk"><div class="stx spl dps"><span class="dpb dpd"><span class="dph"><em class="lb dpl">Dropped pts</em><i class="pw pu">/wk</i></span><span class="dpg">${['QB','RB','WR','TE'].map((k,i)=>LPOS.includes(k)?`<span class="dpc p-${k.toLowerCase()}"><b>${k}</b><span class="${DP[t][i]>=0.05?'':'z'}">${DP[t][i].toFixed(1)}</span>${chip(dpR(i,t),dpT(i,t))}</span>`:'').join('')}</span></span>${SIM?`<span class="dpb dso"><span class="dph"><em class="lb dpl">Season sim</em></span><span class="dpg sog">${[['Finish',SO[t][0].toFixed(1)],['#1',pctS(SO[t][1])],['Bye',pctS(SO[t][2])],['Playoffs',pctS(SO[t][3])]].map(([k,v],i)=>k==='Bye'?'':`<span class="dpc so s${i}"><b>${k}</b><span class="${i&&v==='0%'?'z':''}">${i?v:`<span class="sof ${tone(Math.round(SO[t][0]))}">${v}</span>`}</span></span>`).join('')}</span></span>`:FIN&&FIN[t]?`<span class="dpb dso sfn"><span class="dph"><em class="lb dpl">Final</em></span><span class="dpg sog"><span class="dpc so s1"><b>Finish</b><span>${ordS(FIN[t][0])}</span></span><span class="dpc so s3"><b>Playoffs</b><span${FIN[t][1]==='Missed'?' class="z"':''}>${FIN[t][1]}</span></span></span></span>`:''}</div></div>
       <div class="st s2"><span><em class="lb">Opp<i class="lrk"> rk</i></em><span class="v">${d[9].toFixed(1)}</span>${chip(rankOf(d[9],9,true),tied(d[9],9))}</span><span><em class="lb">All-play</em><span class="v">${d[10]}-${d[11]}</span>${chip(rankOf(d[10],10,false),tied(d[10],10))}</span><span><em class="lb">Luck</em><span class="v">${luck(d[12])}<i class="lku" title="Expected wins (xW): all-play win rate × games played. Luck = actual wins − xW">${(d[10]/(d[10]+d[11])*(d[0]+d[1])).toFixed(2)} xW</i></span>${chip(rankOf(d[12],12,false),tied(d[12],12))}</span></div>
       <div class="side"><div class="rr${(String(rw0)+String(rl0)).length>2?" rr4":""}"><b>${rw0}-${rl0}</b></div><div class="l5r"><span class="sk ${lastR==='W'?'w':'l'}"><span class="ct">${lastR}${n}</span></span><span class="l5d" aria-label="Last 5 results">${WK[t].slice(-5).map(g=>`<i class="${g[2]>g[3]?'w':'l'}"></i>`).join('')}</span></div>${bk}${gbH}<div class="subw">${sub}</div></div>
       <div class="szw">${season(t)}</div>
@@ -118,12 +124,12 @@ function dtab(med){
   const rows=o.map((t,i)=>{const d=T[t],[w,l]=wl(t),r=WK[t].map(g=>g[2]>g[3]?'W':'L'),lr=r[r.length-1];let n=0;for(let k=r.length-1;k>=0&&r[k]===lr;k--)n++;
     return {t,i,w,l,hw:d[0],hl:d[1],mw:d[2],pf:d[3],pfr:d[4],pw:d[5],sd:sd(t),pa:d[6],par:d[7],paw:d[8],apw:d[10],apl:d[11],apr:rankOf(d[10],10,false),xw:d[10]/Math.max(1,d[10]+d[11])*G,lk:d[12],ef:EF[t][0],st:lr+n,l5:WK[t].slice(-5).map(g=>g[2]>g[3]),s:so(t)}});
   const cols=[['seed','',r=>r.i],['team','Team',r=>r.t],['wl','W-L',r=>r.w-r.l/100],['st','Strk',null],['l5','Last 5',null],['pf','PF',r=>r.pf],['pw','Per wk ±',r=>r.pw],
-    ['pa','PA',r=>r.pa],['paw','PA/wk',r=>r.paw],['ap','All-play',r=>r.apw],['xw','xWins',r=>r.xw],['lk','Luck',r=>r.lk],['ef','Tot eff',r=>r.ef],['fin','Finish',r=>r.s?-r.s[0]:0],['top','#1',r=>r.s?r.s[1]:0],['po','Playoffs',r=>r.s?r.s[3]:0]];
+    ['pa','PA',r=>r.pa],['paw','PA/wk',r=>r.paw],['ap','All-play',r=>r.apw],['xw','xWins',r=>r.xw],['lk','Luck',r=>r.lk],['ef','Tot eff',r=>r.ef],['fin','Finish',r=>r.s?-r.s[0]:0],['top','#1',r=>r.s?r.s[1]:0],['po','Playoffs',r=>r.s?r.s[3]:0]].slice(0,SIM?undefined:-3).concat(FIN?[['fx','Finish',r=>-FIN[r.t][0]],['pr','Playoffs',r=>PRK[FIN[r.t][1]]*100-FIN[r.t][0]]]:[]);
   const key=box.dataset.k||'seed',dir=+(box.dataset.d||1);
   const f=cols.find(c=>c[0]===key)[2];
   const sorted=key==='seed'?rows:[...rows].sort((a,b)=>dir*((key==='team'?a.t.localeCompare(b.t):f(b)-f(a))));
   const tcls={bye:'Bye · seeds 1–'+BY,po:'Playoffs · seeds '+(BY+1)+'–'+PN,out:'Chasing · seeds '+(PN+1)+'–'+N};
-  let h='<table class="dtt"><thead><tr class="dtg">'+cols.slice(0,-3).map(()=>'<th></th>').join('')+'<th colspan="3" class="dsim"><span>20k simulations</span></th></tr><tr>'+cols.map(c=>`<th data-k="${c[0]}"${c[2]?' class="srt'+(c[0]===key?' on':'')+(c[0]==='seed'?' rst'+(key!=='seed'?' act':''):'')+'"':''}${c[0]==='seed'?' title="Reset to standings order"':''}>${c[0]==='seed'?'<svg class="rsi" viewBox="0 0 16 16" aria-label="Reset sort"><path d="M3.2 8a4.8 4.8 0 1 0 1.5-3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M2.6 1.9v3.4H6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>':c[1]}</th>`).join('')+'</tr></thead><tbody>',lt='';
+  let h='<table class="dtt"><thead>'+(SIM?'<tr class="dtg">'+cols.slice(0,-3).map(()=>'<th></th>').join('')+'<th colspan="3" class="dsim"><span>20k simulations</span></th></tr>':'')+'<tr>'+cols.map(c=>`<th data-k="${c[0]}"${c[2]?' class="srt'+(c[0]===key?' on':'')+(c[0]==='seed'?' rst'+(key!=='seed'?' act':''):'')+'"':''}${c[0]==='seed'?' title="Reset to standings order"':''}>${c[0]==='seed'?'<svg class="rsi" viewBox="0 0 16 16" aria-label="Reset sort"><path d="M3.2 8a4.8 4.8 0 1 0 1.5-3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M2.6 1.9v3.4H6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>':c[1]}</th>`).join('')+'</tr></thead><tbody>',lt='';
   for(const r of sorted){
     if(key==='seed'&&tier(r.i)!==lt){const pv=lt;lt=tier(r.i);if(pv){const pl=pv==='bye'?['bye','Bye line','Top '+BY+' bye']:['po','Playoff line','Top '+PN+' in'];h+=`<tr class="dtl"><td colspan="${cols.length}"><div class="pline pl-${pl[0]}" role="separator"><b>${pl[1]}</b><i></i><span>${pl[2]}</span></div></td></tr>`}}
     const k_=(h.match(/class="dtr /g)||[]).length;
@@ -131,7 +137,7 @@ function dtab(med){
        `<td class="dwl"><b>${r.w}-${r.l}</b>${med?`<small class="wlb" title="H2H ${r.hw}-${r.hl} · Top-${N/2} ${r.mw}-${G-r.mw}">${r.hw}-${r.hl} · ${r.mw}-${G-r.mw}</small>`:''}</td><td><i class="dsk ${r.st[0]==='W'?'w':'l'}">${r.st}</i></td><td><span class="dl5">${r.l5.map(x=>`<i class="${x?'w':'l'}"></i>`).join('')}</span></td>`+
        `<td>${r.pf.toFixed(1)}${chip(r.pfr)}</td><td><b>${r.pw.toFixed(1)}</b><small>±${r.sd.toFixed(0)}</small></td><td>${r.pa.toFixed(1)}${chip(r.par)}</td><td><b>${r.paw.toFixed(1)}</b></td>`+
        `<td>${r.apw}-${r.apl}${chip(r.apr)}</td><td><b>${r.xw.toFixed(2)}</b></td><td class="${r.lk>=0.05?'up':r.lk<=-0.05?'dn':''}">${(r.lk>=0?'+':'−')+Math.abs(r.lk).toFixed(2)}</td><td>${r.ef.toFixed(0)}%</td>`+
-       (r.s?`<td class="dfin">${rkt(r.s[0],1)}</td><td class="c1">${pc(r.s[1])}</td><td class="c3">${pc(r.s[3])}</td>`:'<td class="dfin"></td><td></td><td></td>')+'</tr>'}
+       (SIM?(r.s?`<td class="dfin">${rkt(r.s[0],1)}</td><td class="c1">${pc(r.s[1])}</td><td class="c3">${pc(r.s[3])}</td>`:'<td class="dfin"></td><td></td><td></td>'):FIN?`<td class="dfx">${ordS(FIN[r.t][0])}</td><td class="dpr${FIN[r.t][1]==='Missed'?' dmi':''}">${FIN[r.t][1]}</td>`:'')+'</tr>'}
   box.innerHTML='<div class="dtp">'+h+'</tbody></table></div>';
   if(!box.dataset.w){box.dataset.w=1;box.addEventListener('click',e=>{
     const th=e.target.closest('th.srt');if(th){const k=th.dataset.k;box.dataset.d=box.dataset.k===k?-(+box.dataset.d||1):1;box.dataset.k=k===box.dataset.k&&+box.dataset.d===1?'seed':k;if(box.dataset.k==='seed')box.dataset.d=1;dtab(document.getElementById('bm').getAttribute('aria-pressed')==='true');return}
@@ -503,7 +509,7 @@ function _sgEdge(cell,side){let v=side==='r'?-1e9:1e9;const w=document.createTre
       if(side==='r')v=Math.max(v,r.right-_sgBear(e,t,'r'));else v=Math.min(v,r.left+_sgBear(e,t,'l'))}}
   if(side==='l')cell.querySelectorAll('*').forEach(e=>{const b=getComputedStyle(e).backgroundColor;if(b!=='rgba(0, 0, 0, 0)'&&!/, 0\)$/.test(b)){const r=e.getBoundingClientRect();if(r.width)v=Math.min(v,r.left)}});
   return v}
-function simGap(){if(innerWidth<1100)return;const t=document.querySelector('.dtp .dtt');if(!t||!t.offsetParent)return;const pre=[],fin=[];
+function simGap(tt){if(innerWidth<1100)return;const G=!!(tt&&tt.nodeType===1),t=G?tt:document.querySelector('.dtp .dtt');if(!t||!t.offsetParent)return;if(!SIM&&!G){FIN?finW(t):simIn(t);return}const pre=[],fin=[];
   t.querySelectorAll('tr').forEach(tr=>{const f=tr.querySelector('td.dfin,th[data-k="fin"]');if(!f||!f.offsetParent)return;let p=f.previousElementSibling;while(p&&!p.offsetParent)p=p.previousElementSibling;if(p){pre.push(p);fin.push(f)}});
   if(!pre.length)return;pre.forEach(p=>p.style.removeProperty('padding-right'));fin.forEach(f=>f.style.removeProperty('padding-left'));
   // the width the wider Tot eff column needs comes from TEAM only: pin every other column at its natural width first
@@ -522,6 +528,37 @@ function simGap(){if(innerWidth<1100)return;const t=document.querySelector('.dtp
   // one correction pass: a wider column can re-centre Proj finish
   let R2=1e9,L2=1e9;fin.forEach((f,i)=>{const fb=f.getBoundingClientRect(),dl=fb.left,dr=dl+parseFloat(getComputedStyle(f).borderLeftWidth);R2=Math.min(R2,_sgEdge(f,'l')-dr);L2=Math.min(L2,dl-_sgEdge(pre[i],'r'))});
   if(Math.abs(R2-L2)>.25)pre.forEach(p=>p.style.setProperty('padding-right',Math.max(0,np+(R2-L2)).toFixed(2)+'px','important'))}
+// SIM-1: no sim columns: no divider to balance; pin every column but TEAM at its natural width, then add the outer inset (.dte),
+// so the seed tile's left inset and the last column's (Tot eff) right inset are main's and TEAM takes the freed width
+function simIn(t){const hr=[...t.querySelectorAll('thead tr')].pop(),hs=hr?[...hr.children].filter(c=>c.offsetParent):[];hs.forEach(h=>h.style.removeProperty('width'));t.classList.remove('dte');
+  const keep=hs.filter(h=>h.dataset.k!=='team').map(h=>[h,h.getBoundingClientRect().width]);
+  const e0=hs[0],e1=hs[hs.length-1],p0=e0?parseFloat(getComputedStyle(e0).paddingLeft):0,p1=e1?parseFloat(getComputedStyle(e1).paddingRight):0;t.classList.add('dte');
+  const d0=e0?parseFloat(getComputedStyle(e0).paddingLeft)-p0:0,d1=e1?parseFloat(getComputedStyle(e1).paddingRight)-p1:0;
+  keep.forEach(([h,wd])=>{h.style.boxSizing='border-box';h.style.width=(wd+(h===e0?d0:0)+(h===e1?d1:0))+'px'})}
+// SIM-1b width rule (final season, Finish + Playoffs columns): the seed column and the gap after the longest name are main's at
+// this width. They are read from a hidden copy of the table carrying main's settled simulation columns (all values follow from
+// the seeds), fitted by main's own simGap; then TEAM = its max-content + that gap, the last column keeps the outer inset (.dte),
+// and every other column (W-L .. Playoffs) gets its max-content + an equal share of the rest.
+function finEdge(t){let r=-1e9,l=1e9;t.querySelectorAll('tr.dtr').forEach(tr=>{const m=tr.querySelector('td.dtm'),w=tr.querySelector('td.dwl');if(m)r=Math.max(r,_sgEdge(m,'r'));if(w)l=Math.min(l,_sgEdge(w,'l'))});return l-r}
+function finW(t){const dp=t.closest('.dtp'),box=dp.parentNode,med=(document.getElementById('bm')||{getAttribute:()=>null}).getAttribute('aria-pressed')==='true',o=med?M:H,
+    PN=typeof PO!=='undefined'?PO:6,BY=typeof BYN!=='undefined'?BYN:2,NS=3;
+  const g=t.cloneNode(true);g.removeAttribute('style');g.querySelectorAll('[style]').forEach(e=>e.removeAttribute('style'));g.classList.remove('dte');
+  const gh=[...g.querySelectorAll('thead tr')].pop();gh.lastElementChild.remove();gh.lastElementChild.remove();gh.insertAdjacentHTML('beforeend','<th data-k="fin" class="srt">Finish</th><th data-k="top" class="srt">#1</th><th data-k="po" class="srt">Playoffs</th>');
+  const n=gh.children.length;g.querySelector('thead').insertAdjacentHTML('afterbegin','<tr class="dtg">'+'<th></th>'.repeat(n-NS)+'<th colspan="'+NS+'" class="dsim"><span>20k simulations</span></th></tr>');
+  g.querySelectorAll('tr.dtr').forEach(tr=>{tr.lastElementChild.remove();tr.lastElementChild.remove();const i=o.indexOf(tr.dataset.t);tr.insertAdjacentHTML('beforeend',`<td class="dfin">${rkt(i+1,1)}</td><td class="c1">${i<1?"100%":"0%"}</td><td class="c3">${i<PN?"100%":"0%"}</td>`)});
+  g.querySelectorAll('tr.dtl td').forEach(td=>td.colSpan=n);
+  const w=document.createElement('div');w.className=dp.className;w.setAttribute('aria-hidden','true');w.style.cssText='position:absolute;visibility:hidden;pointer-events:none;left:0;top:0;width:'+getComputedStyle(dp).width;
+  w.appendChild(g);box.appendChild(w);if(typeof tileFit==='function')tileFit();simGap(g);
+  const gs=[...[...g.querySelectorAll('thead tr')].pop().children].find(c=>c.offsetParent),gSeed=gs.getBoundingClientRect().width,gGap=finEdge(g);w.remove();
+  const hs=[...[...t.querySelectorAll('thead tr')].pop().children].filter(c=>c.offsetParent);hs.forEach(h=>{h.style.removeProperty('width');h.style.boxSizing='border-box'});t.classList.add('dte');
+  const W=t.getBoundingClientRect().width;t.style.width='auto';const nat=hs.map(h=>h.getBoundingClientRect().width);t.style.removeProperty('width');
+  // adj > 0: TEAM grows past its max-content; adj < 0 (main's gap is smaller than W-L's share leaves): TEAM stays at its
+  // max-content and W-L (right-aligned, so its share sits after the name) gives up -adj to the other columns
+  const ti=hs.findIndex(h=>h.dataset.k==='team'),wi=ti+1,fi=hs.map((h,i)=>i>ti);const nF=fi.filter(Boolean).length;let adj=0;
+  const put=()=>{const tw=nat[ti]+Math.max(0,adj),cut=Math.max(0,-adj),ex=(W-gSeed-tw-nat.reduce((a,v,i)=>a+(fi[i]?v:0),0))/nF;
+    hs.forEach((h,i)=>h.style.width=(i===0?gSeed:i===ti?tw:i===wi?nat[i]+ex-cut:nat[i]+ex+cut/(nF-1))+'px')};
+  put();for(let k=0;k<3;k++){const d=gGap-finEdge(t);if(Math.abs(d)<.05)break;adj+=d;put()}
+  window.__finW={gSeed,gGap,adj,W}}
 // every dtab render (load, fonts, resize, sort, H2H/Median): fit the new rank chips first, then simGap, so the pinned column widths
 // are always measured on fitted chips (2026-11-04: a resize re-draw left the chips unfitted, 1-2px drift)
 if(typeof dtab==='function'){const _dt0=dtab;dtab=function(){const r=_dt0.apply(this,arguments);requestAnimationFrame(()=>{if(typeof tileFit==='function')tileFit();simGap()});return r}}
