@@ -2,7 +2,8 @@
 # (Week 17), all three on one screen. Each team row: logo with the seed on it and the points scored; win chance and the
 # projection (live once the week starts); the (short) team name. Elbow lines join each game to the next round; the winners' path is lit.
 # Same call as po_radial.build, plus av (team -> logo class or '') and live (team, week) -> (points, projection, started).
-def build(S,GAMES,win,winp,PT,SHORT,seed,e,tone,final=None,av=lambda t:'',live=None,done=lambda a,b,w:False):
+def build(S,GAMES,win,winp,PT,SHORT,seed,e,tone,final=None,av=lambda t:'',live=None,done=lambda a,b,w:False,AB=None):
+    AB=AB or {}                          # team -> approved short form (data-ab), taken only when the full name does not fit
     G={k:(w,pair) for k,w,pair,_ in GAMES}
     CG=10                                # gap between columns (px); column width --cw = a third of the width less the gaps
     LW=2.5                               # connector line width
@@ -26,7 +27,7 @@ def build(S,GAMES,win,winp,PT,SHORT,seed,e,tone,final=None,av=lambda t:'',live=N
         return (f'<span class="pbt{" pbw" if won else ""}{" pbl" if (played and not won and not bye) else ""}">'
                 f'<span class="pbr pbr1"><span class="pbav{" nl" if not lg else ""}">{lg}{sd}</span><span class="pbsp"></span>'
                 f'<span class="pbsc">{sc}{pj}</span></span>'
-                f'<span class="pbr pbnr"><span class="bn">{e(SHORT[t])}</span>{wp}</span></span>')
+                f'<span class="pbr pbnr"><span class="bn"{f' data-f="{e(SHORT[t])}" data-ab="{e(AB[t])}"' if AB.get(t) else ""}>{e(SHORT[t])}</span>{wp}</span></span>')
     def match(k,col,top):
         w,(a,b)=G[k];wn=win(a,b,w);pa=None if final else winp(a,b,w)
         dec=bool(final) or done(a,b,w)   # only a finished game marks a loser; until then both teams stay full strength
@@ -56,7 +57,8 @@ def build(S,GAMES,win,winp,PT,SHORT,seed,e,tone,final=None,av=lambda t:'',live=N
     hd=''.join(f'<span class="pbh" style="left:{X[i]};width:{CW}"><b>{r}</b>Week {wk}</span>' for i,(r,wk) in enumerate((('Wild Card',15),('Semi Finals',16),('Final',17))))
     html=(f'<div class="prd pbx"><div class="pbk" style="height:{H}px">{hd}{"".join(ln)}{"".join(box)}</div></div>'
           '<script>(function(){function fit(){document.querySelectorAll(".pbt .bn").forEach(function(el){if(!el.clientWidth||el.dataset.fw==el.clientWidth)return;'
-          'el.dataset.fw=el.clientWidth;el.style.fontSize="";var f=parseFloat(getComputedStyle(el).fontSize),r=document.createRange();r.selectNodeContents(el);'
+          'el.dataset.fw=el.clientWidth;el.style.fontSize="";el.style.lineHeight="";if(el.dataset.f)el.textContent=el.dataset.f;var cs=getComputedStyle(el),f=parseFloat(cs.fontSize),r=document.createRange();el.style.lineHeight=cs.lineHeight;r.selectNodeContents(el);'
+          'if(el.dataset.ab&&r.getBoundingClientRect().width>el.clientWidth-0.5){el.textContent=el.dataset.ab;r.selectNodeContents(el)}'
           'while(r.getBoundingClientRect().width>el.clientWidth-0.5&&f>11){f-=0.5;el.style.fontSize=f+"px"}})}'
           'fit();document.addEventListener("change",function(){requestAnimationFrame(fit)});window.addEventListener("resize",function(){requestAnimationFrame(fit)});'
           'if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){document.querySelectorAll(".pbt .bn").forEach(function(el){el.dataset.fw=""});fit()})})()</script>'
@@ -76,7 +78,8 @@ def build(S,GAMES,win,winp,PT,SHORT,seed,e,tone,final=None,av=lambda t:'',live=N
          '.pbt{display:flex;flex-direction:column;justify-content:center;gap:7px;height:70px;padding:0 7px;box-sizing:border-box;min-width:0}'
          '.pbr,.pbr2{display:flex;align-items:center;gap:6px;line-height:1;min-width:0}.pbsp{flex:1}'
          '.pbav{display:inline-flex;align-items:flex-end;gap:5px;flex:none;height:28px}.pbav .pbsd{position:static;margin:0;transform:none;height:18px;min-width:20px;padding:0 5px;font-size:12px;font-weight:600;line-height:18px;text-align:center;font-style:normal}'
-         '.pbx .ch.gold{background:rgba(244,196,81,.16);color:#f4c451;box-shadow:inset 0 0 0 1px rgba(244,196,81,.45)}'
+         '.pbx .ch.gold{background:rgba(244,196,81,.12)!important;color:#f4c451;box-shadow:inset 0 0 0 1px rgba(244,196,81,.45)}'
+         '.pbx .ch.pbsd:not(.g):not(.gold){color:var(--label)}.pbx .ch.pbsd.g{background:color-mix(in srgb,var(--win) 6%,transparent)}'
          '.pbav .pba{display:inline-block;width:28px;height:28px;flex:none;border-radius:50%;background-color:var(--deck-2);background-position:center;background-size:cover;background-repeat:no-repeat;box-shadow:0 0 0 1px var(--line)}'
          '.pbs{font-family:var(--display);font-weight:700;font-size:16px;font-variant-numeric:tabular-nums;color:var(--steel)}'
          '.pbwp{font-family:var(--display);font-weight:700;font-size:11.5px;letter-spacing:.03em;color:var(--steel)}.pbwp.w{color:var(--win)}.pbwp.l{color:#ff8a9a}'
@@ -84,7 +87,7 @@ def build(S,GAMES,win,winp,PT,SHORT,seed,e,tone,final=None,av=lambda t:'',live=N
          '.pbr.pbr1{gap:0}.pbr1 .pbsp{min-width:4px}.pbnr{gap:5px}.pbnr .pbwp{flex:none;margin-left:auto;font-size:11px}'
          '.pbt .bn{display:block;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14.5px;font-weight:500;line-height:1.15;color:var(--steel)}'
          '.pbp{flex:none;font-size:11.5px;font-weight:500;color:var(--text-dim);font-variant-numeric:tabular-nums}'
-         '.pbw .bn{color:var(--chalk);font-weight:600}.pbw .pbs{color:var(--chalk)}.pbl{opacity:.62}'
+         '.pbw .bn{color:var(--chalk);font-weight:600}.pbw .pbs{color:var(--chalk)}.pbl .pbav>.pba{opacity:.62}'
          '.pbe{align-items:center;font-family:var(--display);font-weight:700;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--text-dim)}'
          '@media (max-width:374px){.pbav{height:24px;gap:4px}.pbav .pba{width:24px;height:24px}.pbt{padding:0 5px}.pbnr{gap:4px}.pbnr .pbwp{font-size:10.5px}}'
          '.pbc{position:absolute;box-sizing:border-box;border:0 solid var(--line-strong);pointer-events:none}'
