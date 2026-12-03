@@ -18,6 +18,12 @@ import re as _re
 _WK=json.loads(_re.search(r'const WK=(\{.*?\});\n',open(P+'data_block.js',encoding='utf-8').read()).group(1))
 LTOT=[sum(_WK[t][w][2] for t in _WK) for w in range(DONE)]
 _lo,_hi=800,max(LTOT)
+# WA-1 (2026-12-03): the label over each bar = the week's average team score (league total / teams), a whole number
+# (one decimal left 0.39px between labels on phones); titles keep one decimal. Half up (+1e-9): rebuild.py cannot import
+# mu_build._r1 without running that build. Bar heights and ranks stay on LTOT
+NTM=len(_WK);LAVG=[x/NTM for x in LTOT]
+def _av(x):return f'{round(x+1e-9):d}'
+def _av1(x):return f'{round(x+1e-9,1):.1f}'
 # weekly rank of each played week's league total (1 = highest-scoring week so far), shown inside the bar
 _WRK={k:1+sum(1 for x in LTOT if x>LTOT[k-1]) for k in range(1,DONE+1)}
 # playoff weeks: total points in the championship-bracket games of each round (week 15 wild cards, week 16 semifinals,
@@ -46,18 +52,19 @@ def _po_ref():
     if _dt_os.path.exists(P+'history/po_extra.json') and _dt_os.environ.get('DT_PAST')!='1':
         for yr,wk in json.load(open(P+'history/po_extra.json')).items():
             for w,v in wk.items():acc.setdefault(int(w),{})[yr]=v
-    return {w:(sum(sum(v) for v in ys.values())/len(ys),sorted(ys)) for w,ys in acc.items() if ys}
+    # [2] = average score per team in those games: every score summed / how many (4 a round: two games, two teams each)
+    return {w:(sum(sum(v) for v in ys.values())/len(ys),sorted(ys),sum(sum(v) for v in ys.values())/sum(len(v) for v in ys.values())) for w,ys in acc.items() if ys}
 _POR=_po_ref();_pomx=max([v[0] for v in _POR.values()] or [1])
 def _seg(k):
     if k<=DONE:
         v=LTOT[k-1];hp=12+88*(v-_lo)/(_hi-_lo)
-        bar=f'<i class="done" style="height:{hp:.1f}%" title="Week {k}: {v:.1f} league points, #{_WRK[k]} of {DONE} weeks"><em class="wrk">{_WRK[k]}</em></i>'
+        bar=f'<i class="done" style="height:{hp:.1f}%" title="Week {k}: {_av1(LAVG[k-1])} average score ({v:,.1f} league points), #{_WRK[k]} of {DONE} weeks"><em class="wrk">{_WRK[k]}</em></i>'
     elif k>=15 and k in _POR:
-        av,yrs=_POR[k];hp=100*av/_pomx
-        bar=f'<i class="po"></i><i class="por" style="height:{hp:.1f}%" title="Week {k}: {av:.1f} points across the two championship-bracket games{" in "+yrs[0] if _dt_os.environ.get('DT_PAST')=='1' else ", average of "+", ".join(yrs)}"></i>'
+        av,yrs,pa=_POR[k];hp=100*av/_pomx
+        bar=f'<i class="po"></i><i class="por" style="height:{hp:.1f}%" title="Week {k}: {_av1(pa)} average score in the two championship-bracket games ({av:,.1f} points{" in "+yrs[0] if _dt_os.environ.get('DT_PAST')=='1' or len(yrs)==1 else " a season; seasons "+", ".join(yrs)})"></i>'
     else:
         bar=f'<i class="{"po" if k>=15 else "fut"}"></i>'
-    lab=f'<b class="wv">{LTOT[k-1]:.0f}<small>pts</small></b>' if k<=DONE else (f'<b class="wv pov">{_POR[k][0]:.0f}<small>pts</small></b>' if k>=15 and k in _POR else '<b class="wv"></b>')
+    lab=f'<b class="wv">{_av(LAVG[k-1])}</b>' if k<=DONE else (f'<b class="wv pov">{_av(_POR[k][2])}</b>' if k>=15 and k in _POR else '<b class="wv"></b>')
     return f'<div class="wkc{" bye" if k in BYES else ""}">{lab}<span class="wb">{bar}</span><span>{k}</span></div>'
 segs=''.join(_seg(k) for k in range(1,18))
 d=open(P+'data_block.js',encoding='utf-8').read().replace('// remaining schedule: [week, opp, projScore, oppProj, winPct] (app projections as of Oct 15)','// remaining schedule: [week, opp, ...] (only week and opponent are shown)')
