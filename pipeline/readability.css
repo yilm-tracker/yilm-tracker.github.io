@@ -980,7 +980,7 @@ header:has(h1.yh) .clock{grid-row:1!important;align-self:end}header:has(h1.yh) h
 .sxnb>.sxnl+*{margin-left:12px!important;margin-right:12px!important}
 /* ===== 2026-11-03 Visual cleanup (Nicklaus's design rules): flat surfaces, plate-colour borders, hard shadows only =====
    Surfaces, darkest to lightest: plate (--frame) < page (--pg) < panel (--deck) < zebra row. */
-:root{--sh-hard:1px 3px 0 0 var(--frame);--r-panel:6px}
+:root{--sh-hard:1px 3px 0 0 var(--frame);--r-panel:6px;--sh-slab:0 0 0 2px var(--frame),1px 3px 0 2px var(--frame)}
 /* panels and cards: 6px radius, hard plate shadow, no blur, no top highlight */
 .board,.cmx,.lbx,.mux,.posx,.rox,.sxc,.dfr,.dfo,.dfg,.dtp,.tch,.trc,.tqhero,.tqhr,.tqk,.tqpk,.wpb,.wq,.wrt,.thk,.mcard,.mtg,.ras,.roc,.pbyt,.ddm,.cr.lu,.mcr.ltot,nav.tabs label,.tabs label,label.tpo,label.pbm{box-shadow:var(--sh-hard)!important}
 .board,.cmx,.lbx,.mux,.posx,.rox,.sxc,.dfr,.dfo,.dfg,.dtp,.tch,.trc,.tqhero,.tqk,.tqpk,.wrt,.thk,.mcard,.mtg,.ras,.roc,.ddm{border-radius:var(--r-panel)!important}
@@ -1497,3 +1497,27 @@ html .pts{--ptf1:17px;--ptf2:15px;--ptfh:15px;--ptfi:15px;--ptfc:13.5px;--ptf3:1
    the glyphs as data-d / data-e), so the ink gap before the dot equals the gap after it ("waiver ·" was 0.64px tighter) */
 .pts .ptkn::before{text-indent:calc((var(--kd,.051) - var(--ke,.056)) * .5em)}
 .pts .ptkn[data-d="0"]{--kd:.060}.pts .ptkn[data-d="1"]{--kd:.051}.pts .ptkn[data-d="2"]{--kd:.069}.pts .ptkn[data-d="3"]{--kd:.042}.pts .ptkn[data-d="4"]{--kd:.038}.pts .ptkn[data-d="5"]{--kd:.077}.pts .ptkn[data-d="6"]{--kd:.067}.pts .ptkn[data-d="7"]{--kd:.069}.pts .ptkn[data-d="8"]{--kd:.058}.pts .ptkn[data-d="9"]{--kd:.067}.pts .ptkn[data-e="s"]+.ptkn{--ke:.056}.pts .ptkn[data-e="p"]+.ptkn{--ke:.050}.pts .ptkn[data-e="t"]+.ptkn{--ke:.044}.pts .ptkn[data-e="r"]+.ptkn{--ke:.017}.pts .ptkn[data-e="e"]+.ptkn{--ke:.047}
+/* 2026-12-04 SLATE CARDS (SL-2, briefs SL-2 .. SL-2e; DESIGN.md §6 "Slate cards"). Slate order only (.lsv is display:none in Position order; the Bench / IR / Taxi
+   rules below key on the Slate-order radios, so Position order is untouched). One raised card per slate (.lsv>.slx) and per Bench / IR /
+   Taxi block (its strip .msh.lbh + its rows, siblings without a wrapper: the ring is drawn per element and every downward spill is
+   covered by the next sibling, painted later): 2px --frame ring + the hard shadow taken from the ring (--sh-slab, token block above;
+   the Bench / IR / Taxi rows draw the same ring split into pieces per element),
+   --r-panel outside the ring, corners clipped; card top strip --row-divider with a 1px --frame foot, 30px (the band; the Bench strip draws its foot as an inset line: a border on .lbh is removed by an earlier !important rule); content 16px from the card's
+   inner edge; 24px of visible ground before every card (margin 24 + 2 next ring + 5 this shadow = 31px).
+   --slm = the cards' side margin: Playoffs -10.5px (the rows' own); Matchups below 1100px inset (ring 4px off the panel frame,
+   DESIGN 2.4 broken at the owner's direction); from 1100px 0. */
+:is(.pane-mu,.pane-po) :is(.lus-a,.lus-o){--slm:-10.5px}
+.pane-mu :is(.lus-a,.lus-o){--slm:-6px}
+@media (min-width:1100px){.pane-mu :is(.lus-a,.lus-o){--slm:0px}}
+:is(.pane-mu,.pane-po) .lsv>.slx{margin:31px var(--slm) 0!important;border-radius:calc(var(--r-panel) - 2px);overflow:hidden;overflow:clip;box-shadow:var(--sh-slab)}
+:is(.pane-mu,.pane-po) .lsv>.slx>.cr.lu{margin-inline:0!important}
+:is(.pane-mu,.pane-po) .lsv:has(>.slx){margin-bottom:31px}
+:is(.pane-mu,.pane-po) .lsv>.slx>.slg{padding:6px 16px;background:var(--row-divider)}
+:is(.pane-mu,.pane-po) .lsv>.slx>:is(.slh,.slc){padding-left:16px!important;padding-right:16px!important;background:var(--deck)}
+:is(.pane-mu,.pane-po) .lsv>.slx :is(.slh,.slc) em{font-size:11px!important}
+/* status chip: 11px; ink centred both ways (2px over 3px under: 16px, a whole pixel; right padding less the trailing .1em letter-spacing) */
+:is(.pane-mu,.pane-po) .lsv>.slx .ss{font-size:11px;padding:2px calc(6px - .1em) 3px 6px}
+/* Bench / IR / Taxi cards, Slate order only */
+:is(#lv-s:checked~.mwx,#blv-s:checked~.bkx,#plv-s:checked~.ppx,#plv-s:checked~.ppn) :is(.lus-a,.lus-o)>.msh.lbh{margin:31px var(--slm) 0!important;padding-top:8.75px!important;padding-bottom:9.75px!important;background:var(--row-divider);border-radius:calc(var(--r-panel) - 2px) calc(var(--r-panel) - 2px) 0 0;box-shadow:inset 0 -1px 0 0 var(--frame),var(--sh-slab)}
+:is(#lv-s:checked~.mwx,#blv-s:checked~.bkx,#plv-s:checked~.ppx,#plv-s:checked~.ppn) :is(.lus-a,.lus-o)>.cr.lu{margin-inline:var(--slm)!important;box-shadow:-2px 0 0 0 var(--frame),3px 0 0 0 var(--frame)!important}
+:is(#lv-s:checked~.mwx,#blv-s:checked~.bkx,#plv-s:checked~.ppx,#plv-s:checked~.ppn) :is(.lus-a,.lus-o)>.cr.lu:is(:last-child,:has(+.msh)){border-radius:0 0 calc(var(--r-panel) - 2px) calc(var(--r-panel) - 2px)!important;box-shadow:-2px 0 0 0 var(--frame),3px 0 0 0 var(--frame),-2px 2px 0 0 var(--frame),2px 2px 0 0 var(--frame),1px 3px 0 2px var(--frame)!important}
