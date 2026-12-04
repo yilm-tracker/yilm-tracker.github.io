@@ -2,11 +2,14 @@
 # (Week 17), all three on one screen. Each team row: logo with the seed on it and the points scored; win chance and the
 # projection (live once the week starts); the (short) team name. Elbow lines join each game to the next round; the winners' path is lit.
 # Same call as po_radial.build, plus av (team -> logo class or '') and live (team, week) -> (points, projection, started).
-def build(S,GAMES,win,winp,PT,SHORT,seed,e,tone,final=None,av=lambda t:'',live=None,done=lambda a,b,w:False,AB=None):
+def build(S,GAMES,win,winp,PT,SHORT,seed,e,tone,final=None,av=lambda t:'',live=None,done=lambda a,b,w:False,AB=None,line=None):
     AB=AB or {}                          # team -> approved short form (data-ab), taken only when the full name does not fit
+    # line = the site's --bk-line value (BK-1, 2026-12-03): an unlit connector's colour, the site's --line-strong lightened in HSL
+    # to the first value at or above 3.2:1 on the bracket's ground --pg (the --swap-fill method, DESIGN.md §4); po_build.py passes it
     G={k:(w,pair) for k,w,pair,_ in GAMES}
     CG=10                                # gap between columns (px); column width --cw = a third of the width less the gaps
-    LW=2.5                               # connector line width
+    LW=2                                 # connector line width (BK-1b: was 2.5; Chromium paints a 2.5px border as 2px, WebKit as 7 device px
+                                         # at 3x: 2px is the value every engine paints; the key's swatch is the same 2px)
     HD,TB,GAP,HALF=62,70,24,30           # header height, team row height, gap inside a half, gap between the halves
     MH=2*TB+1
     y=[HD,HD+MH+GAP,HD+2*MH+GAP+HALF,HD+3*MH+2*GAP+HALF]
@@ -44,6 +47,9 @@ def build(S,GAMES,win,winp,PT,SHORT,seed,e,tone,final=None,av=lambda t:'',live=N
         ntop,nbot=yn-MH/2,yn+MH/2
         for yy,on,up in ((ya,on_a,True),(yb,on_b,False)):
             t,h=(yy-LW/2,ntop-yy+LW/2) if up else (nbot,yy-nbot+LW/2)
+            if ntop-LW/2<yy<nbot+LW/2:   # exit row level with the next card (a wild card's top row vs its semi final): an elbow would
+                # run through that card, so the line goes straight across the column gap into the card's side, at the exit row's height
+                ln.append(f'<i class="pbc{" on" if on else ""} hz" style="left:{x0};width:calc({X[col+1][5:-1] if X[col+1].startswith("calc(") else X[col+1]} - ({x0[5:-1]}));top:{yy-LW/2:.1f}px;height:{LW}px"></i>');continue
             ln.append(f'<i class="pbc{" on" if on else ""} {"up" if up else "dn"}" style="left:{x0};width:calc(({xc[5:-1]}) - ({x0[5:-1]}) + {LW/2}px);top:{t:.1f}px;height:{h:.1f}px"></i>')
     bye(S[0],y[0]);q2=match('qf2',0,y[1]);bye(S[1],y[2]);q1=match('qf1',0,y[3])
     s1=match('sf1',1,sfc[0]-MH/2);s2=match('sf2',1,sfc[1]-MH/2)
@@ -53,18 +59,33 @@ def build(S,GAMES,win,winp,PT,SHORT,seed,e,tone,final=None,av=lambda t:'',live=N
     # (.pbm border below), so each row is (MH - 2*BW - 1)/2 = 69px, not TB: bottom row centre = card bottom - BW - row/2 (top + 105.5)
     BW=1;RW=(MH-2*BW-1)/2
     bot=lambda mid:mid+MH/2-BW-RW/2
-    elbow(0,y[0]+(TB+2)/2,bot(c[1]),s1==S[0],s1==q2,sfc[0]);elbow(0,y[2]+(TB+2)/2,bot(c[3]),s2==S[1],s2==q1,sfc[1]);elbow(1,bot(sfc[0]),bot(sfc[1]),fw==s1,fw==s2,fc)
+    # BK-1b (2026-12-03): a game card's line leaves from the row of the team that ADVANCES (decided: the winner; undecided: the projected
+    # winner, win(), the call that lights the path): top row centre = card top + BW + RW/2, bottom row = bot(). Replaces FR-3ac's "always
+    # the bottom row". Lit = the champion's (projected champion's) path only: a line is lit when the team it carries is fw.
+    top=lambda mid:mid-MH/2+BW+RW/2
+    ex=lambda k,mid:top(mid) if win(G[k][1][0],G[k][1][1],G[k][0])==G[k][1][0] else bot(mid)
+    elbow(0,y[0]+(TB+2)/2,ex('qf2',c[1]),S[0]==fw,q2==fw,sfc[0]);elbow(0,y[2]+(TB+2)/2,ex('qf1',c[3]),S[1]==fw,q1==fw,sfc[1]);elbow(1,ex('sf1',sfc[0]),ex('sf2',sfc[1]),fw==s1,fw==s2,fc)
     hd=''.join(f'<span class="pbh" style="left:{X[i]};width:{CW}"><b>{r}</b>Week {wk}</span>' for i,(r,wk) in enumerate((('Wild Card',15),('Semi Finals',16),('Final',17))))
     html=(f'<div class="prd pbx"><div class="pbk" style="height:{H}px">{hd}{"".join(ln)}{"".join(box)}</div></div>'
-          '<script>(function(){function fit(){document.querySelectorAll(".pbt .bn").forEach(function(el){if(!el.clientWidth||el.dataset.fw==el.clientWidth)return;'
-          'el.dataset.fw=el.clientWidth;el.style.fontSize="";el.style.lineHeight="";if(el.dataset.f)el.textContent=el.dataset.f;var cs=getComputedStyle(el),f=parseFloat(cs.fontSize),r=document.createRange();el.style.lineHeight=cs.lineHeight;r.selectNodeContents(el);'
-          'if(el.dataset.ab&&r.getBoundingClientRect().width>el.clientWidth-0.5){el.textContent=el.dataset.ab;r.selectNodeContents(el)}'
-          'while(r.getBoundingClientRect().width>el.clientWidth-0.5&&f>11){f-=0.5;el.style.fontSize=f+"px"}})}'
+          # name fit (BK-1): one form and one size per TEAM across the bracket. Read all, then write: every visible name back to its
+          # full form; if ANY card's instance of a team does not fit, every instance takes the team's data-ab; then each name steps down
+          # 0.5px to 11px (line box held at the 14.5px line), and every instance of a team takes the group's smallest size. Re-runs only
+          # when a visible name's width changed (dataset.fw); fonts ready clears the cache. Never a cut word; the CSS ellipsis is the last resort.
+          '<script>(function(){function fit(){var L=[].filter.call(document.querySelectorAll(".pbt .bn"),function(el){return el.clientWidth>0});'
+          'if(!L.length||L.every(function(el){return el.dataset.fw==el.clientWidth}))return;'
+          'L.forEach(function(el){el.style.fontSize="";el.style.lineHeight="";if(el.dataset.f)el.textContent=el.dataset.f});'
+          'var r=document.createRange(),k=function(el){return el.dataset.f||el.textContent},ov=function(el){r.selectNodeContents(el);return r.getBoundingClientRect().width>el.clientWidth-0.5},'
+          'S=L.map(function(el){var cs=getComputedStyle(el);return {el:el,t:k(el),f:parseFloat(cs.fontSize),lh:cs.lineHeight,o:ov(el)}}),AB={},F={};'
+          'S.forEach(function(s){if(s.o&&s.el.dataset.ab)AB[s.t]=1});'
+          'S.forEach(function(s){s.el.dataset.fw=s.el.clientWidth;s.el.style.lineHeight=s.lh;if(AB[s.t])s.el.textContent=s.el.dataset.ab});'
+          'for(var go=1;go;){go=0;var D=S.filter(function(s){return s.f>11&&ov(s.el)});D.forEach(function(s){s.f-=0.5;s.el.style.fontSize=s.f+"px";go=1})}'
+          'S.forEach(function(s){F[s.t]=Math.min(F[s.t]||99,s.f)});'
+          'S.forEach(function(s){if(F[s.t]<s.f)s.el.style.fontSize=F[s.t]+"px"})}'
           'fit();document.addEventListener("change",function(){requestAnimationFrame(fit)});window.addEventListener("resize",function(){requestAnimationFrame(fit)});'
           'if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){document.querySelectorAll(".pbt .bn").forEach(function(el){el.dataset.fw=""});fit()})})()</script>'
           f'<div class="rkey"><span><i class="rk-l"></i>{"winning" if final else "projected"} path</span>'
           f'<span>tap a game for lineups</span></div>')
-    css=('.pbx{width:100%;margin:6px 0 0}'
+    css=(f'.pbx{{width:100%;margin:6px 0 0;--bk-line:{line or "var(--line-strong)"}}}'
          '.pbx::-webkit-scrollbar{display:none}'
          '.pbk{position:relative;width:100%;--cw:calc((100% - 20px)/3)}'
          '.pbh{position:absolute;top:0;display:flex;flex-direction:column;align-items:center;font-size:11.5px;color:var(--text-dim);line-height:1.2;scroll-snap-align:start}'
@@ -91,8 +112,15 @@ def build(S,GAMES,win,winp,PT,SHORT,seed,e,tone,final=None,av=lambda t:'',live=N
          '.pbe{align-items:center;font-family:var(--display);font-weight:700;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--text-dim)}'
          '@media (max-width:374px){.pbav{height:24px;gap:4px}.pbav .pba{width:24px;height:24px}.pbt{padding:0 5px}.pbnr{gap:4px}.pbnr .pbwp{font-size:10.5px}}'
          '.pbc{position:absolute;box-sizing:border-box;border:0 solid var(--line-strong);pointer-events:none}'
-         '.pbc.up{border-top-width:2.5px;border-right-width:2.5px;border-top-right-radius:10px}'
-         '.pbc.dn{border-bottom-width:2.5px;border-right-width:2.5px;border-bottom-right-radius:10px}'
-         '.rkey{display:flex;justify-content:center;flex-wrap:wrap;gap:4px 14px;margin-top:10px;font-size:11.5px;color:var(--steel)}.rkey span{display:inline-flex;align-items:center;white-space:nowrap}.rk-l{display:inline-block;width:16px;height:2.5px;border-radius:1px;background:var(--chalk);margin-right:6px}'
-         '.pbc.on{border-color:var(--chalk)}.pbm .pbs.pbz{color:var(--text-dim);font-weight:600}')
+         '.pbc.up{border-top-width:2px;border-right-width:2px;border-top-right-radius:10px}.pbc.hz{border-top-width:2px}'
+         '.pbc.dn{border-bottom-width:2px;border-right-width:2px;border-bottom-right-radius:10px}'
+         '.rkey{display:flex;justify-content:center;flex-wrap:wrap;gap:4px 14px;margin-top:10px;font-size:11.5px;color:var(--steel)}.rkey span{display:inline-flex;align-items:center;white-space:nowrap}.rk-l{display:inline-block;width:16px;height:2px;border-radius:1px;background:var(--chalk);margin-right:6px}'
+         '.pbc.on{border-color:var(--chalk)}.pbm .pbs.pbz{color:var(--text-dim);font-weight:600}'
+         # BK-1 (2026-12-03): readability.css's 2026-11-03 border cleanup (body *:not(.ch)...{border-color:var(--frame)!important},
+         # specificity 0,7,1) painted every connector --frame (1.12:1 on YILM's ground) and never lit the path. The elbows are data
+         # graphics drawn with borders, not borders (DESIGN.md §2.15 broken on purpose): unlit --bk-line, lit --chalk (the key's line).
+         # :not(#z) = ID weight to beat the cleanup; it stays under the retro theme's html.retro .pbc:not(#_) rules (1,2,1 / 1,3,1).
+         '.pbx:not(#z) .pbc{border-color:var(--bk-line)!important}.pbx:not(#z) .pbc.on{border-color:var(--chalk)!important}'
+         # bye card = the game card's corner (readability.css l.990 set .pbyt to 0!important; the retro theme's 4px rule, 0,3,1, still wins)
+         '.pbx .pby .pbyt{border-radius:10px!important}')
     return html,css,H

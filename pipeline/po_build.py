@@ -160,8 +160,9 @@ def _bn(t):
     return t
 _BN={t:_bn(t) for t in H}
 _BA={t:(_BAB.get(t) or _PSN.get(t)) for t in H if _BN[t]==t and (_BAB.get(t) or _PSN.get(t,t))!=t}
+BKLINE='#466F95'   # --bk-line (BK-1): --line-strong lightened in HSL to >= 3.2:1 on --pg, per site
 br,BRCSS,_RH=po_cols.build(S,GAMES,win,winp,PT,_BN,seed,e,tone,(lambda a,b,w:f'+{abs(PT[(a,w)]-PT[(b,w)]):.1f}') if FINAL else None,
-                           av=lambda t:f'av-{MB._AVR[t]}' if t in MB._AVR else '',live=_plive,done=lambda a,b,w:(a,w) in AW and (b,w) in AW,AB=_BA)
+                           av=lambda t:f'av-{MB._AVR[t]}' if t in MB._AVR else '',live=_plive,done=lambda a,b,w:(a,w) in AW and (b,w) in AW,AB=_BA,line=BKLINE)
 bpan=''.join(f'<div class="bkp bkp-{k}">{fcard(a,b,w,f"Week {w} · {lab} · Final")}{flineup(a,b,w)}</div>' if FINAL else f'<div class="bkp bkp-{k}">{card(a,b,w,f"Week {w} · {lab}")}{lineup(a,b,w,'b')}</div>' for k,w,(a,b),lab in GAMES)
 # ---------- build-a-matchup (team A, team B, week)
 def dd(k,lab):
@@ -268,7 +269,9 @@ css+=('.pvw{display:inline-flex;margin:0 0 14px}#pv-b:checked~.pvw label[for="pv
       '#pv-b:checked~.psk,#pv-b:checked~.psx,#pv-b:checked~.pskey,#pv-c:checked~.psk,#pv-c:checked~.psx,#pv-c:checked~.pskey,'
       '#pv-c:checked~.prd,#pv-c:checked~.rkey,#pv-c:checked~.bkx,'
       '#pv-b:checked~.ppk,#pv-b:checked~.pwk,#pv-b:checked~.psame,#pv-b:checked~.ppx,#pv-b:checked~.ppn{display:none!important}')
-css+=_SCSS+BRCSS+''.join(f'#bk-{k}:checked~.pbr label[for="bk-{k}"]{{border-color:var(--chalk);box-shadow:inset 0 0 0 1px var(--chalk)}}#bk-{k}:checked~.prd label[for="bk-{k}"]{{border-color:var(--chalk);background:var(--deck-2)}}#bk-{k}:checked~.bkx .bkp-{k}{{display:block}}' for k,*_ in GAMES)
+# selected bracket card (BK-1): its --chalk border made effective over readability.css's --frame cleanup (ID + !important);
+# the retro theme marks it with its own white inner ring and keeps its frame border, hence :not(.retro)
+css+=_SCSS+BRCSS+''.join(f'#bk-{k}:checked~.pbr label[for="bk-{k}"]{{border-color:var(--chalk);box-shadow:inset 0 0 0 1px var(--chalk)}}#bk-{k}:checked~.prd label[for="bk-{k}"]{{border-color:var(--chalk);background:var(--deck-2)}}:root:not(.retro) #bk-{k}:checked~.prd label[for="bk-{k}"]{{border-color:var(--chalk)!important}}#bk-{k}:checked~.bkx .bkp-{k}{{display:block}}' for k,*_ in GAMES)
 css+=''.join(f'#pa-{i}:checked~.ppk .dd-a .sv-{i},#pb-{i}:checked~.ppk .dd-b .sv-{i}{{display:inline}}#pa-{i}:checked~.ppk .dd-a label[for="pa-{i}"],#pb-{i}:checked~.ppk .dd-b label[for="pb-{i}"]{{background:var(--chalk);color:var(--ink)}}#pa-{i}:checked~#pb-{i}:checked~.psame{{display:block}}' for i in range(lg.N))
 css+=''.join(f'#pw-{w}:checked~.pwk label[for="pw-{w}"]{{background:var(--chalk);color:var(--ink)}}' for w in WEEKS)
 if WSP:
