@@ -4,6 +4,16 @@
 # championship do not count): Champion / Runner-up / Semi-final / Wild card / Missed. Read by rebuild.py (const FINP) and th_build.py.
 import json
 RND=('Runner-up','Semi-final','Wild card')  # rounds counted back from the championship game
+def seeds(P,H,byes=True):
+    """SIM-2 (2026-12-03): the regular season is complete but the playoffs are not: what the standings alone settle.
+    {team: [seed, entry]}. byes=True (BBP): 'Bye' (top po_byes seeds), 'Wild card' (the other playoff seeds), 'Missed'.
+    byes=False (YILM: no byes on its Standings surfaces, Nicklaus 2026-11-03): 'In' (every playoff seed), 'Missed'.
+    The site's choice is SEED_BYES on the SIM_SETTLED line of rebuild.py and th_build.py (same value in both).
+    Playoff size from league.json (lg.py's source) when present, else 6 teams / 2 byes (BBP, lg.py's own fallback)."""
+    try:L=json.load(open(P+'league.json',encoding='utf-8'));po,by=int(L['po_teams']),int(L.get('po_byes',2))
+    except Exception:po,by=6,2
+    if not byes:return {t:[i+1,'In' if i<po else 'Missed'] for i,t in enumerate(H)}
+    return {t:[i+1,'Bye' if i<by else 'Wild card' if i<po else 'Missed'] for i,t in enumerate(H)}
 def finals(P,H):
     try:
         A=json.load(open(P+'po_actual.json',encoding='utf-8'));RN={int(k):v for k,v in json.load(open(P+'cmp_extra.json',encoding='utf-8'))['rn'].items()}

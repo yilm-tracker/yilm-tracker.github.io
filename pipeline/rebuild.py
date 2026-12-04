@@ -4,15 +4,24 @@ import subprocess,json
 P=__DTP__+''
 subprocess.run(['python3',P+'pos/build_pos.py'],check=True,stdout=subprocess.DEVNULL)
 h=open(P+'new_head.html',encoding='utf-8').read();t=open(P+'new_tail.js',encoding='utf-8').read()
-# SIM-1 (2026-12-02): a settled season shows no simulation. SIM_SETTLED is the one test (past seasons today); th_build.py and
-# sx_build.py carry the same line: to switch the trigger (e.g. regular season complete), change all three together.
-SIM_SETTLED=_dt_os.environ.get('DT_PAST')=='1'
-_GO="<b>Data</b>: the team's row from every league table: odds, "
-if SIM_SETTLED:  # Glossary, Team Hub: a settled season has no odds; its Data view leads with the final place and playoff round
-    if h.count(_GO)==1:h=h.replace(_GO,"<b>Data</b>: the team's row from every league table: final place and playoff round, ")
-    else:print('WARNING glossary: Team Hub Data line not found, odds wording kept',file=__import__('sys').stderr)  # never fatal
+# SIM-1 (2026-12-02): a settled season shows no simulation. SIM_SETTLED is the one test; th_build.py and sx_build.py carry the
+# same line: to switch the trigger, change all three together.
 import re as _r0
 DONE=int(_r0.search(r'const G=(\d+);',open(P+'data_block.js',encoding='utf-8').read()).group(1))  # last completed week (from data_block)
+# SIM-2 (2026-12-03): settled = a past season OR the regular season complete (completed weeks >= 14; DONE = data_block.js const G).
+# Settled and final -> FINP (Finish / Playoffs); settled, not final, live page (Weeks 15-17) -> SEEDP (Seed / entry); past, not final -> bare.
+SIM_SETTLED=_dt_os.environ.get('DT_PAST')=='1' or DONE>=14 or _dt_os.environ.get('DT_SETTLED')=='1'  # DT_SETTLED=1: QA preview of the settled state (never set in CI)
+SEED_BYES=False  # seeded-state words (finals.seeds): True = Bye / Wild card / Missed (BBP), False = In / Missed (YILM); same value in th_build.py
+_GO="<b>Data</b>: the team's row from every league table: odds, "
+if SIM_SETTLED:  # Glossary, Team Hub: a settled season has no odds; its Data view leads with the final place and playoff round
+    from finals import finals as _fin0  # SIM-2b: final -> place and round; seeded (regular season complete, live page) -> seed and entry
+    _H0=json.loads(_r0.search(r'const H=(\[.*?\]);',open(P+'data_block.js',encoding='utf-8').read()).group(1))
+    _GW="final place and playoff round, " if _fin0(P,_H0) else "" if _dt_os.environ.get('DT_PAST')=='1' else ("final seed and playoff entry (bye, wild card or missed), " if SEED_BYES else "final seed and playoff entry (in or missed), ")
+    if h.count(_GO)==1:h=h.replace(_GO,"<b>Data</b>: the team's row from every league table: "+_GW)
+    else:print('WARNING glossary: Team Hub Data line not found, odds wording kept',file=__import__('sys').stderr)  # never fatal
+    _OK=_r0.search(r'\n *<div><b>Odds</b> each remaining game.*?</div>(?=\n)',h)  # SIM-2b: Stats glossary, the Odds section is not there
+    if _OK:h=h[:_OK.start()]+h[_OK.end():]
+    else:print('WARNING glossary: Stats Odds paragraph not found',file=__import__('sys').stderr)  # never fatal
 BYES={5,6,7,8,9,10,11,13,14}  # 2026 NFL weeks with teams on bye (NFL.com schedule release)
 import re as _re
 _WK=json.loads(_re.search(r'const WK=(\{.*?\});\n',open(P+'data_block.js',encoding='utf-8').read()).group(1))
@@ -184,6 +193,9 @@ if SIM_SETTLED:
     from finals import finals as _finals
     _FINP=_finals(P,_D._g('H'))
     if _FINP:d+='// final standings of a finished season (finals.py): team -> [place, playoff round]\nconst FINP='+json.dumps(_FINP,ensure_ascii=False)+';\n'
+    elif _dt_os.environ.get('DT_PAST')!='1':  # SIM-2b: regular season complete, playoffs not final (live page, Weeks 15-17)
+        from finals import seeds as _seeds
+        d+='// seeds of a completed regular season (finals.py seeds): team -> [seed, Bye | Wild card | Missed] (YILM: In | Missed)\nconst SEEDP='+json.dumps(_seeds(P,_D._g('H'),SEED_BYES),ensure_ascii=False)+';\n'
 if not SIM_SETTLED:d+='// season-end sim (player-level sim, 20,000 runs): [average finishing seed, % 1st, % bye, % playoffs]\nconst SO='+json.dumps({_t:[round(x,2) for x in v] for _t,v in _SO.items()})+';\n'
 d+=d_av
 # FAAB balances (standings card tiles): pull_faab.json from node pull.mjs faab; current season only (the page refreshes them from Sleeper on load)

@@ -133,12 +133,17 @@ def rec_view(t):
     o.append(f'<div class="tqkg">{tiles}</div>')
     return ''.join(o)
 # SIM-1 (2026-12-02): a settled season shows no simulation (same test as rebuild.py SIM_SETTLED; change both lines together)
-SIM_SETTLED=_dt_os.environ.get('DT_PAST')=='1'
+# SIM-2 (2026-12-03): settled = a past season OR the regular season complete (completed weeks >= 14; G = sx_data.G = len(WK) = data_block.js const G)
+SIM_SETTLED=_dt_os.environ.get('DT_PAST')=='1' or G>=14 or _dt_os.environ.get('DT_SETTLED')=='1'  # DT_SETTLED=1: QA preview of the settled state (never set in CI)
+SEED_BYES=False  # seeded-state words (finals.seeds); same value as rebuild.py
 from finals import finals as _finals
 FINP=_finals(P,H) if SIM_SETTLED else {}
+from finals import seeds as _seeds  # SIM-2b: seeded (regular season complete, not final, live page): Seed / Playoffs tiles
+SEEDP=_seeds(P,H,SEED_BYES) if (SIM_SETTLED and not FINP and _dt_os.environ.get('DT_PAST')!='1') else {}
 def hero_tiles(t,sd,x,O):
     if not SIM_SETTLED:return '<div class="tqod">'+''.join(f'<div><span>{lab}</span><b>{SB.pct(v)}</b></div>' for lab,v in (('Playoffs',O['po']),('Bye',O['bye']),('#1 seed',O['top'])))+'</div>'
-    if t not in FINP:return ''  # settled but not final: the id block alone
+    if t in SEEDP:return '<div class="tqod tqo2">'+''.join(f'<div><span>{lab}</span><b>{v}</b></div>' for lab,v in (('Seed',ordn(SEEDP[t][0])),('Playoffs',SEEDP[t][1])))+'</div>'
+    if t not in FINP:return ''  # settled, not final, past page: the id block alone
     return '<div class="tqod tqo2">'+''.join(f'<div><span>{lab}</span><b>{v}</b></div>' for lab,v in (('Finish',ordn(FINP[t][0])),('Playoffs',FINP[t][1])))+'</div>'
 def data_view(t):
     o=[]
@@ -482,7 +487,7 @@ css=PKCSS+(''.join(f'#thx-{i}:checked~.tqpk label[for="thx-{i}"]{{background:var
  +'.tqsd{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:10px;font-family:var(--display);font-weight:700;font-size:22px;background:var(--ink);color:var(--label);box-shadow:inset 0 0 0 1px var(--line-strong,rgba(255,255,255,.14))}'
  +'.tqsd.gold{color:#e8c15a;box-shadow:inset 0 0 0 1.5px rgba(232,193,90,.6)}.tqsd.g{color:var(--win);box-shadow:inset 0 0 0 1.5px rgba(63,214,155,.5)}.tqsd.b{color:#ff8a9a;box-shadow:inset 0 0 0 1.5px rgba(255,93,115,.5)}'
  +'.tqid .stk{font-style:normal;font-family:var(--display);font-weight:700;font-size:11px;padding:1px 4px 0;border-radius:3px}.tqid .stk.w{color:var(--win);background:rgba(63,214,155,.12)}.tqid .stk.l{color:var(--loss);background:rgba(255,93,115,.12)}'
- +'.tqod{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.tqod>div{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 4px;border-radius:8px;background:var(--ink);border:1px solid var(--line)}'+('.tqod.tqo2{grid-template-columns:repeat(2,minmax(0,1fr))}' if FINP else '')
+ +'.tqod{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.tqod>div{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 4px;border-radius:8px;background:var(--ink);border:1px solid var(--line)}'+('.tqod.tqo2{grid-template-columns:repeat(2,minmax(0,1fr))}' if FINP or SEEDP else '')
  +'.tqod span{font-family:var(--display);font-weight:600;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--steel)}.tqod b{font-family:var(--display);font-weight:700;font-size:22px;color:var(--chalk);font-variant-numeric:tabular-nums}'
  +'.tqod b small,.tqkv small,.tqv small,.tqhr2 b small{font-size:.6em;color:var(--steel);margin-left:1px}'
  # kpi grid

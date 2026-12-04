@@ -609,7 +609,8 @@ MODS=[('pos','Positions',None),('odds','Odds',m_odds),*([('drf','Draft',m_draft)
       ('mg','Margins',m_close),*([('pt','Prime time',m_prime)] if SWL['of'] else []),('cs','Consistency',m_cons),('st','Stars',lambda:m_stars()+td_block()),('yo','Age',m_youth),('rk','Ranks',m_heat),('by','Byes',m_byes),('hr','Home / Road',m_homeroad),*([('rec','Records',m_records)] if RC else [])]
 if NOW>14:MODS=[m for m in MODS if m[0]!='by']  # regular season over: no byes ahead
 # SIM-1b (2026-12-02): a settled season has no odds to show: no Odds (or Draft order odds) section; same test as rebuild.py / th_build.py SIM_SETTLED
-SIM_SETTLED=_dt_os.environ.get('DT_PAST')=='1'
+# SIM-2 (2026-12-03): settled = a past season OR the regular season complete (completed weeks >= 14; G = sx_data.G = len(WK) = data_block.js const G)
+SIM_SETTLED=_dt_os.environ.get('DT_PAST')=='1' or G>=14 or _dt_os.environ.get('DT_SETTLED')=='1'  # DT_SETTLED=1: QA preview of the settled state (never set in CI)
 if SIM_SETTLED:MODS=[m for m in MODS if m[0] not in ('odds','drf')]
 def build():
     radios=''.join(f'<input type="radio" name="sxs" id="sx-{k}" class="lr"{" checked" if i==0 else ""}>' for i,(k,_,_) in enumerate(MODS))
