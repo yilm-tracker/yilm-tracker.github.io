@@ -2,7 +2,10 @@
 # (Week 17), all three on one screen. Each team row: logo with the seed on it and the points scored; win chance and the
 # projection (live once the week starts); the (short) team name. Elbow lines join each game to the next round; the winners' path is lit.
 # Same call as po_radial.build, plus av (team -> logo class or '') and live (team, week) -> (points, projection, started).
-def build(S,GAMES,win,winp,PT,SHORT,seed,e,tone,final=None,av=lambda t:'',live=None,done=lambda a,b,w:False,AB=None,line=None):
+def build(S,GAMES,win,winp,PT,SHORT,seed,e,tone,final=None,av=lambda t:'',live=None,done=lambda a,b,w:False,AB=None,line=None,known=None,chipfit=False):
+    # PD-2: known(k, t) = False while team t's place in game k still depends on an unplayed game (drawn as a non-winner row: name
+    # in the row's normal ink, not the winner's); chipfit = the bracket is in progress (a result exists, the Final unplayed): see the fitter
+    known=known or (lambda k,t:True)
     AB=AB or {}                          # team -> approved short form (data-ab), taken only when the full name does not fit
     # line = the site's --bk-line value (BK-1, 2026-12-03): an unlit connector's colour, the site's --line-strong lightened in HSL
     # to the first value at or above 3.2:1 on the bracket's ground --pg (the --swap-fill method, DESIGN.md §4); po_build.py passes it
@@ -18,13 +21,14 @@ def build(S,GAMES,win,winp,PT,SHORT,seed,e,tone,final=None,av=lambda t:'',live=N
     H=round(y[3]+MH)
     X=['0px',f'calc(var(--cw) + {CG}px)',f'calc(2*var(--cw) + {2*CG}px)'];CW='var(--cw)'
     box=[];ln=[]
-    def team(t,w,won,pct=None,bye=False,played=True):
+    def team(t,w,won,pct=None,bye=False,played=True,fin=None):
+        fin=final if fin is None else fin   # PD-2: a played game is drawn as in the final state (no projection, no %)
         a=av(t);lg=f'<i class="av pba {a}" aria-hidden="true"></i>' if a else ''
         if bye:sc,pj='',''
         else:
             pts,prj,started=live(t,w) if live else (PT[(t,w)],None,True)
-            sc=f'<b class="pbs{"" if (started or final) else " pbz"}">{pts:.1f}</b>'
-            pj=('' if final else f'<span class="pbp" title="{"Live projection" if started else "Projected"}">{prj:.1f}</span>') if prj is not None else ''
+            sc=f'<b class="pbs{"" if (started or fin) else " pbz"}">{pts:.1f}</b>'
+            pj=('' if fin else f'<span class="pbp" title="{"Live projection" if started else "Projected"}">{prj:.1f}</span>') if prj is not None else ''
         wp=f'<span class="pbwp {"w" if pct>50 else "l" if pct<50 else ""}">{pct}%</span>' if pct is not None else ''
         sd=f'<i class="ch pbsd {tone(seed(t))}"><span class="ct">{seed(t)}</span></i>'
         return (f'<span class="pbt{" pbw" if won else ""}{" pbl" if (played and not won and not bye) else ""}">'
@@ -32,10 +36,11 @@ def build(S,GAMES,win,winp,PT,SHORT,seed,e,tone,final=None,av=lambda t:'',live=N
                 f'<span class="pbsc">{sc}{pj}</span></span>'
                 f'<span class="pbr pbnr"><span class="bn"{f' data-f="{e(SHORT[t])}" data-ab="{e(AB[t])}"' if AB.get(t) else ""}>{e(SHORT[t])}</span>{wp}</span></span>')
     def match(k,col,top):
-        w,(a,b)=G[k];wn=win(a,b,w);pa=None if final else winp(a,b,w)
+        w,(a,b)=G[k];wn=win(a,b,w)
         dec=bool(final) or done(a,b,w)   # only a finished game marks a loser; until then both teams stay full strength
+        pa=None if dec else winp(a,b,w)  # PD-2: a played game shows no win % (was: only once the whole bracket was final)
         box.append(f'<label for="bk-{k}" class="pbm" style="left:{X[col]};top:{top:.1f}px;width:{CW};height:{MH}px">'
-                   f'{team(a,w,a==wn or not dec,pa,played=dec)}<i class="pbd"></i>{team(b,w,b==wn or not dec,None if pa is None else 100-pa,played=dec)}</label>')
+                   f'{team(a,w,(a==wn or not dec) and known(k,a),pa,played=dec,fin=dec)}<i class="pbd"></i>{team(b,w,(b==wn or not dec) and known(k,b),None if pa is None else 100-pa,played=dec,fin=dec)}</label>')
         return wn
     def bye(t,top):
         box.append(f'<div class="pby" style="left:{X[0]};top:{top:.1f}px;width:{CW};height:{MH}px">'
@@ -74,6 +79,15 @@ def build(S,GAMES,win,winp,PT,SHORT,seed,e,tone,final=None,av=lambda t:'',live=N
           '<script>(function(){function fit(){var L=[].filter.call(document.querySelectorAll(".pbt .bn"),function(el){return el.clientWidth>0});'
           'if(!L.length||L.every(function(el){return el.dataset.fw==el.clientWidth}))return;'
           'L.forEach(function(el){el.style.fontSize="";el.style.lineHeight="";if(el.dataset.f)el.textContent=el.dataset.f});'
+          # PD-2 (chipfit: a bracket in progress): an unplayed card where a team's name cannot be drawn at 11px in its approved form (full,
+          # else data-ab) beside the win % chip shows no win % chips (.pbnc, both rows); then the per-team fit below runs as before.
+          # Read all, then write: every name at 11px (full form), read; those over try data-ab, read; mark the cards; reset.
+          +('[].forEach.call(document.querySelectorAll(".pbm.pbnc"),function(c){c.classList.remove("pbnc")});'
+            'var r0=document.createRange(),o0=function(el){r0.selectNodeContents(el);return r0.getBoundingClientRect().width>el.clientWidth-0.5};'
+            'L.forEach(function(el){el.style.fontSize="11px"});var X=L.filter(o0);X.forEach(function(el){if(el.dataset.ab)el.textContent=el.dataset.ab});'
+            'X=X.filter(o0);var C=[];X.forEach(function(el){var c=el.closest(".pbm");if(c&&c.querySelector(".pbwp")&&C.indexOf(c)<0)C.push(c)});'
+            'L.forEach(function(el){el.style.fontSize="";if(el.dataset.f)el.textContent=el.dataset.f});C.forEach(function(c){c.classList.add("pbnc")});'
+            'window.__pbnc=C.map(function(c){return c.getAttribute("for")});' if chipfit else '')+
           'var r=document.createRange(),k=function(el){return el.dataset.f||el.textContent},ov=function(el){r.selectNodeContents(el);return r.getBoundingClientRect().width>el.clientWidth-0.5},'
           'S=L.map(function(el){var cs=getComputedStyle(el);return {el:el,t:k(el),f:parseFloat(cs.fontSize),lh:cs.lineHeight,o:ov(el)}}),AB={},F={};'
           'S.forEach(function(s){if(s.o&&s.el.dataset.ab)AB[s.t]=1});'
@@ -103,10 +117,10 @@ def build(S,GAMES,win,winp,PT,SHORT,seed,e,tone,final=None,av=lambda t:'',live=N
          '.pbx .ch.pbsd:not(.g):not(.gold){color:var(--label)}.pbx .ch.pbsd.g{background:color-mix(in srgb,var(--win) 6%,transparent)}'
          '.pbav .pba{display:inline-block;width:28px;height:28px;flex:none;border-radius:50%;background-color:var(--deck-2);background-position:center;background-size:cover;background-repeat:no-repeat;box-shadow:0 0 0 1px var(--line)}'
          '.pbs{font-family:var(--display);font-weight:700;font-size:16px;font-variant-numeric:tabular-nums;color:var(--steel)}'
-         '.pbwp{font-family:var(--display);font-weight:700;font-size:11.5px;letter-spacing:.03em;color:var(--steel)}.pbwp.w{color:var(--win)}.pbwp.l{color:#ff8a9a}'
+         '.pbwp{font-family:var(--display);font-weight:700;font-size:11.5px;letter-spacing:.03em;color:var(--steel)}.pbwp.w{color:var(--win)}.pbwp.l{color:var(--steel)}'
          '.pbsc{display:flex;flex-direction:column;align-items:flex-end;gap:3px;flex:none;line-height:1}'
          '.pbr.pbr1{gap:0}.pbr1 .pbsp{min-width:4px}.pbnr{gap:5px}.pbnr .pbwp{flex:none;margin-left:auto;font-size:11px}'
-         '.pbt .bn{display:block;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14.5px;font-weight:500;line-height:1.15;color:var(--steel)}'
+         ''+('.pbm.pbnc .pbwp{display:none}' if chipfit else '')+'.pbt .bn{display:block;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14.5px;font-weight:500;line-height:1.15;color:var(--steel)}'
          '.pbp{flex:none;font-size:11.5px;font-weight:500;color:var(--text-dim);font-variant-numeric:tabular-nums}'
          '.pbw .bn{color:var(--chalk);font-weight:600}.pbw .pbs{color:var(--chalk)}.pbl .pbav>.pba{opacity:.62}'
          '.pbe{align-items:center;font-family:var(--display);font-weight:700;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--text-dim)}'

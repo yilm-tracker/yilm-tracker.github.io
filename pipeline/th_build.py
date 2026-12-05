@@ -142,7 +142,7 @@ from finals import seeds as _seeds  # SIM-2b: seeded (regular season complete, n
 SEEDP=_seeds(P,H,SEED_BYES) if (SIM_SETTLED and not FINP and _dt_os.environ.get('DT_PAST')!='1') else {}
 def hero_tiles(t,sd,x,O):
     if not SIM_SETTLED:return '<div class="tqod">'+''.join(f'<div><span>{lab}</span><b>{SB.pct(v)}</b></div>' for lab,v in (('Playoffs',O['po']),('Bye',O['bye']),('#1 seed',O['top'])))+'</div>'
-    if t in SEEDP:return '<div class="tqod tqo2">'+''.join(f'<div><span>{lab}</span><b>{v}</b></div>' for lab,v in (('Seed',ordn(SEEDP[t][0])),('Playoffs',SEEDP[t][1])))+'</div>'
+    if t in SEEDP:return '<div class="tqod tqo2">'+''.join(f'<div><span>{lab}</span><b{tt}>{v}</b></div>' for lab,v,tt in (('Seed',ordn(SEEDP[t][0]),''),('Playoffs',SEEDP[t][1],f' title="{SEEDP[t][2]}" aria-label="{SEEDP[t][2]}"' if len(SEEDP[t])>2 else '')))+'</div>'   # PD-2: a team that is out carries "Lost in the <round>"
     if t not in FINP:return ''  # settled, not final, past page: the id block alone
     return '<div class="tqod tqo2">'+''.join(f'<div><span>{lab}</span><b>{v}</b></div>' for lab,v in (('Finish',ordn(FINP[t][0])),('Playoffs',FINP[t][1])))+'</div>'
 def data_view(t):

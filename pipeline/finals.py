@@ -12,8 +12,34 @@ def seeds(P,H,byes=True):
     Playoff size from league.json (lg.py's source) when present, else 6 teams / 2 byes (BBP, lg.py's own fallback)."""
     try:L=json.load(open(P+'league.json',encoding='utf-8'));po,by=int(L['po_teams']),int(L.get('po_byes',2))
     except Exception:po,by=6,2
-    if not byes:return {t:[i+1,'In' if i<po else 'Missed'] for i,t in enumerate(H)}
-    return {t:[i+1,'Bye' if i<by else 'Wild card' if i<po else 'Missed'] for i,t in enumerate(H)}
+    R=reached(P)  # PD-2: alive = the round a playoff team is in; out = 'Out · <round it went out in>' ({} before any playoff result)
+    if not byes:S={t:[i+1,'In' if i<po else 'Missed'] for i,t in enumerate(H)}
+    else:S={t:[i+1,'Bye' if i<by else 'Wild card' if i<po else 'Missed'] for i,t in enumerate(H)}
+    for t,(rd,out) in R.items():
+        if t not in S:continue
+        if out:S[t]=[S[t][0],'Out · '+rd,'Lost in the '+rd.lower()]   # PD-2: [seed, value, title]; the page dims it (.z)
+        else:S[t][1]=rd
+    return S
+RCH=('Final','Semi-final','Wild card')  # a round, counted back from the championship game
+def reached(P):
+    """PD-2 (2026-12-04): {team: (round, out)} from po_actual.json's winners bracket while the playoffs are unfinished;
+    {} without the file. out=True: the team lost a main-bracket game; round = the round of that game. Otherwise round = the round the
+    team is in: round 1 once its own game is played, round r >= 2 once every main game of round r-1 is decided (it has advanced, by
+    a win or a bye). Teams with no counted round keep the seeded entry (Bye / Wild card, YILM In); 'Missed' is never touched."""
+    try:
+        A=json.load(open(P+'po_actual.json',encoding='utf-8'));RN={int(k):v for k,v in json.load(open(P+'cmp_extra.json',encoding='utf-8'))['rn'].items()}
+        main=[m for m in (A.get('bracket') or []) if m.get('p') in (None,1)]
+        if not main:return {}
+        top=max(m['r'] for m in main);deep={};lost={}
+        done=lambda r:all(m.get('w') for m in main if m['r']==r)
+        for m in main:
+            if m.get('w') and m.get('l') in RN:lost[RN[m['l']]]=m['r']
+            if not (m.get('w') if m['r']==1 else done(m['r']-1)):continue
+            for k in ('t1','t2'):
+                if m.get(k) in RN:t=RN[m[k]];deep[t]=max(deep.get(t,0),m['r'])
+        out={t:(RCH[top-r],True) for t,r in lost.items() if 0<=top-r<len(RCH)}
+        return {**{t:(RCH[top-r],False) for t,r in deep.items() if 0<=top-r<len(RCH)},**out}
+    except Exception:return {}
 def finals(P,H):
     try:
         A=json.load(open(P+'po_actual.json',encoding='utf-8'));RN={int(k):v for k,v in json.load(open(P+'cmp_extra.json',encoding='utf-8'))['rn'].items()}

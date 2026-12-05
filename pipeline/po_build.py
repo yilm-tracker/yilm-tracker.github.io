@@ -121,7 +121,7 @@ import po_radial
 # ---------- finished games: result card + the lineups as played (same rows as Matchups' past weeks)
 def fcard(a,b,w,label):
     xa,xb=AW[(a,w)],AW[(b,w)];wa=xa>xb
-    side=lambda x,v,cl,won:(f'<div class="mus {cl}"><span class="hres {"w" if won else "l"}">{"WON" if won else "LOST"}</span><b>{e(x)}</b>'
+    side=lambda x,v,cl,won:(f'<div class="mus {cl}"><span class="hres {"w" if won else "l"}">{"WON" if won else "LOST"}</span><b{_fab(x)}>{e(x)}</b>'
         f'<span class="hsc">{v:.1f}</span><span class="hrk">Seed <i class="ch {tone(seed(x))}"><span class="ct">{seed(x)}</span></i></span></div>')
     return (f'<div class="mcard"><div class="mch"><span>{label}</span></div>'
             f'<div class="mvs">{side(a,xa,"msl",wa)}<span class="mv2">vs</span>{side(b,xb,"msr",not wa)}</div>'
@@ -140,10 +140,10 @@ def flineup(a,b,w):
 import po_cols
 def _plive(t,w):
     """bracket row: (points, projection, started) - the live week from the Matchups data, played weeks as scored"""
+    if (t,w) in AW:return AW[(t,w)],PT[(t,w)],True   # a played week (po_actual.json) before the live file (PD-2: wk15.json held Week 15 in Weeks 16-17)
     if w==MB.W and not FINAL and str(RIDN[t]) in MB.LW['out']:
         st=[p for p in MB.LW['out'][str(RIDN[t])]['st'] if p];on=any(MB.lval(p)[1] or p[5]!=0 for p in st)
         return sum(p[5] for p in st),MB._lp(t)[0],on
-    if (t,w) in AW:return AW[(t,w)],PT[(t,w)],True
     return 0.0,PT[(t,w)],False
 # bracket names (2026-12-03, BL-1b): the league's data-file short names where it has them (BBP); otherwise the full name,
 # and the card's fitter takes the approved short form (data-ab) only when the full name does not fit, then shrinks to 11px.
@@ -161,9 +161,28 @@ def _bn(t):
 _BN={t:_bn(t) for t in H}
 _BA={t:(_BAB.get(t) or _PSN.get(t)) for t in H if _BN[t]==t and (_BAB.get(t) or _PSN.get(t,t))!=t}
 BKLINE='#466F95'   # --bk-line (BK-1): --line-strong lightened in HSL to >= 3.2:1 on --pg, per site
+# PD-2: the Final card's team name takes its approved short form (_BAB, then PSN) only when the full name would wrap (FCFIT below)
+_fab=lambda t:(lambda ab:f' data-f="{e(t)}" data-ab="{e(ab)}"' if ab and ab!=t else '')(_BAB.get(t) or _PSN.get(t))
+FCFIT=('<script>(function(){function f(){var B=[].filter.call(document.querySelectorAll(".bkp .mcard .mus>b[data-ab]"),function(b){return b.offsetParent});'
+       'B.forEach(function(b){b.textContent=b.dataset.f;b.removeAttribute("title")});var r=document.createRange(),W=B.filter(function(b){r.selectNodeContents(b);var t={};'
+       '[].forEach.call(r.getClientRects(),function(x){t[Math.round(x.top)]=1});return Object.keys(t).length>1});'
+       'W.forEach(function(b){b.textContent=b.dataset.ab;b.title=b.dataset.f})}'
+       'f();["change","panebuilt"].forEach(function(n){document.addEventListener(n,function(){requestAnimationFrame(f)})});'
+       'window.addEventListener("resize",function(){requestAnimationFrame(f)});if(document.fonts&&document.fonts.ready)document.fonts.ready.then(f)})()</script>')
+_GD=lambda a,b,w:(a,w) in AW and (b,w) in AW   # a played game (PD-2): its Final card + lineups as played, before the championship too
+# PD-2: a team whose place in game k still depends on an unplayed game is not known yet (only once a playoff result exists: before
+# that the whole bracket is the "if the season ended today" projection, unchanged). Its card row is drawn as a non-winner row and the
+# opened game's header ends "Projected".
+_FEED={'sf1':('qf2',),'sf2':('qf1',),'fin':('sf1','sf2')};_GK={k:(w,p) for k,w,p,lab in GAMES}
+def _known(k,t):
+    if not AW or FINAL:return True
+    for f in _FEED.get(k,()):
+        w,(a,b)=_GK[f]
+        if t in (a,b):return _GD(a,b,w)
+    return True
 br,BRCSS,_RH=po_cols.build(S,GAMES,win,winp,PT,_BN,seed,e,tone,(lambda a,b,w:f'+{abs(PT[(a,w)]-PT[(b,w)]):.1f}') if FINAL else None,
-                           av=lambda t:f'av-{MB._AVR[t]}' if t in MB._AVR else '',live=_plive,done=lambda a,b,w:(a,w) in AW and (b,w) in AW,AB=_BA,line=BKLINE)
-bpan=''.join(f'<div class="bkp bkp-{k}">{fcard(a,b,w,f"Week {w} · {lab} · Final")}{flineup(a,b,w)}</div>' if FINAL else f'<div class="bkp bkp-{k}">{card(a,b,w,f"Week {w} · {lab}")}{lineup(a,b,w,'b')}</div>' for k,w,(a,b),lab in GAMES)
+                           av=lambda t:f'av-{MB._AVR[t]}' if t in MB._AVR else '',live=_plive,done=lambda a,b,w:(a,w) in AW and (b,w) in AW,AB=_BA,line=BKLINE,known=_known,chipfit=True)
+bpan=''.join(f'<div class="bkp bkp-{k}">{fcard(a,b,w,f"Week {w} · {lab} · Final")}{flineup(a,b,w)}</div>' if FINAL or _GD(a,b,w) else f'<div class="bkp bkp-{k}">{card(a,b,w,f"Week {w} · {lab}"+("" if _known(k,a) and _known(k,b) else " · Projected"))}{lineup(a,b,w,'b')}</div>' for k,w,(a,b),lab in GAMES)
 # ---------- build-a-matchup (team A, team B, week)
 def dd(k,lab):
     return (f'<details class="dd dd-{k}"><summary><span class="ddk">{lab}</span>'+''.join(f'<span class="sv sv-{i}">{e(SHORT[t])}</span>' for i,t in enumerate(H))+
@@ -251,12 +270,12 @@ def placings():
 if FINAL:
     sec=('<section class="pox" aria-labelledby="poh">'+radios+
          '<div class="posh"><b id="poh">Playoffs</b></div><div class="prsub">Final · seeds by record, then points for</div>'+br+
-         '<div class="bkx">'+bpan+'</div>'+placings()+'</section>')
+         '<div class="bkx">'+bpan+'</div>'+(FCFIT if AW else '')+placings()+'</section>')
 else:
     sec=('<section class="pox" aria-labelledby="poh">'+radios+
      '<div class="posh"><b id="poh">Playoffs</b></div><div class="prsub">If the season ended today · seeds by record, then points for</div>'
      '<div class="pseg pvw" role="group" aria-label="Playoff view"><label for="pv-b">Bracket</label><label for="pv-c">Matchup</label><label for="pv-s">Schedule</label></div>'+br+
-     '<div class="bkx">'+bpan+'</div>'
+     '<div class="bkx">'+bpan+'</div>'+(FCFIT if AW else '')+
      '<div class="cpk ppk">'+dd('a','A')+dd('b','B')+'</div>'+wk+
      '<div class="psame">Pick two different teams.</div>'+PPX+_SPICK+_SPAN+'</section>')
 def _lc(k,sc):
