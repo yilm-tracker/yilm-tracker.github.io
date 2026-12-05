@@ -186,8 +186,10 @@ Two sister sites built by the same pipeline. This file is identical in both repo
   live mode scores week PW (no wk<PW>.json: week 15 + WARNING). YILM `season_replay.py` (after po_actual.json): wk<PW>.json
   from `pull.mjs midweek PW-1` + `full_update.py PW-1 --lineups` (section 6 alone), then `live PW` + `score.py`, each step a
   WARNING on failure. `po_build.py` reads wk<PW>.json itself for Weeks 16-17 (its own done / live / left lists; missing or
-  stale = projections + WARNING); `mu_build.W` / `LW`, `fut_lu` (wk15.json starters) and `psim` stay on Week 15, so an opened
-  Week 16-17 game panel is still Week 15's set starters, re-projected.
+  stale = projections + WARNING); `mu_build.W` / `LW` and `psim` stay on Week 15; `fut_lu.setlineup` (opened bracket game
+  panel, matchup builder, card home / road row, Playoffs › Schedule) reads wk<PW>.json in Weeks 16-17 (PD-4a, 2026-12-05;
+  resolved on first call by `_lsrc()`; unusable file = wk<G+1>.json + one `WARNING fut_lu`), so an opened Week 16-17 game
+  panel shows that week's set starters, re-projected, with no live points (PD-4b).
 - **Slate view figures** (2026-12-04, SO-1; DESIGN.md §6 "Slate view figures"): mu_build.py `_slcard()` builds a card's Slate / Running total
   spans (order change, projection, points from the edge in; slots `.sq` with hidden copies in `data-w`, digits as 0; `.sqo` = the other
   row's strings in that row's font; `data-l` / `data-r` = edge characters for the --bl / --br side-bearing offsets) and the Needs row's two
