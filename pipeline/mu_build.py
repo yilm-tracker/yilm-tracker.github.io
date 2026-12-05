@@ -272,6 +272,35 @@ def _slate(w,tm):
     t='4 PM' if late else (d.strftime('%-I:%M %p').replace(':00 ',' '))
     return key,f'{d:%a} {t}'
 def _pw(p):return p[10] if len(p)>10 else W
+# Slate figures (2026-12-04, SO-1; DESIGN.md §6 "Slate view figures"): in the SLATE and RUNNING TOTAL rows the three figures run, outer
+# to inner, change, projection, points (points at the centre label, both teams read in one glance; mirrored on the right). Each figure is
+# a slot (.sq, inline-block) as wide as the card's widest string of its kind: hidden zero-height copies in ::before (data-w, every distinct
+# string of the card, digits as 0: tabular figures), so both rows and both sides share one x per figure kind. The points slot also holds
+# the other row's strings in that row's font (.sqo). A row with no change keeps the empty change slot. data-l / data-r = the figure's
+# first / last character, for the ink offsets by side bearing (CSS --bl / --br tables). The Needs over proj row carries two hidden copies
+# of the card's groups (b.slw) so its grid matches the other two rows'.
+_DLR=re.compile(r'<i class="dlt (\w+)">([^<]*)</i>')
+def _nz(t):return re.sub(r'\d','0',t)
+def _slcard(S,R):
+    """S, R = [(points, projection, change html)] for sides a, b of a card's Slate and Running total rows ->
+    ([[slate a, slate b], [total a, total b]] span contents, the Needs row's two hidden group copies)"""
+    P={0:set(),1:set()};J=set();C=set()
+    for ri,Z in enumerate((S,R)):
+        for pts,pj,d in Z:
+            P[ri].add(_nz(pts));J.add(_nz(f'({pj})'))
+            for m in _DLR.finditer(d):C.add(_nz(m.group(2)))
+    wa=lambda st:'&#10;'.join(sorted(st))
+    lr=lambda t:f'data-l="{t[0]}" data-r="{t[-1]}"'
+    def grp(sd,pts,pj,d,ri):
+        m=_DLR.search(d)
+        c=(f'<i class="dlt {m.group(1)} sq" data-w="{wa(C)}" {lr(m.group(2))}>{m.group(2)}</i>' if m else f'<i class="dlt sq" data-w="{wa(C)}"></i>') if C else ''
+        sm=f'<small class="sq" data-w="{wa(J)}">{pj and f"({pj})"}</small>'
+        pv=f'<i class="sq sqo" data-w="{wa(P[1-ri])}"><i class="sq slv" data-w="{wa(P[ri])}"{" "+lr(pts) if pts else ""}>{pts}</i></i>'
+        return f'{c}{sm}{pv}' if sd=='a' else f'{pv}{sm}{c}'
+    out=[[grp(sd,*x,ri) for sd,x in zip('ab',Z)] for ri,Z in enumerate((S,R))]
+    sw=max(map(len,P[0]|P[1]))>=5 and max(map(len,J))>=7 and C and max(map(len,C))>=5   # widest figures (e.g. 171.2 / (118.2) / +52.9): narrow-screen fallback b
+    gh=grp('a','','','',1)   # the Running total group's slots, empty: the Needs row's grid copy
+    return out,f'<b class="slw" aria-hidden="true">{gh}</b>'*2,(' data-sw' if sw else '')
 def sview(sa,sb,sid_a=None,sid_b=None,fut=False):
     """Starters grouped by slate. sa/sb: player lists (None allowed). Shows per-slate actual (projected) and running totals."""
     groups={}
@@ -303,7 +332,7 @@ def sview(sa,sb,sid_a=None,sid_b=None,fut=False):
         s=_slate(_pw(p),p[3]);return s[0] if s else ('9','~')
     def _after(L,k):   # a starter with a game in a slate after k (as things stood when k ended: fixed once k is finished)
         return any(p and p[6] and _slk(p)>k and STS[_slk(p)]!='Bye' for p in L)
-    def need_row(k):
+    def need_row(k,gh=''):
         cell=['','']
         st=STS[k]
         if st=='Bye' or (CUR is not None and k>CUR):d=None              # later slates and No game: empty line
@@ -312,8 +341,8 @@ def sview(sa,sb,sid_a=None,sid_b=None,fut=False):
         if d is not None:
             tr=0 if d<=-0.05 else 1 if d>=0.05 else None
             if tr is not None:
-                cell[tr]=f'<i class="dlt dn">+{abs(d):.1f}</i>' if lf(tr) else '–'
-        return f'<div class="mcr slc sltw"><span>{cell[0]}</span><em>Needs over proj</em><span>{cell[1]}</span></div>'
+                v=f'+{abs(d):.1f}';cell[tr]=f'<i class="dlt dn" data-l="+" data-r="{v[-1]}">{v}</i>' if lf(tr) else '–'   # live.js writes the same string
+        return f'<div class="mcr slc sltw">{gh}<span>{cell[0]}</span><em>Needs over proj</em><span>{cell[1]}</span></div>'
     for ki,k in enumerate(KS):
         g=groups[k]
         for sd in 'ab':g[sd].sort(key=lambda p:(_PO.get(p[1],9),-p[4]))
@@ -331,9 +360,11 @@ def sview(sa,sb,sid_a=None,sid_b=None,fut=False):
             c='up' if v>=0.05 else 'dn' if v<=-0.05 else 'ev'
             return f'<i class="dlt {c}">{"+" if v>=0.05 else "−" if v<=-0.05 else "±"}{abs(v):.1f}</i>'
         fa=lambda x,j:(f'{x:.1f}' if started else '–')+f' <small>({j:.1f})</small>'
-        o.append(f'<div class="slx sx-{st.lower()}"><div class="slg"><b>{g["lab"]}</b><em>{len(g["a"])}<u>·</u>{len(g["b"])} starters</em><i class="ss {st.lower()}">{st}</i></div><div class="mcr slh"><span class="{"up" if started and xa>xb else ""}">{fa(xa,ja)}{dl(sda)}</span><em>Slate</em><span class="{"up" if started and xb>xa else ""}">{dl(sdb)}{fa(xb,jb)}</span></div>'
-                 +(f'<div class="mcr slc"><span>– <small>({pa:.1f})</small></span><em>Running total</em><span>– <small>({pb:.1f})</small></span></div>' if CUR is not None and (st=='Bye' or k>CUR) else   # later slate, and No game until every slate is Final: no actual, no margin (as the SLATE row of an upcoming slate)
-                  f'<div class="mcr slc"><span>{ca:.1f} <small>({pa:.1f})</small>{dl(rda[0] if rda[1] else None)}</span><em>Running total</em><span>{dl(rdb[0] if rdb[1] else None)}{cb:.1f} <small>({pb:.1f})</small></span></div>')+need_row(k))
+        _lt=CUR is not None and (st=='Bye' or k>CUR)   # later slate, and No game until every slate is Final: no actual, no margin (as the SLATE row of an upcoming slate)
+        ((h1a,h1b),(h2a,h2b)),gh,sw=_slcard([(f"{xa:.1f}" if started else "–",f"{ja:.1f}",dl(sda)),(f"{xb:.1f}" if started else "–",f"{jb:.1f}",dl(sdb))],
+            [("–",f"{pa:.1f}",""),("–",f"{pb:.1f}","")] if _lt else [(f"{ca:.1f}",f"{pa:.1f}",dl(rda[0] if rda[1] else None)),(f"{cb:.1f}",f"{pb:.1f}",dl(rdb[0] if rdb[1] else None))])
+        o.append(f'<div class="slx sx-{st.lower()}"{sw}><div class="slg"><b>{g["lab"]}</b><em>{len(g["a"])}<u>·</u>{len(g["b"])} starters</em><i class="ss {st.lower()}">{st}</i></div><div class="mcr slh"><span class="{"up" if started and xa>xb else ""}">{h1a}</span><em>Slate</em><span class="{"up" if started and xb>xa else ""}">{h1b}</span></div>'
+                 +f'<div class="mcr slc"><span>{h2a}</span><em>Running total</em><span>{h2b}</span></div>'+need_row(k,gh))
         for i in range(max(len(g['a']),len(g['b']))):
             x=g['a'][i] if i<len(g['a']) else None;y=g['b'][i] if i<len(g['b']) else None;r=lrow(x,y,'')
             if sid_a is not None and x and x[0] not in sid_a:r=_swp(r,'a')
@@ -522,6 +553,11 @@ def _r1(x):   # one decimal: float noise removed (to 1e-5), then nearest, exact 
     return (-q if x<0 else q)/10
 def _llr(X):return _r1(_llv(X))          # ... as the page shows it (one decimal)
 def _left(X):return any(p and p[6] and not lval(p)[1] for p in X)   # a starter with a game still to finish
+def _rtp(x):
+    """a Running total span's (points, projection), whatever the figure order and slot markup (SO-1); None if unread"""
+    m=re.findall(r'<small[^>]*>\(([\-\d.]+)\)</small>',x)
+    r=re.sub(r'<[^>]+>','',re.sub(r'<small[^>]*>[^<]*</small>|<i class="dlt[^"]*"[^>]*>[^<]*</i>','',x)).strip()
+    return (r,m[0]) if len(m)==1 and re.fullmatch(r'–|-?[\d.]+',r) else None
 def needchk(h,where):
     import sys
     try:_needchk(h,where)
@@ -536,6 +572,7 @@ def _needchk(h,where):
     empty"""
     n=bad=0;mx=0.0;nf=0
     num=lambda x:float(x.replace('−','-'))
+    h=re.sub(r'<b class="slw"[^>]*>.*?</b>','',h)   # the Needs row's hidden group copies (slate figures, SO-1)
     sg=re.split(r'<div class="lus"((?: data-fw="\d+")?)>',h)
     for fw,lu in zip(sg[1::2],sg[2::2]):
         parts=lu.split('<div class="lus-o">',1)
@@ -547,7 +584,7 @@ def _needchk(h,where):
                     rt=re.search(r'<div class="mcr slc"><span>(.*?)</span><em>Running total</em><span>(.*?)</span></div>',sl).groups()
                     ca,cb=re.search(r'<div class="mcr slc sltw"><span>(.*?)</span><em>Needs over proj</em><span>(.*?)</span></div>',sl).groups()
                     nf+=1
-                    if ca or cb or not all(x.startswith('– <small>(') for x in rt):bad+=1;print(f'WARNING needs-check {where}: projected lineup{fw} shows "{ca}{cb}" / {rt!r}',file=sys.stderr)
+                    if ca or cb or not all(_rtp(x) and _rtp(x)[0]=='–' for x in rt):bad+=1;print(f'WARNING needs-check {where}: projected lineup{fw} shows "{ca}{cb}" / {rt!r}',file=sys.stderr)
             continue
         for pi,part in enumerate(parts):
             if '<div class="lsv">' not in part:continue
@@ -564,9 +601,9 @@ def _needchk(h,where):
                 sx=sl[:sl.index('"')]
                 rt=re.search(r'<div class="mcr slc"><span>(.*?)</span><em>Running total</em><span>(.*?)</span></div>',sl).groups()
                 ca,cb=re.search(r'<div class="mcr slc sltw"><span>(.*?)</span><em>Needs over proj</em><span>(.*?)</span></div>',sl).groups()
-                rv=[re.match(r'(?:<i[^>]*>[^<]*</i>)?\s*([–\-\d.]+) <small>\(([\-\d.]+)\)</small>',x) for x in rt]
+                rv=[_rtp(x) for x in rt]
                 if not all(rv):bad+=1;print(f'WARNING needs-check {where}: unread running total {rt!r}',file=sys.stderr);continue
-                rows.append((sx,[(None if r.group(1)=='–' else float(r.group(1)),float(r.group(2))) for r in rv],ca,cb))
+                rows.append((sx,[(None if r[0]=='–' else float(r[0]),float(r[1])) for r in rv],ca,cb))
             if not rows:continue
             ptot=[rows[-1][1][0][1],rows[-1][1][1][1]]
             cur=next((i for i,r in enumerate(rows) if r[0] not in('sx-final','sx-bye')),None)
@@ -700,6 +737,36 @@ sec+=('<script>(function(){function fit(){document.querySelectorAll(".g4 .gn").f
       'fit();document.addEventListener("change",function(){requestAnimationFrame(fit)});window.addEventListener("resize",function(){requestAnimationFrame(fit)});'
       'if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){document.querySelectorAll(".g4 .gn").forEach(function(el){el.dataset.fw=""});fit()})})()</script>')
 css+=''.join(f'#mw-{w}:checked~.posh .wsv-{w}{{display:inline}}#mw-{w}:checked~.mwx-{w}{{display:block}}@media (min-width:1100px){{#mw-{w}:checked~.mwx-{w}{{display:grid}}}}#mw-{w}:checked~.posh label[for="mw-{w}"]{{background:var(--chalk);color:var(--ink)}}' for w in range(1,WM+1))
+# Slate figures (SO-1, 2026-12-04; DESIGN.md §6 "Slate view figures"). Side bearings (em, first / last character of a figure; --br includes
+# letter-spacing) of Barlow Condensed 700 / 600 tabular figures (read from the font file's tnum glyphs) and IBM Plex Sans 500 parentheses:
+# position:relative offsets put every figure's ink on its slot edge (layout and row heights unchanged). retro/theme.css restates them for
+# Martian Mono (BBP).
+css+='.lsv>.slx>.mcr.slh>span .slv[data-l="0"]{--bl:0.045}.lsv>.slx>.mcr.slh>span .slv[data-r="0"]{--br:0.046}.lsv>.slx>.mcr.slh>span .slv[data-l="1"]{--bl:0.067}.lsv>.slx>.mcr.slh>span .slv[data-r="1"]{--br:0.129}.lsv>.slx>.mcr.slh>span .slv[data-l="2"]{--bl:0.046}.lsv>.slx>.mcr.slh>span .slv[data-r="2"]{--br:0.038}.lsv>.slx>.mcr.slh>span .slv[data-l="3"]{--bl:0.044}.lsv>.slx>.mcr.slh>span .slv[data-r="3"]{--br:0.054}.lsv>.slx>.mcr.slh>span .slv[data-l="4"]{--bl:0.019}.lsv>.slx>.mcr.slh>span .slv[data-r="4"]{--br:0.019}.lsv>.slx>.mcr.slh>span .slv[data-l="5"]{--bl:0.053}.lsv>.slx>.mcr.slh>span .slv[data-r="5"]{--br:0.043}.lsv>.slx>.mcr.slh>span .slv[data-l="6"]{--bl:0.052}.lsv>.slx>.mcr.slh>span .slv[data-r="6"]{--br:0.043}.lsv>.slx>.mcr.slh>span .slv[data-l="7"]{--bl:0.045}.lsv>.slx>.mcr.slh>span .slv[data-r="7"]{--br:0.043}.lsv>.slx>.mcr.slh>span .slv[data-l="8"]{--bl:0.05}.lsv>.slx>.mcr.slh>span .slv[data-r="8"]{--br:0.051}.lsv>.slx>.mcr.slh>span .slv[data-l="9"]{--bl:0.039}.lsv>.slx>.mcr.slh>span .slv[data-r="9"]{--br:0.055}.lsv>.slx>.mcr.slh>span .slv[data-l="-"]{--bl:0.024}.lsv>.slx>.mcr.slh>span .slv[data-r="-"]{--br:0.024}.lsv>.slx>.mcr.slh>span .slv[data-l="–"]{--bl:0.024}.lsv>.slx>.mcr.slh>span .slv[data-r="–"]{--br:0.023}.lsv>.slx>.mcr.slh>span .slv[data-l="+"]{--bl:0.024}.lsv>.slx>.mcr.slh>span .slv[data-r="+"]{--br:0.023}.lsv>.slx>.mcr.slh>span .slv[data-l="−"]{--bl:0.024}.lsv>.slx>.mcr.slh>span .slv[data-r="−"]{--br:0.023}.lsv>.slx>.mcr.slh>span .slv[data-l="±"]{--bl:0.024}.lsv>.slx>.mcr.slh>span .slv[data-r="±"]{--br:0.023}.lsv>.slx>.mcr.slc>span .slv[data-l="0"]{--bl:0.046}.lsv>.slx>.mcr.slc>span .slv[data-r="0"]{--br:0.046}.lsv>.slx>.mcr.slc>span .slv[data-l="1"]{--bl:0.066}.lsv>.slx>.mcr.slc>span .slv[data-r="1"]{--br:0.132}.lsv>.slx>.mcr.slc>span .slv[data-l="2"]{--bl:0.048}.lsv>.slx>.mcr.slc>span .slv[data-r="2"]{--br:0.038}.lsv>.slx>.mcr.slc>span .slv[data-l="3"]{--bl:0.044}.lsv>.slx>.mcr.slc>span .slv[data-r="3"]{--br:0.057}.lsv>.slx>.mcr.slc>span .slv[data-l="4"]{--bl:0.023}.lsv>.slx>.mcr.slc>span .slv[data-r="4"]{--br:0.022}.lsv>.slx>.mcr.slc>span .slv[data-l="5"]{--bl:0.057}.lsv>.slx>.mcr.slc>span .slv[data-r="5"]{--br:0.044}.lsv>.slx>.mcr.slc>span .slv[data-l="6"]{--bl:0.056}.lsv>.slx>.mcr.slc>span .slv[data-r="6"]{--br:0.044}.lsv>.slx>.mcr.slc>span .slv[data-l="7"]{--bl:0.046}.lsv>.slx>.mcr.slc>span .slv[data-r="7"]{--br:0.043}.lsv>.slx>.mcr.slc>span .slv[data-l="8"]{--bl:0.052}.lsv>.slx>.mcr.slc>span .slv[data-r="8"]{--br:0.052}.lsv>.slx>.mcr.slc>span .slv[data-l="9"]{--bl:0.039}.lsv>.slx>.mcr.slc>span .slv[data-r="9"]{--br:0.058}.lsv>.slx>.mcr.slc>span .slv[data-l="-"]{--bl:0.027}.lsv>.slx>.mcr.slc>span .slv[data-r="-"]{--br:0.027}.lsv>.slx>.mcr.slc>span .slv[data-l="–"]{--bl:0.027}.lsv>.slx>.mcr.slc>span .slv[data-r="–"]{--br:0.026}.lsv>.slx>.mcr.slc>span .slv[data-l="+"]{--bl:0.027}.lsv>.slx>.mcr.slc>span .slv[data-r="+"]{--br:0.026}.lsv>.slx>.mcr.slc>span .slv[data-l="−"]{--bl:0.027}.lsv>.slx>.mcr.slc>span .slv[data-r="−"]{--br:0.026}.lsv>.slx>.mcr.slc>span .slv[data-l="±"]{--bl:0.027}.lsv>.slx>.mcr.slc>span .slv[data-r="±"]{--br:0.026}.lsv>.slx>.mcr>span .dlt[data-l="0"]{--bl:0.045}.lsv>.slx>.mcr>span .dlt[data-r="0"]{--br:0.046}.lsv>.slx>.mcr>span .dlt[data-l="1"]{--bl:0.067}.lsv>.slx>.mcr>span .dlt[data-r="1"]{--br:0.129}.lsv>.slx>.mcr>span .dlt[data-l="2"]{--bl:0.046}.lsv>.slx>.mcr>span .dlt[data-r="2"]{--br:0.038}.lsv>.slx>.mcr>span .dlt[data-l="3"]{--bl:0.044}.lsv>.slx>.mcr>span .dlt[data-r="3"]{--br:0.054}.lsv>.slx>.mcr>span .dlt[data-l="4"]{--bl:0.019}.lsv>.slx>.mcr>span .dlt[data-r="4"]{--br:0.019}.lsv>.slx>.mcr>span .dlt[data-l="5"]{--bl:0.053}.lsv>.slx>.mcr>span .dlt[data-r="5"]{--br:0.043}.lsv>.slx>.mcr>span .dlt[data-l="6"]{--bl:0.052}.lsv>.slx>.mcr>span .dlt[data-r="6"]{--br:0.043}.lsv>.slx>.mcr>span .dlt[data-l="7"]{--bl:0.045}.lsv>.slx>.mcr>span .dlt[data-r="7"]{--br:0.043}.lsv>.slx>.mcr>span .dlt[data-l="8"]{--bl:0.05}.lsv>.slx>.mcr>span .dlt[data-r="8"]{--br:0.051}.lsv>.slx>.mcr>span .dlt[data-l="9"]{--bl:0.039}.lsv>.slx>.mcr>span .dlt[data-r="9"]{--br:0.055}.lsv>.slx>.mcr>span .dlt[data-l="-"]{--bl:0.024}.lsv>.slx>.mcr>span .dlt[data-r="-"]{--br:0.024}.lsv>.slx>.mcr>span .dlt[data-l="–"]{--bl:0.024}.lsv>.slx>.mcr>span .dlt[data-r="–"]{--br:0.023}.lsv>.slx>.mcr>span .dlt[data-l="+"]{--bl:0.024}.lsv>.slx>.mcr>span .dlt[data-r="+"]{--br:0.023}.lsv>.slx>.mcr>span .dlt[data-l="−"]{--bl:0.024}.lsv>.slx>.mcr>span .dlt[data-r="−"]{--br:0.023}.lsv>.slx>.mcr>span .dlt[data-l="±"]{--bl:0.024}.lsv>.slx>.mcr>span .dlt[data-r="±"]{--br:0.023}.lsv>.slx>.mcr>span small{--bl:0.0625;--br:0.0547}'
+css+=('.lsv>.slx>.mcr:is(.slh,.slc){--sl-gap:30.47px;--sl-gap-min:10.35px;'   # min = 12px of ink (12 - 1.65): fallback a, taken by the grid only where a card needs the room (360P; YILM also 956L)
+      # label-column spacer = the Points band's figure-to-label ink gap on its tighter side (32.12px, YILM 402P / 440P / 1440) minus the widest label's ink inset in its column (1.65px: first-glyph bearing + the .1em padding)
+      'grid-template-columns:1fr minmax(var(--sl-gap-min),var(--sl-gap)) auto minmax(var(--sl-gap-min),var(--sl-gap)) 1fr!important}'
+      '@media (max-width:440px){.lsv>.slx>.mcr:is(.slh,.slc){--sl-gap:22.47px}}'   # phone step: the band's tighter-side gap at that width (24.12px)
+      '.lsv>.slx>.mcr:is(.slh,.slc)>span:first-of-type{grid-area:1/1;white-space:nowrap;text-align:right}'
+      '.lsv>.slx>.mcr:is(.slh,.slc)>span:last-of-type{grid-area:1/5;white-space:nowrap;text-align:left}'
+      '.lsv>.slx>.mcr:is(.slh,.slc)>em{grid-area:1/3;padding:0 0 0 .1em;white-space:nowrap}'   # left padding = the label's letter-spacing (new_head.html .mcr em): its trailing spacing no longer pulls the ink off the column centre
+      '.lsv>.slx>.mcr:is(.slh,.slc)>em::before{content:"Running total"}.lsv>.slx>.mcr:is(.slh,.slc)>em::after{content:"Needs over proj"}'   # one label column: the widest of the three labels
+      '.lsv>.slx>.mcr:is(.slh,.slc)>em::before,.lsv>.slx>.mcr:is(.slh,.slc)>em::after{display:block;height:0;overflow:hidden;visibility:hidden}'
+      '.lsv>.slx>.mcr.sltw>b.slw{grid-area:1/1;visibility:hidden;white-space:nowrap;font-family:var(--display);font-weight:600;font-size:14px;font-variant-numeric:tabular-nums}'   # = .slc>span (new_head.html)
+      '.lsv>.slx>.mcr.sltw>b.slw+b.slw{grid-area:1/5}.lsv>.slx>.mcr.sltw>b.slw .sq{vertical-align:top}'
+      '.lsv>.slx>.mcr :is(.slv,.sq){font-style:normal}'
+      '.lsv>.slx>.mcr .sq{display:inline-block;position:relative}'
+      '.lsv>.slx>.mcr .sq::before{content:attr(data-w);display:block;height:0;overflow:hidden;visibility:hidden;white-space:pre}'
+      '.lsv>.slx>.mcr .dlt.sq:empty,.lsv>.slx>.mcr small.sq:empty{vertical-align:top}'
+      '.lsv>.slx>.mcr.slh .sqo::before{font-size:14px;font-weight:600}.lsv>.slx>.mcr.slc .sqo::before{font-size:18px;font-weight:700}'   # the other row's figure font (new_head.html .slc>span / .slh>span)
+      '.lsv>.slx>.mcr:is(.slh,.slc)>:is(span:first-of-type,b.slw) :is(.dlt,small.sq){margin:0 5px 0 0}'
+      '.lsv>.slx>.mcr:is(.slh,.slc)>span:last-of-type :is(.dlt,small.sq){margin:0 0 0 5px}.lsv>.slx>.mcr.sltw>span .dlt{margin:0}'
+      '.lsv>.slx>.mcr:is(.slh,.slc)>span:first-of-type .sq{text-align:right}.lsv>.slx>.mcr:is(.slh,.slc)>span:first-of-type .dlt.sq{text-align:left}'
+      '.lsv>.slx>.mcr:is(.slh,.slc)>span:last-of-type .sq{text-align:left}.lsv>.slx>.mcr:is(.slh,.slc)>span:last-of-type .dlt.sq{text-align:right}'
+      '.lsv>.slx>.mcr:is(.slh,.slc)>span .dlt{position:relative}'
+      '@media (max-width:440px){.lsv>.slx[data-sw]>.mcr:is(.slh,.slc)>:is(span:first-of-type,b.slw) .dlt{margin-right:.2em}.lsv>.slx[data-sw]>.mcr:is(.slh,.slc)>span:last-of-type .dlt{margin-left:.2em}}'   # fallback b, widest cards at the phone step: change to projection = the change font's word space (Barlow Condensed .2em) instead of 5px
+      '.lsv>.slx>.mcr:is(.slh,.slc)>span:first-of-type :is(.slv,small){left:calc(var(--br,0)*1em)}.lsv>.slx>.mcr:is(.slh,.slc)>span:last-of-type :is(.slv,small){left:calc(var(--bl,0)*-1em)}'
+      '.lsv>.slx>.mcr:is(.slh,.slc):not(.sltw)>span:first-of-type .dlt{left:calc(var(--bl,0)*-1em)}.lsv>.slx>.mcr:is(.slh,.slc):not(.sltw)>span:last-of-type .dlt{left:calc(var(--br,0)*1em)}'
+      '.lsv>.slx>.mcr.sltw>span:first-of-type .dlt{left:calc(var(--br,0)*1em)}.lsv>.slx>.mcr.sltw>span:last-of-type .dlt{left:calc(var(--bl,0)*-1em)}')
 css+=('.mup>.mcard{margin-top:20px}.mup>.lus{margin-top:4px}'
      '.mpk{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:0 0 12px}.mpk label:last-child:nth-child(odd){grid-column:1/-1;justify-self:center;width:calc(50% - 2.5px)}'
       '.mop .mrc{font-style:normal;flex:none;color:var(--steel);font-size:.86em;font-variant-numeric:tabular-nums;margin-left:6px}'

@@ -73,7 +73,7 @@
                 if(!p.bye&&m>k&&p.gm[i])lt[i]=true}});   // '–' only if nobody played after it
             d=r1(r1(g[0])-r1(g[1]))}                                              // finished slate: frozen at its end
           var tr=d===null?-1:d<=-0.05?0:d>=0.05?1:-1;
-          for(var i=0;i<2;i++){var h=i!==tr?'':lt[i]?'<i class="dlt dn">+'+Math.abs(d).toFixed(1)+'</i>':'\u2013';if(c[i].innerHTML!==h)c[i].innerHTML=h}
+          for(var i=0;i<2;i++){var v='+'+Math.abs(d).toFixed(1),h=i!==tr?'':lt[i]?'<i class="dlt dn" data-l="+" data-r="'+v.slice(-1)+'">'+v+'</i>':'\u2013';if(c[i].innerHTML!==h)c[i].innerHTML=h}
         });
       });
     });
