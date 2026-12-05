@@ -199,6 +199,20 @@ for w in [x for x in (REG+1,REG+2,REG+3) if DONE==REG and wk_done(x)]:
                 mm=M8.get(x) or PL.get(x) and [PL[x].get('full_name') or x,PL[x].get('position')]
                 POA['m'][x]=[(mm or [x,'?'])[1],(mm or [x])[0]]
 if POA['w']:W_('po_actual.json',POA)
+# ---------- the bracket's live week (PD-3, 2026-12-04): once the regular season is complete and the championship is not played,
+# PW = REG+1 + the finished playoff weeks (finals.pweek; the wk_done test above, so po_build.py reads the same PW from
+# po_actual.json). Week PW's lineup file: wk<REG+1>.json is full_update.py REG's; a later week's from the capture's matchups/PW,
+# rosters and week-PW projections (`pull.mjs midweek PW-1`, then full_update.py's section 6 alone). Then its live scores, as a
+# regular-season week's. After po_actual.json, so the midweek pull (pull8.json) does not feed it. Never fatal: a failed step is
+# one WARNING on stderr and the replay goes on (the bracket shows projections for that week).
+import finals as _FN
+PW=_FN.pweek(WS+'/',DONE,REG,done={x for x in (REG+1,REG+2,REG+3) if wk_done(x)}) if DONE==REG else None
+def _pw(what,f,*a):
+    try:f(*a);return True
+    except Exception as ex:print(f'WARNING season_replay: Week {PW} {what} failed ({type(ex).__name__}: {ex}); bracket Week {PW} = projections',file=sys.stderr,flush=True);return False
+if PW:
+    ok=os.path.exists(os.path.join(WS,f'wk{PW}.json')) or (_pw('midweek pull',node,'midweek',PW-1) and _pw('lineups',py,'full_update.py',PW-1,'--lineups'))
+    if ok and _pw('live pull',node,'live',PW) and _pw('scores',py,'score.py','live.json','--no-build'):log('week',PW,'live (playoffs)')
 log('replay done')
 # ---------- build the site (.season/<year>/site)
 if '--no-build' not in sys.argv:

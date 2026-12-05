@@ -8,7 +8,7 @@ DONE=int(_sys.argv[1]) if len(_sys.argv)>1 else 7;NOW=DONE+1;TODAY=date.today()
 L=lambda f:json.load(open(P+f,encoding='utf-8'))
 M7=L('pull_m7.json');A=L('pull_pts.json');X8=L('pull8.json');X8a=L('pull8a.json')
 PJ,META,S8,K8=X8['PJ'],X8['META'],X8['S8'],X8['K8']
-OLD=L(f'wk{DONE}.json');HI=L('hist.json');X=L('cmp_extra.json');RO={r['rid']:r for r in M7['RO']}
+OLD=L(f'wk{DONE}.json') if '--lineups' not in _sys.argv else None;HI=L('hist.json');X=L('cmp_extra.json');RO={r['rid']:r for r in M7['RO']}   # --lineups (PD-3): no wk<DONE>.json needed (a replay writes no wk16.json before Week 17's)
 def nm(pid):
     if pid in META and META[pid]:return META[pid][0]
     if pid in HI['m']:return HI['m'][pid][1]
@@ -17,6 +17,32 @@ def pos(pid):
     if pid in META and META[pid]:return META[pid][1]
     if pid in A:return A[pid][0]
     return HI['m'].get(pid,['?'])[0]
+# ---------- 6. current week lineups (wk{NOW}.json) + kickoffs (PD-3, 2026-12-04: a function, so `python3 full_update.py D --lineups`
+# can write wk<D+1>.json + kick.json[D+1] alone, sections 1-5 skipped: season_replay.py, the bracket's live week in Weeks 16-17,
+# after `node pull.mjs midweek D`; the completed-week run calls it last, as before, with the same output)
+def lineups6():
+    m8={r[0]:(r[1],r[2]) for r in X8a['m8']}
+    mp={r[0]:r[3] for r in X8a['m8'] if len(r)>3}
+    INJ={'Questionable','Doubtful','Out','IR','PUP','Sus'}
+    home8={h for w_,a_,h in S8 if w_==NOW}
+    out={}
+    for rid,(mid,st) in m8.items():
+        r=RO[rid]
+        def row(pid):
+            if pid in('0',''):return [pid,'','','',0,0,None,None]   # an empty starter slot: no position, no name (was '?' / '0'; brief ES-1)
+            pj=PJ.get(pid,[0,None]);inj=(META.get(pid) or [None]*4)[3]
+            if pid in (r['res'] or []):inj=inj or 'IR'
+            tm=(META.get(pid) or [None,None,None])[2] or ''
+            return [pid,pos(pid),nm(pid),tm,pj[0],0,pj[1],inj if inj in INJ else None]
+        # bench = the roster's own week-NOW matchup list minus starters (current-roster order first), so a player traded after
+        # his game kicked off stays with the team he played for (2026-11-17); older pulls without the list: the current roster
+        ml=[p for p in (mp.get(rid) or []) if p and p!='0']
+        if ml:bn=[p for p in r['pl'] if p in ml and p not in st]+[p for p in ml if p not in r['pl'] and p not in st]
+        else:bn=[p for p in r['pl'] if p not in st]
+        out[str(rid)]={'mid':mid,'pts':0,'st':[row(p) for p in st],'bn':[row(p) for p in bn]}
+    json.dump({'done':[],'out':out,'home':sorted(home8),'done_note':'final + vs/@ for completed games too'},open(P+f'wk{NOW}.json','w'))
+    KI=L('kick.json');KI[str(NOW)]=K8;json.dump(KI,open(P+'kick.json','w'))
+if '--lineups' in _sys.argv:lineups6();print('ok: wk%d.json lineups only'%NOW);_sys.exit(0)
 # ---------- 1. completed week -> hist.json, weeks.json
 oldp={p[0]:p for X_ in OLD['out'].values() for p in X_['st']+X_['bn']}
 topp={};home=set(OLD['home'])
@@ -178,24 +204,5 @@ for pid in X['txw']:
 for pid,v in META.items():
     if v and v[4] and pid not in X['age']:X['age'][pid]=v[4]
 json.dump(X,open(P+'cmp_extra.json','w'),ensure_ascii=False)
-# ---------- 6. current week lineups (wk{NOW}.json) + kickoffs
-INJ={'Questionable','Doubtful','Out','IR','PUP','Sus'}
-home8={h for w_,a_,h in S8 if w_==NOW}
-out={}
-for rid,(mid,st) in m8.items():
-    r=RO[rid]
-    def row(pid):
-        if pid in('0',''):return [pid,'','','',0,0,None,None]   # an empty starter slot: no position, no name (was '?' / '0'; brief ES-1)
-        pj=PJ.get(pid,[0,None]);inj=(META.get(pid) or [None]*4)[3]
-        if pid in (r['res'] or []):inj=inj or 'IR'
-        tm=(META.get(pid) or [None,None,None])[2] or ''
-        return [pid,pos(pid),nm(pid),tm,pj[0],0,pj[1],inj if inj in INJ else None]
-    # bench = the roster's own week-NOW matchup list minus starters (current-roster order first), so a player traded after
-    # his game kicked off stays with the team he played for (2026-11-17); older pulls without the list: the current roster
-    ml=[p for p in (mp.get(rid) or []) if p and p!='0']
-    if ml:bn=[p for p in r['pl'] if p in ml and p not in st]+[p for p in ml if p not in r['pl'] and p not in st]
-    else:bn=[p for p in r['pl'] if p not in st]
-    out[str(rid)]={'mid':mid,'pts':0,'st':[row(p) for p in st],'bn':[row(p) for p in bn]}
-json.dump({'done':[],'out':out,'home':sorted(home8),'done_note':'final + vs/@ for completed games too'},open(P+f'wk{NOW}.json','w'))
-KI=L('kick.json');KI[str(NOW)]=K8;json.dump(KI,open(P+'kick.json','w'))
+lineups6()
 print('ok',{season.RN[r]:(wact[r],wmx[r]) for r in wact})

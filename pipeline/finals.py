@@ -20,6 +20,23 @@ def seeds(P,H,byes=True):
         if out:S[t]=[S[t][0],'Out · '+rd,'Lost in the '+rd.lower()]   # PD-2: [seed, value, title]; the page dims it (.z)
         else:S[t][1]=rd
     return S
+def pweek(P,G,REG=14,done=None):
+    """PD-3 (2026-12-04): the bracket's current week PW. Regular season (G < REG): G+1. Regular season complete (G == REG):
+    REG+1 + the number of consecutive finished playoff weeks from REG+1, at most REG+3. done = the finished playoff weeks
+    (YILM: from its capture's schedule); default = the weeks in po_actual.json 'w' (BBP's record of finished playoff weeks;
+    no file / a bad file = none). None once week REG+3 (the championship) is finished: FINAL, no live week. Never raises.
+    Readers: run.py (BBP weekly and live modes), season_replay.py (YILM live step), po_build.py (_plive)."""
+    try:
+        if G<REG:return G+1
+        if done is None:
+            try:done={int(k) for k in (json.load(open(P+'po_actual.json',encoding='utf-8')).get('w') or {})}
+            except Exception:done=set()
+        done={int(w) for w in done}
+        if REG+3 in done:return None
+        n=0
+        while n<2 and REG+1+n in done:n+=1
+        return REG+1+n
+    except Exception:return G+1
 RCH=('Final','Semi-final','Wild card')  # a round, counted back from the championship game
 def reached(P):
     """PD-2 (2026-12-04): {team: (round, out)} from po_actual.json's winners bracket while the playoffs are unfinished;

@@ -138,12 +138,41 @@ def flineup(a,b,w):
     h='<div class="lus">'+hdr+'<div class="lus-a">'+''.join(o)+xb+'</div>'+MB.optblock(sa,sb,[p for p in sa if not MB._emp(p)]+ba,[p for p in sb if not MB._emp(p)]+bb,A_[1],B_[1],False,MB.BH_HIST,xb=xb)+'</div>'
     return h.replace('for="lo-a"','for="blo-a"').replace('for="lo-o"','for="blo-o"').replace('for="lv-p"','for="blv-p"').replace('for="lv-s"','for="blv-s"').replace('for="rk-t"','for="brk-t"').replace('for="rk-g"','for="brk-g"')
 import po_cols
+# PD-3 (2026-12-04): the bracket's live week PW (finals.pweek: 15 + the finished playoff weeks in po_actual.json; None when FINAL or
+# before the regular season is complete). PW == MB.W (Week 15): the Matchups data, as before. PW 16 / 17: wk<PW>.json, read here
+# only (mu_build.W / LW, fut_lu and psim stay on week G+1), with that file's own done / live / left lists in place of MB.lval /
+# MB._lx (which read Week 15's). Missing / unreadable file, or a stale one (most starters face another opponent than in Sleeper's
+# week-PW projections, po_proj.json): one WARNING, projections. Never raises.
+import finals as _FNW
+PW=_FNW.pweek(P,G) if G>=14 else None
+_PWF=None
+if PW and PW!=MB.W and not FINAL:
+    try:
+        _x=json.load(open(P+f'wk{PW}.json',encoding='utf-8'))
+        if not isinstance(_x.get('out'),dict):raise ValueError('no lineups')
+        _pj=(PROJ or {}).get(str(PW)) or {}
+        _o=[(p[6],_pj[p[0]][1]) for X in _x['out'].values() for p in X.get('st') or [] if p and p[0] in _pj and p[6] and _pj[p[0]][1]]
+        _n=sum(a!=b for a,b in _o)
+        if _o and 2*_n>len(_o):raise ValueError(f'stale: {_n} of {len(_o)} starters face another opponent than in week {PW}')
+        _PWF=_x
+    except Exception as _ex:print(f'WARNING po_build: wk{PW}.json not used ({type(_ex).__name__}: {_ex}); bracket Week {PW} = projections',file=sys.stderr)
+def _pwlive(t):
+    """(points, live projection, started) of team t in week PW from wk<PW>.json: MB.lval / MB._lx with the file's own lists"""
+    X=_PWF['out'][str(RIDN[t])];st=[p for p in X['st'] if p]
+    DG,LG,LF=set(_PWF.get('done',[])),set(_PWF.get('live',[])),_PWF.get('left',{})
+    dn=lambda p:p[8] if len(p)>8 else p[3] in DG
+    lx=lambda p:p[5] if dn(p) else p[5]+p[4]*float(LF.get(p[3],0.5)) if p[3] in LG and (p[10] if len(p)>10 else PW)==PW else p[4]
+    return sum(p[5] for p in st),sum(lx(p) for p in st),any(dn(p) or p[5]!=0 for p in st)
 def _plive(t,w):
-    """bracket row: (points, projection, started) - the live week from the Matchups data, played weeks as scored"""
+    """bracket row: (points, projection, started) - the live week from the Matchups data (Week 15) or wk<PW>.json (Weeks 16-17),
+    played weeks as scored"""
     if (t,w) in AW:return AW[(t,w)],PT[(t,w)],True   # a played week (po_actual.json) before the live file (PD-2: wk15.json held Week 15 in Weeks 16-17)
-    if w==MB.W and not FINAL and str(RIDN[t]) in MB.LW['out']:
+    if w==PW and w==MB.W and not FINAL and str(RIDN[t]) in MB.LW['out']:
         st=[p for p in MB.LW['out'][str(RIDN[t])]['st'] if p];on=any(MB.lval(p)[1] or p[5]!=0 for p in st)
         return sum(p[5] for p in st),MB._lp(t)[0],on
+    if w==PW and _PWF and str(RIDN[t]) in _PWF['out']:
+        try:return _pwlive(t)
+        except Exception as _ex:print(f'WARNING po_build: Week {PW} live row of {t} not used ({type(_ex).__name__}: {_ex})',file=sys.stderr)
     return 0.0,PT[(t,w)],False
 # bracket names (2026-12-03, BL-1b): the league's data-file short names where it has them (BBP); otherwise the full name,
 # and the card's fitter takes the approved short form (data-ab) only when the full name does not fit, then shrinks to 11px.

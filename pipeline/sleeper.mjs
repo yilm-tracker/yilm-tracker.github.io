@@ -92,6 +92,7 @@ export async function pullWeekly(get, D) {
   const pull8 = { PJ, META, S8, K8 };
   const tr = t => ({ ts: t.status_updated, rids: t.roster_ids, adds: t.adds, picks: t.draft_picks, faab: t.waiver_budget, st: t.status });
   const pull8a = {
+    w: N,  // the week these matchups / lineups are for (PD-3, 2026-12-04: midweek.py checks it; S8 is empty in the playoffs)
     state, ss, pos: lg.roster_positions,
     // IR / taxi slot counts (2026-11-14, brief Q2: Matchups / Playoffs IR and Taxi bands); null when Sleeper omits them
     reserve_slots: (lg.settings || {}).reserve_slots ?? null, taxi_slots: (lg.settings || {}).taxi_slots ?? null,
