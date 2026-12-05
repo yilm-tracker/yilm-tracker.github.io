@@ -180,10 +180,11 @@ def _plive(t,w):
 # ("Calves" 01:34 ET, "Boogaloos" 08:57 ET, Nicklaus 2026-12-03). Never a cut word (the old rule cut to two words /
 # initial + last word). A name that still does not fit at 11px with no short form ends in the CSS ellipsis (last resort,
 # DESIGN.md §8): fit depends on the browser's font metrics, so the build cannot know it.
+# _BAB also: "Chop Wood" 17:08 ET, Nicklaus 2026-12-05 (the Paper Trail head form of 2026-11-24).
 try:
     import ast;_PSN=ast.literal_eval(re.search(r'^PSN=(\{.*?\})',open(P+'pos/build_pos.py',encoding='utf-8').read(),re.M).group(1))
 except Exception:_PSN={}
-_BAB={'Calves of Destiny':'Calves','Electric Boogaloos':'Boogaloos'}
+_BAB={'Calves of Destiny':'Calves','Electric Boogaloos':'Boogaloos','Chop Wood, Carry Water':'Chop Wood'}
 def _bn(t):
     if SHORT0.get(t,t)!=t:return SHORT0[t]
     return t
