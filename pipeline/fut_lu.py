@@ -5,6 +5,7 @@ import os as _dt_os;__DTP__=_dt_os.path.dirname(_dt_os.path.abspath(__file__)).r
 #           projections, points only) before falling back to points per game
 #   mp()    a team with no game in a week whose NFL games are known (kick.json) is on bye: no opponent (BYE), not "TBD"
 #   setlineup()  set lineups = wk<PW>.json in playoff Weeks 16-17 (finals.pweek, G >= 14), else wk<G+1>.json (PD-4a, 2026-12-05)
+#   wkcheck()    the one usability rule for wk<PW>.json, shared with po_build.py (PD-4b, 2026-12-05)
 # Identical in both repos.
 import json,re,os
 P=__DTP__+''
@@ -26,10 +27,23 @@ KICK=json.load(open(P+'kick.json')) if os.path.exists(P+'kick.json') else {}
 RID={v:int(k) for k,v in json.load(open(P+'cmp_extra.json',encoding='utf-8'))['rn'].items()}
 _W8=json.load(open(P+f'wk{G+1}.json'))
 _SRC=[]
+def wkcheck(y,pw):
+    """PD-4b (2026-12-05): the ONE usability rule for the bracket's live-week file wk<pw>.json (Weeks 16-17), read by _lsrc() here
+    and by po_build.py: lineups ('out') with an 'st' list for every roster in RID, and not stale (more than half the starters with
+    a known opponent face another opponent than in Sleeper's week-pw projections, po_proj.json: e.g. a file still holding the
+    previous week's lineups). Raises ValueError(reason); each caller prints its own WARNING. Never reads anything else."""
+    o=y.get('out') if isinstance(y,dict) else None
+    if not isinstance(o,dict):raise ValueError('no lineups')
+    m=[str(r) for r in sorted(RID.values()) if not isinstance(o.get(str(r)),dict) or not isinstance(o[str(r)].get('st'),list)]
+    if m:raise ValueError('no starters for roster '+', '.join(m))
+    pj=(PROJ or {}).get(str(pw)) or {}
+    x=[(p[6],pj[p[0]][1]) for X in o.values() if isinstance(X,dict) for p in X.get('st') or [] if p and p[0] in pj and p[6] and pj[p[0]][1]]
+    n=sum(a!=b for a,b in x)
+    if x and 2*n>len(x):raise ValueError(f'stale: {n} of {len(x)} starters face another opponent than in week {pw}')
 def _lsrc():
     """PD-4a (2026-12-05): the file setlineup() reads, resolved once on first use (so only a build that draws such a lineup
     reads it or warns). Regular season complete (G >= 14) and the bracket's live week PW (finals.pweek) 16 or 17: wk<PW>.json
-    when usable (every roster in RID with an 'st' list); otherwise wk<G+1>.json, as before, with one WARNING. Never raises."""
+    when usable (wkcheck: every roster in RID with an 'st' list, not stale; PD-4b); otherwise wk<G+1>.json, as before, with one WARNING. Never raises."""
     if not _SRC:
         import sys;x=_W8
         try:
@@ -39,10 +53,7 @@ def _lsrc():
                 import finals;pw=finals.pweek(P,G)
             if pw in (16,17):
                 try:
-                    y=json.load(open(P+f'wk{pw}.json',encoding='utf-8'));o=y.get('out') if isinstance(y,dict) else None
-                    if not isinstance(o,dict):raise ValueError('no lineups')
-                    m=[str(r) for r in sorted(RID.values()) if not isinstance(o.get(str(r)),dict) or not isinstance(o[str(r)].get('st'),list)]
-                    if m:raise ValueError('no starters for roster '+', '.join(m))
+                    y=json.load(open(P+f'wk{pw}.json',encoding='utf-8'));wkcheck(y,pw)
                     x=y
                 except Exception as ex:print(f'WARNING fut_lu: wk{pw}.json not used ({type(ex).__name__}: {ex}); set lineups = Week {G+1}',file=sys.stderr)
         except Exception:pass

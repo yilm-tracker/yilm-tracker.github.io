@@ -60,6 +60,8 @@ import mu_build as MB
 RKROW=('<i aria-hidden="true"></i>','','Rank',MB.RKW)  # Matchups' Stats | Rank row without Stats: Rank keeps its grid cell (row 2, right)
 MB.HATILE=False  # home / road shown by the vs / @ tile in each game line
 RIDN=dict(lg.RID)
+def _rl(h,k):   # the lineup switches' labels point at this panel's radios ({k}lo-*, {k}lv-*, {k}rk-*)
+    return h.replace('for="lo-a"',f'for="{k}lo-a"').replace('for="lo-o"',f'for="{k}lo-o"').replace('for="lv-p"',f'for="{k}lv-p"').replace('for="lv-s"',f'for="{k}lv-s"').replace('for="rk-t"',f'for="{k}rk-t"').replace('for="rk-g"',f'for="{k}rk-g"')
 def lineup(a,b,w,k='p'):
     sa=[mp(q,w) for q in setlineup(a,w)];sb=[mp(q,w) for q in setlineup(b,w)]
     pa=[mp(q,w) for q in pool(a,w)];pb=[mp(q,w) for q in pool(b,w)]
@@ -76,9 +78,11 @@ def lineup(a,b,w,k='p'):
     xb=MB.xbands(lambda tag:tuple([mp(q,w) for q in held(x,w,tag)] for x in (a,b)))   # IR / Taxi bands (brief Q2)
     o.append(xb)
     h=('<div class="lus">'+hdr+'<div class="lus-a">'+''.join(o)+'</div>'+MB.optblock([p for p in sa if p],[p for p in sb if p],pa,pb,ta,tb,True,'<div class="msh lbh"><b>Bench</b><i></i><small>active players, projected</small></div>',lambda p:p[4]>0,fut=True,xb=xb)+'</div>')
-    return h.replace('for="lo-a"',f'for="{k}lo-a"').replace('for="lo-o"',f'for="{k}lo-o"').replace('for="lv-p"',f'for="{k}lv-p"').replace('for="lv-s"',f'for="{k}lv-s"').replace('for="rk-t"',f'for="{k}rk-t"').replace('for="rk-g"',f'for="{k}rk-g"')
+    return _rl(h,k)
 def form(t,n=5):return ''.join(f'<i class="fm {"w" if x[2]>x[3] else "l"}"></i>' for x in WK[t][-n:])
-def card(a,b,w,label):
+def card(a,b,w,label,live=False):
+    """live (PD-4b-b): the opened game is live (its panel is the current-week lineups) and either team has started: no Best lineup /
+    Win chance rows (pre-game figures beside live points)"""
     def side(x,cl):
         sd=seed(x);tag=f'<span class="pos sd">Seed {sd}</span>' if sd<=6 else f'<span class="pos sd out">#{sd} · out</span>'
         return f'<div class="mus {cl}">{chip(sd)}<b>{e(x)}</b><span class="mrec">{T[x][0]}-{T[x][1]}</span><span class="mform">{form(x)}</span></div>'
@@ -91,6 +95,7 @@ def card(a,b,w,label):
           ('Every-week H2H',*(lambda w,l:(f'{w}-{l}',f'{l}-{w}',w,l))(sum(p[2]>q[2] for p,q in zip(WK[a],WK[b])),sum(p[2]<q[2] for p,q in zip(WK[a],WK[b])))),
           ('Luck',f'{T[a][12]:+.2f}',f'{T[b][12]:+.2f}',None,None),
           (MB.HRLAB,*[MB.hrval(MB.hr_count([mp(q,w) for q in setlineup(x,w)]),MB.hr_count(MB.optimal([mp(q,w) for q in pool(x,w)]))) for x in (a,b)],None,None)]
+    if live:rows=rows[2:]
     cmp=''.join(f'<div class="mcr"><span class="{"up" if va is not None and va>vb else ""}">{x}</span><em>{l}</em><span class="{"up" if va is not None and vb>va else ""}">{y}</span></div>' for l,x,y,va,vb in rows)
     prev=[x for x in WK[a] if FULL[x[1]]==b]
     pv=''.join(f'<div class="mprev">Week {x[0]}: <b class="{"w" if x[2]>x[3] else "l"}">{e(a) if x[2]>x[3] else e(b)}</b> won {max(x[2],x[3]):.1f}–{min(x[2],x[3]):.1f}</div>' for x in prev)
@@ -143,17 +148,13 @@ import po_cols
 # only (mu_build.W / LW, fut_lu and psim stay on week G+1), with that file's own done / live / left lists in place of MB.lval /
 # MB._lx (which read Week 15's). Missing / unreadable file, or a stale one (most starters face another opponent than in Sleeper's
 # week-PW projections, po_proj.json): one WARNING, projections. Never raises.
-import finals as _FNW
+import finals as _FNW,fut_lu as _FLU
 PW=_FNW.pweek(P,G) if G>=14 else None
 _PWF=None
 if PW and PW!=MB.W and not FINAL:
     try:
         _x=json.load(open(P+f'wk{PW}.json',encoding='utf-8'))
-        if not isinstance(_x.get('out'),dict):raise ValueError('no lineups')
-        _pj=(PROJ or {}).get(str(PW)) or {}
-        _o=[(p[6],_pj[p[0]][1]) for X in _x['out'].values() for p in X.get('st') or [] if p and p[0] in _pj and p[6] and _pj[p[0]][1]]
-        _n=sum(a!=b for a,b in _o)
-        if _o and 2*_n>len(_o):raise ValueError(f'stale: {_n} of {len(_o)} starters face another opponent than in week {PW}')
+        _FLU.wkcheck(_x,PW)   # PD-4b: the one usability rule, shared with fut_lu._lsrc() (lineups for every roster, not stale)
         _PWF=_x
     except Exception as _ex:print(f'WARNING po_build: wk{PW}.json not used ({type(_ex).__name__}: {_ex}); bracket Week {PW} = projections',file=sys.stderr)
 def _pwlive(t):
@@ -174,6 +175,41 @@ def _plive(t,w):
         try:return _pwlive(t)
         except Exception as _ex:print(f'WARNING po_build: Week {PW} live row of {t} not used ({type(_ex).__name__}: {_ex})',file=sys.stderr)
     return 0.0,PT[(t,w)],False
+# PD-4b (2026-12-05): the opened game panel of an unplayed game of the live week PW shows Matchups' current-week lineups
+# (mu_build.lineups with the Playoffs control rows: live points per row, Points band with the live projection, real slate
+# statuses and Needs over proj, Bench / IR / Taxi from the week file), from the same source as the card (_plive): Week 15 =
+# MB.LW as it is; Weeks 16-17 = _PWF, with mu_build's current-week globals bound to it for that one call (_wscope, restored in
+# finally; Matchups' own output is built before). No live.js hooks (mu_build._NH): rebuild-only. Source unusable or a team
+# missing from it: None = today's projection panel. Check: the band's points and live projection = the card's, as printed.
+_WSK=('W','LW','DONEG','LIVEG','_LEFT','HOME')
+def _wscope(X,f):
+    if X is None:return f()
+    old={k:getattr(MB,k) for k in _WSK}
+    try:
+        MB.W,MB.LW,MB.DONEG,MB.LIVEG,MB._LEFT,MB.HOME=PW,X,set(X.get('done') or []),set(X.get('live') or []),X.get('left') or {},set(X.get('home') or [])
+        return f()
+    finally:
+        for k,v in old.items():setattr(MB,k,v)
+_LVC=[0,0]
+def _livelu(a,b,w):
+    try:
+        if FINAL or not PW or w!=PW or _GD(a,b,w):return None
+        if w==MB.W:X=None;have=MB.LW['out']
+        elif _PWF:X=_PWF;have=_PWF['out']
+        else:return None
+        if not all(str(RIDN[t]) in have for t in (a,b)):return None
+        h=_wscope(X,lambda:MB.lineups(a,b,ctl=[(MB.VSW,'Order','Lineup',MB.LSW),RKROW]))
+    except Exception as ex:
+        print(f'WARNING po_build: Week {w} live panel {a} v {b} not built ({type(ex).__name__}: {ex}); projections',file=sys.stderr);return None
+    try:   # the card's figures (po_cols, _plive) = the band's, to the printed decimal
+        m=re.search(r'<div class="mcr ltot lsb">(.*?)<em>Points</em>(.*?)</div>',h)
+        for t,x in zip((a,b),m.groups()):
+            pts,prj,_on=_plive(t,w);_LVC[0]+=1
+            v=re.search(r'class="lt-v">([^<]*)<',x).group(1);l=re.search(r'class="llv[^"]*"[^>]*>([^<]*)<',x).group(1)
+            if not ((v==f'{pts:.1f}' if v!='–' else abs(pts)<0.05) and (l==f'{prj:.1f}' if l!='Final' else f'{prj:.1f}'==f'{pts:.1f}')):
+                _LVC[1]+=1;print(f'WARNING po_build: Week {w} {t}: panel band {v} / {l}, bracket card {pts:.1f} / {prj:.1f}',file=sys.stderr)
+    except Exception as ex:print(f'WARNING po_build: Week {w} live panel check failed ({type(ex).__name__}: {ex})',file=sys.stderr)
+    return _rl(h,'b')
 # bracket names (2026-12-03, BL-1b): the league's data-file short names where it has them (BBP); otherwise the full name,
 # and the card's fitter takes the approved short form (data-ab) only when the full name does not fit, then shrinks to 11px.
 # Short forms: PSN in pos/build_pos.py (single source), plus _BAB = bracket-only forms approved for the bracket
@@ -212,7 +248,12 @@ def _known(k,t):
     return True
 br,BRCSS,_RH=po_cols.build(S,GAMES,win,winp,PT,_BN,seed,e,tone,(lambda a,b,w:f'+{abs(PT[(a,w)]-PT[(b,w)]):.1f}') if FINAL else None,
                            av=lambda t:f'av-{MB._AVR[t]}' if t in MB._AVR else '',live=_plive,done=lambda a,b,w:(a,w) in AW and (b,w) in AW,AB=_BA,line=BKLINE,known=_known,chipfit=True)
-bpan=''.join(f'<div class="bkp bkp-{k}">{fcard(a,b,w,f"Week {w} · {lab} · Final")}{flineup(a,b,w)}</div>' if FINAL or _GD(a,b,w) else f'<div class="bkp bkp-{k}">{card(a,b,w,f"Week {w} · {lab}"+("" if _known(k,a) and _known(k,b) else " · Projected"))}{lineup(a,b,w,'b')}</div>' for k,w,(a,b),lab in GAMES)
+def _upan(k,w,a,b,lab):
+    """an unplayed game's opened panel: the card + the live-week lineups (_livelu, PD-4b) or the projection panel. One decision for
+    both: only a panel _livelu builds drops the card's pre-game rows, and only once either team has started (PD-4b-b)"""
+    L=_livelu(a,b,w);on=bool(L) and (_plive(a,w)[2] or _plive(b,w)[2])
+    return f'<div class="bkp bkp-{k}">{card(a,b,w,f"Week {w} · {lab}"+("" if _known(k,a) and _known(k,b) else " · Projected"),on)}{L or lineup(a,b,w,"b")}</div>'
+bpan=''.join(f'<div class="bkp bkp-{k}">{fcard(a,b,w,f"Week {w} · {lab} · Final")}{flineup(a,b,w)}</div>' if FINAL or _GD(a,b,w) else _upan(k,w,a,b,lab) for k,w,(a,b),lab in GAMES)
 # ---------- build-a-matchup (team A, team B, week)
 def dd(k,lab):
     return (f'<details class="dd dd-{k}"><summary><span class="ddk">{lab}</span>'+''.join(f'<span class="sv sv-{i}">{e(SHORT[t])}</span>' for i,t in enumerate(H))+
@@ -340,6 +381,7 @@ css+=('.pfpx{display:grid;grid-template-columns:minmax(0,1fr)}.pfpd{display:none
       '.pfhd>span{justify-self:end;width:0;display:flex;justify-content:flex-end;white-space:nowrap;translate:var(--pfhx,0px) 0}.pfhd>.pfhp{grid-column:1;justify-self:start;justify-content:flex-start;translate:var(--pfhpx,0px) 0}.pfhd>.pfhs{grid-column:7}.pfhd>.pfhw{grid-column:9}'
       '.pfpc2>.pfhd{display:none}'
       '@media (min-width:1100px){.pfpx{grid-template-columns:minmax(0,1fr) 2px minmax(0,1fr);column-gap:12px}.pfpd{display:block;background:var(--frame)}.pfpc2>.pfhd{display:grid}}') if FINAL else ''
+if _LVC[0]:print(f'live-panel check: {_LVC[0]} teams, {_LVC[1]} off',file=sys.stderr)
 MB.needchk(sec+''.join(_M.values()) if '_M' in globals() else sec,'Playoffs')
 open(P+'po_section.html','w',encoding='utf-8').write(sec);open(P+'po_css.css','w',encoding='utf-8').write(css)
 if __name__=='__main__':

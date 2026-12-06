@@ -214,9 +214,9 @@ def lcell(p,side,es=''):
     wn=_when(p,done)
     st='BYE' if not opp else ha if done or (opp=='TBD' and wn=='TBD') else f'{ha}<i class="gsep">·</i><span class="gwhen">{wn}</span>'   # a week whose games are not known yet: "TBD" once (2026-11-13)
     mk=_badge(tm).replace('<em class="nfl','<em class="nfl tm',1) if tm else ''
-    cur=(p[10] if len(p)>10 else W)==W and tm and opp  # current week, has a game: the page's live updater may patch it
+    cur=(p[10] if len(p)>10 else W)==W and tm and opp and not _NH[0]  # current week, has a game: the page's live updater may patch it (never in a Playoffs panel, PD-4b)
     dp=f' data-p="{pid}" data-j="{proj:.2f}"' if cur else ''
-    if (p[10] if len(p)>10 else W)==W:dp+=f' data-x="{_lx(p)[0]:.3f}"'   # build's live projection for this row (live.js falls back to it)
+    if (p[10] if len(p)>10 else W)==W and not _NH[0]:dp+=f' data-x="{_lx(p)[0]:.3f}"'   # build's live projection for this row (live.js falls back to it)
     dt=f' data-t="{tm}"' if cur else ''
     hb=''
     if HATILE and opp and _hax(p) in('vs','@'):  # playoffs: vertical HOME / ROAD strip on the inner edge, next to the points
@@ -224,7 +224,13 @@ def lcell(p,side,es=''):
         hb=f'<i class="hab {"hab-h" if _hax(p)=="vs" else "hab-r"}" aria-label="{wd.title()}">'+''.join(f'<span>{c}</span>' for c in wd)+'</i>'
     return (f'<span class="cn {side}{" hbx" if hb else ""}">{sq}{flg}<span class="cnm"><b><span title="{e(name)}" aria-label="{e(name)}">{e(nm)}</span>{mk}{ij}</b>'
             f'<small><span class="gp{" fin" if done else ""}"{dt}>{st}</span></small></span>{hb}</span>'+
-            (f'<span class="cv {side} act"{dp}><span class="fs {"up" if act>=proj else "dn"}" title="Projected {_pjf(proj)}"><em class="fdf">{_dif(act,proj)}</em>{v:.1f}{_pjl(proj)}</span></span>' if done else f'<span class="cv {side} pjc"{dp}><span class="fs pj"><em class="fdf"></em>&nbsp;{_pjl(proj)}</span></span>'))
+            (f'<span class="cv {side} act"{dp}><span class="fs {"up" if act>=proj else "dn"}" title="Projected {_pjf(proj)}"><em class="fdf">{_dif(act,proj)}</em>{v:.1f}{_pjl(proj)}</span></span>' if done else
+             f'<span class="cv {side} act"><span class="fs lv" title="Projected {_pjf(proj)}"><em class="fdf"></em>{_r1(act):.1f}{_pjl(proj)}</span></span>' if _lvr(p) else   # PD-4b: a rebuild-only panel prints the in-progress cell live.js writes in Matchups (class act, f1 = _r1)
+             f'<span class="cv {side} pjc"{dp}><span class="fs pj"><em class="fdf"></em>&nbsp;{_pjl(proj)}</span></span>'))
+def _lvr(p):
+    """PD-4b: a row of a rebuild-only Playoffs panel (_NH) whose game is in progress now (the week file's live list): shown with
+    its points so far, as live.js shows it in Matchups (in Matchups the build prints the not-started cell and live.js patches it)"""
+    return _NH[0] and bool(p[6]) and not lval(p)[1] and p[3] in LIVEG and _pw(p)==W
 def _pjl(proj):
     """LV-1 / LV-2 (2026-11-20): the points cell's bottom line = the pre-game projection (the figure live.js reads as data-j), small,
     in every state; no PROJ / LIVE / FINAL word. The big figure slot shows real points only (not started: a no-break space keeps
@@ -245,8 +251,8 @@ def lrow(pa,pb,slot,es=('','')):
         va,vb=lval(pa)[0],lval(pb)[0];w=' wa' if va>vb+1e-9 else ' wb' if vb>va+1e-9 else ''
     def sl(p,side):
         if _emp(p):return ''
-        if p and not lval(p)[1] and (p[10] if len(p)>10 else W)==W and p[6]:return f'<span class="slz sl{side}" data-sp="{p[0]}" data-pos="{p[1]}"></span>'
-        if not p or not lval(p)[1]:return ''
+        if p and not lval(p)[1] and (p[10] if len(p)>10 else W)==W and p[6] and not _NH[0]:return f'<span class="slz sl{side}" data-sp="{p[0]}" data-pos="{p[1]}"></span>'
+        if not p or not (lval(p)[1] or _lvr(p)):return ''   # PD-4b: an in-progress row of a rebuild-only panel takes its stat line so far (live.js fills Matchups')
         t=_sl(p[10] if len(p)>10 else W,p[0],p[1])
         return f'<span class="sln sl{side}">{t}</span>' if t else ''
     def dx(p,side):
@@ -322,7 +328,7 @@ def sview(sa,sb,sid_a=None,sid_b=None,fut=False):
         g=groups[k]
         if g['lab']=='No game':return 'Bye'
         dn=[lval(p)[1] for p in g['a']+g['b']]
-        return 'Final' if all(dn) else ('Live' if any(dn) else 'Upcoming')
+        return 'Final' if all(dn) else ('Live' if any(dn) or any(_lvr(p) for p in g['a']+g['b']) else 'Upcoming')   # _lvr: PD-4b panels only
     STS={k:_st(k) for k in KS}
     CUR=next((k for k in KS if STS[k] not in('Final','Bye')),None)   # None: every slate finished
     if fut:CUR=()   # a projected week (Matchups future weeks 2026-11-13, Playoffs 2026-11-14): no current slate, every slate is later (no need line, running total "– (proj)")
@@ -347,7 +353,7 @@ def sview(sa,sb,sid_a=None,sid_b=None,fut=False):
         g=groups[k]
         for sd in 'ab':g[sd].sort(key=lambda p:(_PO.get(p[1],9),-p[4]))
         st=STS[k]
-        xa=sum(p[5] for p in g['a'] if lval(p)[1]);xb=sum(p[5] for p in g['b'] if lval(p)[1])
+        xa=sum(p[5] for p in g['a'] if lval(p)[1] or _lvr(p));xb=sum(p[5] for p in g['b'] if lval(p)[1] or _lvr(p))   # _lvr: points so far, PD-4b panels only
         ja=sum(p[4] for p in g['a']);jb=sum(p[4] for p in g['b'])
         ca+=xa;cb+=xb;pa+=ja;pb+=jb
         da=[p for p in g['a'] if lval(p)[1]];db=[p for p in g['b'] if lval(p)[1]]
@@ -456,17 +462,27 @@ def optblock(sa,sb,pool_a,pool_b,ta,tb,proj=False,bhead='',bkeep=lambda p:True,b
         o+=[lrow(ba[k] if k<len(ba) else None,bb[k] if k<len(bb) else None,bsl) for k in range(max(len(ba),len(bb)))]
     o.append(xb)
     return '<div class="lus-o">'+''.join(o)+'</div>'
-def lineups(a,b,w=None):
+# PD-4b (2026-12-05): True while lineups() builds a Playoffs game panel of the bracket's live week (ctl given): the current-week
+# component without live.js hooks (no data-r on the Points band, no data-p / data-j / data-x / data-t on the rows, no empty
+# stat-line slot data-sp), so the panel is rebuild-only and live.js never patches it
+_NH=[False]
+def lineups(a,b,w=None,ctl=None):
     """w: a future week (2026-11-13): the set lineup re-projected for week w (_fx), the Playoffs builder's note line, no
-    data-r / data-p hooks (live.js never touches it), every slate a later slate"""
+    data-r / data-p hooks (live.js never touches it), every slate a later slate.
+    ctl (PD-4b): the Playoffs control rows; the current week's lineups (W, LW) built for the opened bracket game panel, no hooks"""
+    if ctl is None:return _lineups(a,b,w)
+    _NH[0]=True
+    try:return _lineups(a,b,w,ctl)
+    finally:_NH[0]=False
+def _lineups(a,b,w=None,ctl=None):
     A,B=_lux(a,w),_lux(b,w)
     A,B=dict(A,st=_es(A['st'])),dict(B,st=_es(B['st']))   # empty slots carry their slot label (brief ES-1); data unchanged
     nn=lambda L:[p for p in L if p]
     tot=lambda X:sum(lval(p)[0] for p in nn(X['st']))
     ta,tb=tot(A),tot(B)
     note='boxed = final · grey = projected' if w is None else f'set lineup = starters as set in Sleeper now · {_FL.src(w)}'
-    hdr=f'<div class="msh lsh">Lineups</div>{CTL([(VSW,'Order','Lineup',LSW),(LDW,'Stats','Rank',RKW),(LCW,'Colors','','')])}<div class="lnote">{note}</div>'
-    o=[ptsrow(nn(A['st']),nn(B['st']),True,*((RID[a],RID[b]) if w is None else (None,None)))]
+    hdr=f'<div class="msh lsh">Lineups</div>{CTL([(VSW,'Order','Lineup',LSW),(LDW,'Stats','Rank',RKW),(LCW,'Colors','','')] if ctl is None else ctl)}<div class="lnote">{note}</div>'
+    o=[ptsrow(nn(A['st']),nn(B['st']),True,*((RID[a],RID[b]) if w is None and ctl is None else (None,None)))]
     o+=['<div class="lpv">']+[lgs(lrow(pa,pb,sl if sl!='FLEX' else 'FLX',(_SL(i),)*2),i) for i,(pa,pb,sl) in enumerate(zip(A['st'],B['st'],SLOTS))]+['</div>',sview(nn(A['st']),nn(B['st']),fut=w is not None)]
     keep=lambda p:_TAG.get(p[0],'')=='' and (p[4]>0 or (p[3] in DONEG and p[5]>0))   # IR / taxi never on Bench (brief Q2; a finished IR / taxi player with points used to be)
     bn=lambda X:sorted([p for p in X['bn'] if keep(p)],key=lambda p:-lval(p)[0])
