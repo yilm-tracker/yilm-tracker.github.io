@@ -2,10 +2,11 @@
 # (Week 17), all three on one screen. Each team row: logo with the seed on it and the points scored; win chance and the
 # projection (live once the week starts); the (short) team name. Elbow lines join each game to the next round; the winners' path is lit.
 # Same call as po_radial.build, plus av (team -> logo class or '') and live (team, week) -> (points, projection, started).
-def build(S,GAMES,win,winp,PT,SHORT,seed,e,tone,final=None,av=lambda t:'',live=None,done=lambda a,b,w:False,AB=None,line=None,known=None,chipfit=False):
+def build(S,GAMES,win,winp,PT,SHORT,seed,e,tone,final=None,av=lambda t:'',live=None,done=lambda a,b,w:False,AB=None,line=None,known=None,chipfit=False,nowp=None):
     # PD-2: known(k, t) = False while team t's place in game k still depends on an unplayed game (drawn as a non-winner row: name
     # in the row's normal ink, not the winner's); chipfit = the bracket is in progress (a result exists, the Final unplayed): see the fitter
     known=known or (lambda k,t:True)
+    nowp=nowp or (lambda k:False)        # OC-1: nowp(k) = game k is live (either team started, its panel the live lineups): no win % chips
     AB=AB or {}                          # team -> approved short form (data-ab), taken only when the full name does not fit
     # line = the site's --bk-line value (BK-1, 2026-12-03): an unlit connector's colour, the site's --line-strong lightened in HSL
     # to the first value at or above 3.2:1 on the bracket's ground --pg (the --swap-fill method, DESIGN.md §4); po_build.py passes it
@@ -38,7 +39,7 @@ def build(S,GAMES,win,winp,PT,SHORT,seed,e,tone,final=None,av=lambda t:'',live=N
     def match(k,col,top):
         w,(a,b)=G[k];wn=win(a,b,w)
         dec=bool(final) or done(a,b,w)   # only a finished game marks a loser; until then both teams stay full strength
-        pa=None if dec else winp(a,b,w)  # PD-2: a played game shows no win % (was: only once the whole bracket was final)
+        pa=None if dec or nowp(k) else winp(a,b,w)  # PD-2: a played game shows no win % (was: only once the whole bracket was final); OC-1: nor a live one
         box.append(f'<label for="bk-{k}" class="pbm" style="left:{X[col]};top:{top:.1f}px;width:{CW};height:{MH}px">'
                    f'{team(a,w,(a==wn or not dec) and known(k,a),pa,played=dec,fin=dec)}<i class="pbd"></i>{team(b,w,(b==wn or not dec) and known(k,b),None if pa is None else 100-pa,played=dec,fin=dec)}</label>')
         return wn

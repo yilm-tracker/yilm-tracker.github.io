@@ -80,12 +80,13 @@ def lineup(a,b,w,k='p'):
     h=('<div class="lus">'+hdr+'<div class="lus-a">'+''.join(o)+'</div>'+MB.optblock([p for p in sa if p],[p for p in sb if p],pa,pb,ta,tb,True,'<div class="msh lbh"><b>Bench</b><i></i><small>active players, projected</small></div>',lambda p:p[4]>0,fut=True,xb=xb)+'</div>')
     return _rl(h,k)
 def form(t,n=5):return ''.join(f'<i class="fm {"w" if x[2]>x[3] else "l"}"></i>' for x in WK[t][-n:])
-def card(a,b,w,label,live=False):
+def card(a,b,w,label,live=False,ab=False):
     """live (PD-4b-b): the opened game is live (its panel is the current-week lineups) and either team has started: no Best lineup /
-    Win chance rows (pre-game figures beside live points)"""
+    Win chance rows (pre-game figures beside live points). ab (OC-1): the bracket's opened card writes each name with _fab (data-f /
+    data-ab, as fcard), so FCFIT takes the approved short form when the full name would take two lines"""
     def side(x,cl):
         sd=seed(x);tag=f'<span class="pos sd">Seed {sd}</span>' if sd<=6 else f'<span class="pos sd out">#{sd} · out</span>'
-        return f'<div class="mus {cl}">{chip(sd)}<b>{e(x)}</b><span class="mrec">{T[x][0]}-{T[x][1]}</span><span class="mform">{form(x)}</span></div>'
+        return f'<div class="mus {cl}">{chip(sd)}<b{_fab(x) if ab else ""}>{e(x)}</b><span class="mrec">{T[x][0]}-{T[x][1]}</span><span class="mform">{form(x)}</span></div>'
     pa=winp(a,b,w);pb=100-pa
     rows=[('Best lineup',f'{PT[(a,w)]:.1f}',f'{PT[(b,w)]:.1f}',PT[(a,w)],PT[(b,w)]),
           ('Win chance',f'{pa}%',f'{pb}%',pa,pb),
@@ -246,13 +247,20 @@ def _known(k,t):
         w,(a,b)=_GK[f]
         if t in (a,b):return _GD(a,b,w)
     return True
+# OC-1 (2026-12-09): one live decision per unplayed game of the live week PW, made once here for the bracket card (po_cols: no win %
+# chips) and the opened panel (_upan: no Best lineup / Win chance rows): the panel _livelu builds (None = projection panel, chips stay)
+# and either team started (_plive). Built before the bracket so _livelu runs once per game.
+_LL={k:_livelu(a,b,w) for k,w,(a,b),lab in GAMES if not (FINAL or _GD(a,b,w))}
+_ON={k:bool(_LL[k]) and (_plive(a,w)[2] or _plive(b,w)[2]) for k,w,(a,b),lab in GAMES if k in _LL}
 br,BRCSS,_RH=po_cols.build(S,GAMES,win,winp,PT,_BN,seed,e,tone,(lambda a,b,w:f'+{abs(PT[(a,w)]-PT[(b,w)]):.1f}') if FINAL else None,
-                           av=lambda t:f'av-{MB._AVR[t]}' if t in MB._AVR else '',live=_plive,done=lambda a,b,w:(a,w) in AW and (b,w) in AW,AB=_BA,line=BKLINE,known=_known,chipfit=True)
+                           av=lambda t:f'av-{MB._AVR[t]}' if t in MB._AVR else '',live=_plive,done=lambda a,b,w:(a,w) in AW and (b,w) in AW,AB=_BA,line=BKLINE,known=_known,chipfit=True,nowp=lambda k:_ON.get(k,False))
 def _upan(k,w,a,b,lab):
     """an unplayed game's opened panel: the card + the live-week lineups (_livelu, PD-4b) or the projection panel. One decision for
     both: only a panel _livelu builds drops the card's pre-game rows, and only once either team has started (PD-4b-b)"""
-    L=_livelu(a,b,w);on=bool(L) and (_plive(a,w)[2] or _plive(b,w)[2])
-    return f'<div class="bkp bkp-{k}">{card(a,b,w,f"Week {w} · {lab}"+("" if _known(k,a) and _known(k,b) else " · Projected"),on)}{L or lineup(a,b,w,"b")}</div>'
+    L,on=_LL[k],_ON[k]   # OC-1: the decision made once before the bracket (the card's chips follow it)
+    return f'<div class="bkp bkp-{k}">{card(a,b,w,f"Week {w} · {lab}"+("" if _known(k,a) and _known(k,b) else " · Projected"),on,ab=True)}{L or lineup(a,b,w,"b")}</div>'
+# OC-1: FCFIT also whenever an unplayed opened card holds a name with an approved short form (was: only once a result exists)
+_FCX=bool(AW) or any(_fab(t) for k,w,(a,b),lab in GAMES if not (FINAL or _GD(a,b,w)) for t in (a,b))
 bpan=''.join(f'<div class="bkp bkp-{k}">{fcard(a,b,w,f"Week {w} · {lab} · Final")}{flineup(a,b,w)}</div>' if FINAL or _GD(a,b,w) else _upan(k,w,a,b,lab) for k,w,(a,b),lab in GAMES)
 # ---------- build-a-matchup (team A, team B, week)
 def dd(k,lab):
@@ -341,12 +349,12 @@ def placings():
 if FINAL:
     sec=('<section class="pox" aria-labelledby="poh">'+radios+
          '<div class="posh"><b id="poh">Playoffs</b></div><div class="prsub">Final · seeds by record, then points for</div>'+br+
-         '<div class="bkx">'+bpan+'</div>'+(FCFIT if AW else '')+placings()+'</section>')
+         '<div class="bkx">'+bpan+'</div>'+(FCFIT if _FCX else '')+placings()+'</section>')
 else:
     sec=('<section class="pox" aria-labelledby="poh">'+radios+
      '<div class="posh"><b id="poh">Playoffs</b></div><div class="prsub">If the season ended today · seeds by record, then points for</div>'
      '<div class="pseg pvw" role="group" aria-label="Playoff view"><label for="pv-b">Bracket</label><label for="pv-c">Matchup</label><label for="pv-s">Schedule</label></div>'+br+
-     '<div class="bkx">'+bpan+'</div>'+(FCFIT if AW else '')+
+     '<div class="bkx">'+bpan+'</div>'+(FCFIT if _FCX else '')+
      '<div class="cpk ppk">'+dd('a','A')+dd('b','B')+'</div>'+wk+
      '<div class="psame">Pick two different teams.</div>'+PPX+_SPICK+_SPAN+'</section>')
 def _lc(k,sc):

@@ -1293,6 +1293,11 @@ html:root{--tier-po:var(--accent);--rks:52px}  /* token names aligned with BBP (
 .pr .pgp,.pr .pcr .pgp{font-size:11px!important}
 .lbr .ch,.tqdr,.mus .ch,.pp.sm,.pr .ch,.dpc .ch{font-size:11px!important}
 .lbr .ch .ct,.tqdr .ct,.mus .ch .ct,.pp.sm .ct,.pr .ch .ct,.dpc .ch .ct{font-size:inherit!important}
+/* 2026-12-09 OC-1b SEED TILE DIGIT: a game card's neutral seed tile (.mus>.ch = chip(seed): opened playoff card, matchup builder card,
+   Matchups card, Compare card) takes --label, as the bracket's seed chips (.pbx .ch.pbsd, BL-1b); it had --steel from the shared .ch
+   rule (new_head.html): YILM 4.19 -> 6.20:1, Classic 4.23 -> 6.18:1 on --line (11px digit). Gold / green / red tones keep their ink;
+   retro keeps its own !important .ch rule. */
+.mus>.ch:not(.g):not(.gold):not(.b){color:var(--label)}
 .pr .pch{width:20px}.pr .pch .pp{flex:none}  /* header tile group = the rows' 20px tile group (pill centred, overhanging), so its GP sits exactly where the numbers do */
 /* PF / PA / Tot Eff lines never scale (2026-11-14): each line decides on its own (sbFit); a line that does not fit its full text
    column shows no per-week part (.sbx), its title / aria-label keep it. The old wrap (.sbw) was clipped by the 21px line box. */
