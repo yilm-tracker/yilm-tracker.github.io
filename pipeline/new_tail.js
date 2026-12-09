@@ -726,4 +726,41 @@ function cnFit(){const B=[...document.querySelectorAll('.cpn .cnm>b')].filter(b=
   window.__cnFit={rows:B.length,logo:B.filter(b=>b.classList.contains('cnf1')).length,age:B.filter(b=>b.classList.contains('cnf2')).length,still:bad.map(b=>b.textContent)}}
 let q=0;const go=()=>{if(!q)q=requestAnimationFrame(()=>{q=0;cnFit()})};
 addEventListener('resize',go);document.addEventListener('change',go);document.addEventListener('panebuilt',go);document.fonts&&document.fonts.ready.then(go);window.cnFit=cnFit})();
+// FL-1b (2026-12-06): slate strip chip time (.stl > .stc > i), one form per strip; strips of one lineup (.lus) that show the
+// same slates (Actual and Optimal usually do; an Optimal lineup with other starters can have other slates) share it. Full time
+// ("8:20 PM", data-f) unless any chip's time ink, in the full form, would come within 3px of its chip's inner edge (inside the
+// 1px ring); then every chip of those strips takes the short form (data-s, "8:20p": the lineup game line's luShort string). Ink = the text's Range box less the first / last glyph's side bearings (canvas, 100px;
+// an engine whose canvas has no ink bounds gives 0 bearings, i.e. the advance box: never a looser decision). Read all, then write;
+// a chip whose form changes gets a fresh <i> (same attributes) so the retro theme's ink-centring (theme.js item 4, --ix) runs on it.
+// Runs on fonts ready, resize, change (Position / Slate, Actual / Optimal, week menu, bracket game) and panebuilt. window.__stFit = QA.
+(function(){
+  const GAP=3,RING=1;
+  function stFit(){
+    const G=new Map();
+    document.querySelectorAll('.stl').forEach(s=>{const u=s.closest('.lus')||s,k=[...s.children].map(c=>c.firstChild.textContent+' '+(c.children[1].dataset.f||c.children[1].textContent)).join('|');
+      if(!G.has(u))G.set(u,new Map());const m=G.get(u);if(!m.has(k))m.set(k,[]);m.get(k).push(s)});
+    const GG=[];G.forEach(m=>m.forEach(ss=>GG.push(ss)));
+    const J=[];GG.forEach(ss=>{if(ss.some(s=>s.offsetParent&&s.getClientRects().length))J.push(ss)});
+    const rep=[];window.__stFit=rep;if(!J.length)return;
+    const T=[];   // [i, its text before this pass, group index, visible]
+    J.forEach((ss,g)=>ss.forEach(s=>{const v=!!(s.offsetParent&&s.getClientRects().length);
+      s.querySelectorAll('.stc>i[data-s]').forEach(i=>T.push([i,i.textContent,g,v]))}));
+    T.forEach(t=>{if(t[0].textContent!==t[0].dataset.f)t[0].textContent=t[0].dataset.f});   // write: full form, for the read
+    const R=document.createRange(),M=J.map(()=>99),B={};
+    const bear=(cs,ch)=>{const k=cs.fontStyle+cs.fontWeight+cs.fontFamily+ch;if(B[k])return B[k];_cv.font=`${cs.fontStyle} ${cs.fontWeight} 100px ${cs.fontFamily}`;
+      const m=_cv.measureText(ch),l=-(m.actualBoundingBoxLeft||0),r=m.width-(m.actualBoundingBoxRight||m.width);return B[k]=[Math.max(0,l)/100,Math.max(0,r)/100]};
+    T.forEach(([i,,g,v])=>{if(!v)return;const c=i.parentElement.getBoundingClientRect(),cs=getComputedStyle(i),fs=parseFloat(cs.fontSize),t=i.textContent.trim();
+      R.selectNodeContents(i);const b=R.getBoundingClientRect();if(!t||!b.width)return;
+      const L=b.left+bear(cs,t.charAt(0))[0]*fs-(c.left+RING),Rr=(c.right-RING)-(b.right-bear(cs,t.charAt(t.length-1))[1]*fs);
+      M[g]=Math.min(M[g],L,Rr)});
+    const S=M.map(m=>m<GAP);
+    T.forEach(([i,was,g])=>{const want=S[g]?i.dataset.s:i.dataset.f;
+      if(was===want){if(i.textContent!==want)i.textContent=want}
+      else{const n=i.cloneNode(false);n.textContent=want;i.replaceWith(n)}});   // a new element: the retro theme re-centres it
+    J.forEach((ss,g)=>rep.push({strips:ss.length,chips:ss[0].querySelectorAll('.stc').length,form:S[g]?'short':'full',fullClear:+M[g].toFixed(2)}));
+  }
+  let q=0;const go=()=>{if(!q)q=requestAnimationFrame(()=>{q=0;stFit()})};
+  if(!FL())stFit();(document.fonts&&document.fonts.ready||Promise.resolve()).then(go);
+  addEventListener('resize',go);document.addEventListener('change',go);document.addEventListener('panebuilt',go);window.stFit=stFit;
+})();
 </script>

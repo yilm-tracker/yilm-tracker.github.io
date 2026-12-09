@@ -86,8 +86,10 @@
       var cn=el.previousElementSibling; while(cn&&!cn.classList.contains('cn'))cn=cn.previousElementSibling;
       var t=cn&&cn.querySelector('.gp[data-t]');t=t?t.dataset.t:null;var s=t&&st[t];if(!s||s==='pre')return;
       var v=pp[pid]||0,j=+el.dataset.j,fin=s==='post';
-      el.classList.remove('pjc');el.classList.add('act');
+      if(fin&&!v&&!j&&row&&row.hasAttribute('data-xb')){el.classList.remove('act');el.classList.add('pjc');var nb='<span class="fs pj"><em class="fdf"></em>\u00a0<small><b class="fpj">\u2013</b></small></span>';if(el.innerHTML!==nb)el.innerHTML=nb}   // FL-1: band row, no projection, 0 points, game over: the not-started cell (mu_build _nbx), no "+0.0" box
+      else{el.classList.remove('pjc');el.classList.add('act');
       var df=Math.round((v-j)*10)/10;el.innerHTML='<span class="fs '+(fin?(v>=j?'up':'dn'):'lv')+'" title="Projected '+f1(j)+'">'+'<em class="fdf">'+(fin?(df>=0?'+':'\u2212')+Math.abs(df).toFixed(1):'')+'</em>'+f1(v)+'<small><b class="fpj">'+(row&&row.hasAttribute('data-xb')&&!j?'\u2013':f1(j))+'</b></small></span>';   // LV-1: bottom line = pre-game projection (data-j), no LIVE / FINAL word; band row without one: '–'
+      }
       var gl=cn.querySelector('.gp[data-t]');
       if(gl){var w=gl.querySelector('.gwhen'),sp=gl.querySelector('.gsep');
         if(fin){if(w)w.remove();if(sp)sp.remove();gl.classList.add('fin')}else if(w)w.textContent='Live'}

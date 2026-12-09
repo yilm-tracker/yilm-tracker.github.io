@@ -527,8 +527,8 @@ html,body{-webkit-text-size-adjust:100%!important;text-size-adjust:100%!importan
 .cr.lu .flgs .flg{position:static!important;transform:none!important;translate:none!important}
 
 /* points vs projection above the FINAL score */
-.cv .fs .fdf{display:block;height:10px;font-style:normal;font-family:var(--display);font-weight:700;font-size:10px;letter-spacing:.02em;line-height:1;font-variant-numeric:tabular-nums}
-.cv .fs.up .fdf{color:#7fdcb6}.cv .fs.dn .fdf{color:#ff8a9a}
+.cv .fs .fdf{display:block;height:11px;font-style:normal;font-family:var(--display);font-weight:700;font-size:11px;letter-spacing:.02em;line-height:1;font-variant-numeric:tabular-nums}
+.cv .fs.up .fdf{color:#7fdcb6}.cv .fs.dn .fdf{color:var(--fdf-dn,#ff8a9a)}
 /* three lines (difference, score, label) spaced evenly, measured on the ink; the bottom border counts as the edge */
 .cr.lu .cv .fs{justify-content:space-evenly!important;gap:0!important;box-sizing:border-box}
 .cr.lu .cv .fs{padding-bottom:2.4px!important}.cr.lu:has(.sln) .cv .fs{padding-bottom:2.4px!important}
@@ -1521,3 +1521,8 @@ html .pts{--ptf1:17px;--ptf2:15px;--ptfh:15px;--ptfi:15px;--ptfc:13.5px;--ptf3:1
 :is(#lv-s:checked~.mwx,#blv-s:checked~.bkx,#plv-s:checked~.ppx,#plv-s:checked~.ppn) :is(.lus-a,.lus-o)>.msh.lbh{margin:31px var(--slm) 0!important;padding-top:8.75px!important;padding-bottom:9.75px!important;background:var(--row-divider);border-radius:calc(var(--r-panel) - 2px) calc(var(--r-panel) - 2px) 0 0;box-shadow:inset 0 -1px 0 0 var(--frame),var(--sh-slab)}
 :is(#lv-s:checked~.mwx,#blv-s:checked~.bkx,#plv-s:checked~.ppx,#plv-s:checked~.ppn) :is(.lus-a,.lus-o)>.cr.lu{margin-inline:var(--slm)!important;box-shadow:-2px 0 0 0 var(--frame),3px 0 0 0 var(--frame)!important}
 :is(#lv-s:checked~.mwx,#blv-s:checked~.bkx,#plv-s:checked~.ppx,#plv-s:checked~.ppn) :is(.lus-a,.lus-o)>.cr.lu:is(:last-child,:has(+.msh)){border-radius:0 0 calc(var(--r-panel) - 2px) calc(var(--r-panel) - 2px)!important;box-shadow:-2px 0 0 0 var(--frame),3px 0 0 0 var(--frame),-2px 2px 0 0 var(--frame),2px 2px 0 0 var(--frame),1px 3px 0 2px var(--frame)!important}
+/* 2026-12-09 FL-1 DOWN DELTA (YILM only): --fdf-dn = the "−1.2" line above a final score in a red box (.cv .fs.dn .fdf, rule above, shared line).
+   #ff8a9a lightened in HSL (hue / saturation kept) on the box: rgba(255,93,115,.15) over --deck-2 #274462 (every lineup row, Matchups and
+   Playoffs, Position and Slate, starters / Bench / bands, slate cards). First value >= 4.5:1 = #ff9eab (4.51:1); one step lighter for headroom
+   (FL-1d): #ffa1ae = 4.61:1 (pixels 71,71,100: 4.66:1); was #ff8a9a 3.93:1. */
+:root{--fdf-dn:#ffa1ae}

@@ -224,9 +224,21 @@ def lcell(p,side,es=''):
         hb=f'<i class="hab {"hab-h" if _hax(p)=="vs" else "hab-r"}" aria-label="{wd.title()}">'+''.join(f'<span>{c}</span>' for c in wd)+'</i>'
     return (f'<span class="cn {side}{" hbx" if hb else ""}">{sq}{flg}<span class="cnm"><b><span title="{e(name)}" aria-label="{e(name)}">{e(nm)}</span>{mk}{ij}</b>'
             f'<small><span class="gp{" fin" if done else ""}"{dt}>{st}</span></small></span>{hb}</span>'+
-            (f'<span class="cv {side} act"{dp}><span class="fs {"up" if act>=proj else "dn"}" title="Projected {_pjf(proj)}"><em class="fdf">{_dif(act,proj)}</em>{v:.1f}{_pjl(proj)}</span></span>' if done else
+            (f'<span class="cv {side} act"{dp}><span class="fs {"up" if act>=proj else "dn"}" title="Projected {_pjf(proj)}"><em class="fdf">{_dif(act,proj)}</em>{v:.1f}{_pjl(proj)}</span></span>' if done and not _nbx(proj,act) else
              f'<span class="cv {side} act"><span class="fs lv" title="Projected {_pjf(proj)}"><em class="fdf"></em>{_r1(act):.1f}{_pjl(proj)}</span></span>' if _lvr(p) else   # PD-4b: a rebuild-only panel prints the in-progress cell live.js writes in Matchups (class act, f1 = _r1)
              f'<span class="cv {side} pjc"{dp}><span class="fs pj"><em class="fdf"></em>&nbsp;{_pjl(proj)}</span></span>'))
+def _stc(lab,st,na,nb):
+    """A slate strip chip. FL-1b: a time with a short form ("8:20 PM" -> "8:20p", the lineup game line's luShort string) carries
+    both (data-f / data-s) and the chip's title keeps the full label; stFit (new_tail.js) picks one form per lineup at run time."""
+    d,t=lab.split(' ',1) if ' ' in lab else (lab,'')
+    s=re.sub(r'(\d)(?::(\d\d))?\s?([AP])M',lambda m:m[1]+(':'+m[2] if m[2] else '')+m[3].lower(),t)
+    ti=f'<i data-f="{e(t)}" data-s="{e(s)}">{e(t)}</i>' if s!=t else f'<i>{t}</i>'
+    tt=' title="'+e(lab)+'"' if s!=t else ''
+    return f'<span class="stc {st.lower()}"{tt}><b>{d}</b>{ti}<em>{na}<u>·</u>{nb}</em></span>'
+def _nbx(proj,act):
+    """FL-1: a finished band row (IR / Taxi) with no projection ("–") and 0 points prints the not-started cell (no box, no
+    colour), not "+0.0" in the green box; with points it keeps the final box. live.js apply() writes the same."""
+    return _XB[0] and not proj and not act
 def _lvr(p):
     """PD-4b: a row of a rebuild-only Playoffs panel (_NH) whose game is in progress now (the week file's live list): shown with
     its points so far, as live.js shows it in Matchups (in Matchups the build prints the not-started cell and live.js patches it)"""
@@ -377,7 +389,7 @@ def sview(sa,sb,sid_a=None,sid_b=None,fut=False):
             if sid_b is not None and y and y[0] not in sid_b:r=_swp(r,'b')
             o.append(r)
         o.append('</div>')
-        strip.append(f'<span class="stc {st.lower()}"><b>{g["lab"].split(" ",1)[0]}</b><i>{g["lab"].split(" ",1)[1] if " " in g["lab"] else ""}</i><em>{len(g["a"])}<u>·</u>{len(g["b"])}</em></span>')
+        strip.append(_stc(g['lab'],st,len(g['a']),len(g['b'])))
     return '<div class="lsv"><div class="stl">'+''.join(strip)+'</div>'+''.join(o)+'</div>'
 VSW='<div class="lvw pseg" role="group" aria-label="Lineup order"><label for="lv-p">Position</label><label for="lv-s">Slate</label></div>'
 LSW='<div class="lsw pseg" role="group" aria-label="Lineup"><label for="lo-a">Actual</label><label for="lo-o">Optimal</label></div>'
