@@ -7,7 +7,11 @@
 #   * right-skewed (lognormal), never negative
 #   * players on the same NFL team move together (a shared game factor: QB and his receivers most, kickers least)
 #   * the current week is live: finished players keep their points, players mid-game add a draw for the part of the
-#     game still to play (game clock), the rest are drawn in full; Questionable / Doubtful starters sometimes score 0
+#     game still to play (game clock), the rest are drawn in full; Doubtful / Out starters sometimes or always score 0
+#     (Questionable: no penalty since WP-2, 2026-12-09: 0 of 35 Questionable BBP starters in Weeks 7-13 missed their game)
+#   * the set lineup this week (live and pre-game sim): a starter projected 0 whose game has not started is replaced, for the
+#     sim only, by his roster's best-projected bench player at his position (not IR / taxi, not starting, projection > 0,
+#     eligible for the slot; live sim: his game not started either); none = the starter stays 0 (WP-2, 2026-12-09)
 # Then the real remaining schedule, seeds by wins then points for, the playoff bracket, and (dynasty) next draft's order.
 # Results are cached in psim.json, keyed on the input files, so every builder reads the same run.
 import os,json,hashlib,re
@@ -27,7 +31,8 @@ SDK={'QB':(4.58,.18),'RB':(2.31,.45),'WR':(2.90,.37),'TE':(2.23,.49),'K':(2.84,.
 # loading on the NFL team's game factor (pairwise correlation of two teammates = product of their loadings)
 LOAD={'QB':.6,'WR':.5,'TE':.45,'RB':.3,'K':.25,'DEF':0.0}
 # chance a starter with this injury tag does not play (Sleeper's projection already trims a little for the tag)
-MISS={'Questionable':.15,'Doubtful':.7,'Out':1.0,'IR':1.0,'PUP':1.0,'Sus':1.0,'NA':1.0}
+# WP-2 (2026-12-09): Questionable removed (was .15); Doubtful and the rest unchanged
+MISS={'Doubtful':.7,'Out':1.0,'IR':1.0,'PUP':1.0,'Sus':1.0,'NA':1.0}
 INPUTS=['data_block.js','rosters.json','fut_proj.json','pull8.json','ro_ranks.json']
 def _wk():return f'wk{D.NOW}.json'
 FP_W=0.5   # weight on FantasyPros in the pre-game sim
@@ -37,11 +42,19 @@ def _fp():
     try:return {k:float(v) for k,v in json.load(open(f)).get('pts',{}).items()} if os.path.exists(f) else {}
     except Exception:return {}
 def _key():
-    h=hashlib.sha1(b'psim-v3')   # v3 (2026-11-13): adds 'fut'
+    h=hashlib.sha1(b'psim-v4')   # v3 (2026-11-13): adds 'fut'; v4 (WP-2, 2026-12-09): no Questionable penalty, 0-projected starters filled
     for f in INPUTS+[_wk()]:
         if os.path.exists(P+f):h.update(open(P+f,'rb').read())
     if os.path.exists(_fpf()):h.update(open(_fpf(),'rb').read())
     return h.hexdigest()
+# starting slots in Sleeper's order (the wk<N>.json 'st' rows follow them) and the positions each flex slot takes: YILM lg.py,
+# BBP pull8a.json 'pos' (Sleeper roster_positions); none found = no slot check (a same-position player always fits his own slot)
+_FLX={'FLEX':('RB','WR','TE'),'SUPER_FLEX':('QB','RB','WR','TE'),'WRRB_FLEX':('RB','WR'),'REC_FLEX':('WR','TE')}
+def _slots():
+    try:return list(_lg.SLOTS),dict(getattr(_lg,'FLEXES',_FLX))
+    except Exception:pass
+    try:return [x for x in json.load(open(P+'pull8a.json'))['pos'] if x not in('BN','IR','TAXI')],_FLX
+    except Exception:return [],_FLX
 def _sd(pos,mu):
     k,b=SDK.get(pos,(3.0,.35));return k*np.power(np.maximum(mu,0.5),b)
 def _draw(mu,sd,pos,nfl,rng,n,Z,teams):
@@ -86,12 +99,34 @@ def run():
             mu=[q['pts'] for q in st];pos=[q['pos'] for q in st]
             out[:,IDX[t]]=_draw(mu,_sdv(pos,mu),pos,[q['nfl'] for q in st],rng,n,Z,NT).sum(1) if mu else 0
         return out
+    SL,FX=_slots()
+    TAG={p[0]:(p[7] if len(p)>7 else '') for t in TEAMS for p in R[t]}
+    def elig(i,pos):
+        s=SL[i] if i<len(SL) else None;return s is None or s==pos or pos in FX.get(s,())
+    def fillst(t,live):
+        """(WP-2) the set starters of team t this week with every starter projected 0 (game not started) replaced by his roster's
+        best-projected bench player at his position: not IR / taxi, not starting or already used, projection > 0, eligible for the
+        slot; live: the bench player's game not started either. Returns (starters, [[starter id, fill id], ...]); the page's lineup
+        is untouched"""
+        o=LW['out'][str(D.RID[t])];st=list(o['st']);fl=[]
+        if live:done=set(LW.get('done',[]));lv=set(LW.get('live',[]))
+        def started(p):return bool(p[8] if len(p)>8 else p[3] in done) or p[3] in lv
+        used={p[0] for p in st if p}
+        for i,p in enumerate(st):
+            if not p or p[4]>0 or not p[1] or p[0] in ('0',''):continue
+            if live and started(p):continue
+            c=[q for q in o['bn'] if q and q[1]==p[1] and q[4]>0 and q[0] not in used and TAG.get(q[0],'') not in ('IR','TX')
+               and elig(i,q[1]) and not (live and started(q))]
+            if c:
+                q=max(c,key=lambda q:q[4]);st[i]=q;used.add(q[0]);fl.append([p[0],q[0]])
+        return st,fl
+    FILL=[];FILLPRE=[]
     def _sdv(pos,mu):return np.array([_sd(p,m) for p,m in zip(pos,mu)]) if mu else np.array([])
     def current_week(Z):
         """the week in progress: finished players fixed, live players their points + the rest of their game, others drawn"""
         out=np.zeros((n,N));done=set(LW.get('done',[]));live=set(LW.get('live',[]));left=LW.get('left',{})
         for t in TEAMS:
-            st=[p for p in LW['out'][str(D.RID[t])]['st'] if p]
+            st,fl=fillst(t,True);FILL.extend([D.NOW,t]+x for x in fl);st=[p for p in st if p]
             fixed=0.0;mu=[];sd=[];pos=[];nfl=[];miss=[]
             for p in st:
                 fin=p[8] if len(p)>8 else p[3] in done
@@ -114,7 +149,7 @@ def run():
         (no live points); own random stream, so it does not move as the games are played"""
         r2=np.random.default_rng(12);Z2=r2.standard_normal((n,len(nflteams)));out=np.zeros((n,N))
         for t in TEAMS:
-            st=[p for p in LW['out'][str(D.RID[t])]['st'] if p and p[4]>0]
+            st,fl=fillst(t,False);FILLPRE.extend([D.NOW,t]+x for x in fl);st=[p for p in st if p and p[4]>0]
             mu=[_blend(p) for p in st];pos=[p[1] for p in st]
             if not mu:continue
             x=_draw(mu,[float(_sd(q,m)) for q,m in zip(pos,mu)],pos,[p[3] for p in st],r2,n,Z2,NT)
@@ -173,7 +208,8 @@ def run():
         pair(lA,lB,base+(4 if PO==6 else 2));put(ru,N-1);put(ch,N)
         title=np.zeros(N);final=np.zeros(N)
         for i in range(N):title[i]=(ch==i).mean()*100;final[i]=((ch==i)|(ru==i)).mean()*100
-    out={'key':k,'n':n,'weeks':weeks,'now':D.NOW,'teams':{},'games':games,'pre':pre,'fut':fut}
+    # fill / fillpre (WP-2): [week, team, starter id, fill id] for the live and the pre-game sim; nothing reads them yet
+    out={'key':k,'n':n,'weeks':weeks,'now':D.NOW,'teams':{},'games':games,'pre':pre,'fut':fut,'fill':FILL,'fillpre':FILLPRE}
     for t in TEAMS:
         i=IDX[t];sd_=seed_of[:,i]
         r={'po':float((sd_<PO).mean()*100),'bye':float((sd_<BYE_N).mean()*100),'top':float((sd_==0).mean()*100),
