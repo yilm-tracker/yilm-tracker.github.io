@@ -59,6 +59,11 @@ def _lsrc():
         except Exception:pass
         _SRC.append(x)
     return _SRC[0]
+def bwinp(x,y):
+    """MU-15 (2026-12-09): the bracket card's win chance (%) from the two best-lineup projections x, y (po_build.winp for an unplayed
+    game; Matchups' playoff weeks before kickoff). One formula for both; a later "win % job" replaces it in one place."""
+    import math;sd=0.215*(x+y)
+    return round(100*0.5*(1+math.erf((x-y)/sd/math.sqrt(2)))) if sd else 50
 def ppg(pid):
     a=A.get(pid)
     if not a:return 0.0,0

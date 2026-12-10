@@ -18,10 +18,12 @@ K=json.load(open(P+'ro_ranks.json'));K.pop('_bye',None)
 AGE=json.load(open(P+'cmp_extra.json',encoding='utf-8'))['age']
 # week lineups, projections and the Matchups row format: fut_lu.py (shared with Matchups' future weeks, 2026-11-13)
 from fut_lu import R,PROJ,ppg,proj,pool,mp,setlineup,held
+import fut_lu as _FLW
 SHORT=dict(lg.SHORT)
 SHORT0=dict(SHORT);SHORT={k:k for k in SHORT}  # full team names everywhere; SHORT0 keeps the data-file short names
 FULL=dict(lg.FULL)
-WEEKS=[15,16,17];RND={15:'Wild Card',16:'Semi Finals',17:'Championship'}
+import finals as _FNR
+WEEKS=[15,16,17];RND=_FNR.RLAB   # MU-15c: the matchup builder's card header = the game label (finals.RLAB; was 'Semi Finals')
 tone=lg.tone
 chip=lambda r:f'<i class="ch {tone(r)}"><span class="ct">{r}</span></i>'
 seed=lambda t:H.index(t)+1
@@ -41,8 +43,7 @@ PT.update(AW)
 FINAL=any(k[1]==17 for k in AW)  # championship played: the bracket is the result, no projections
 def winp(a,b,w):
     if (a,w) in AW and (b,w) in AW:return 100 if AW[(a,w)]>AW[(b,w)] else 0
-    x,y=PT[(a,w)],PT[(b,w)];sd=0.215*(x+y)
-    return round(100*0.5*(1+math.erf((x-y)/sd/math.sqrt(2)))) if sd else 50
+    return _FLW.bwinp(PT[(a,w)],PT[(b,w)])   # MU-15: the one formula (fut_lu.bwinp), shared with Matchups' playoff weeks
 INJ={'Questionable':'Q','Doubtful':'D','Out':'O','IR':'IR'}
 def cell(q,side):
     if q is None:return f'<span class="cn {side}"></span><span class="cv {side}"></span>'
@@ -63,6 +64,12 @@ RIDN=dict(lg.RID)
 def _rl(h,k):   # the lineup switches' labels point at this panel's radios ({k}lo-*, {k}lv-*, {k}rk-*)
     return h.replace('for="lo-a"',f'for="{k}lo-a"').replace('for="lo-o"',f'for="{k}lo-o"').replace('for="lv-p"',f'for="{k}lv-p"').replace('for="lv-s"',f'for="{k}lv-s"').replace('for="rk-t"',f'for="{k}rk-t"').replace('for="rk-g"',f'for="{k}rk-g"')
 def lineup(a,b,w,k='p'):
+    """MU-15b: a projection lineup (matchup builder, a bracket panel without live lineups) never carries live.js hooks: mu_build's live
+    week W is set to 0 for the call (rows of the live week PW are drawn like any other week's projection rows)"""
+    _w0=MB.W;MB.W=0
+    try:return _lineup(a,b,w,k)
+    finally:MB.W=_w0
+def _lineup(a,b,w,k='p'):
     sa=[mp(q,w) for q in setlineup(a,w)];sb=[mp(q,w) for q in setlineup(b,w)]
     pa=[mp(q,w) for q in pool(a,w)];pb=[mp(q,w) for q in pool(b,w)]
     ta=sum(p[4] for p in sa if p);tb=sum(p[4] for p in sb if p)
@@ -99,7 +106,7 @@ def card(a,b,w,label,live=False,ab=False):
     if live:rows=rows[2:]
     cmp=''.join(f'<div class="mcr"><span class="{"up" if va is not None and va>vb else ""}">{x}</span><em>{l}</em><span class="{"up" if va is not None and vb>va else ""}">{y}</span></div>' for l,x,y,va,vb in rows)
     prev=[x for x in WK[a] if FULL[x[1]]==b]
-    pv=''.join(f'<div class="mprev">Week {x[0]}: <b class="{"w" if x[2]>x[3] else "l"}">{e(a) if x[2]>x[3] else e(b)}</b> won {max(x[2],x[3]):.1f}–{min(x[2],x[3]):.1f}</div>' for x in prev)
+    pv=''.join(f'<div class="mprev">Week {x[0]}: <b class="{"w" if x[2]>x[3] else "l"}">{e(a) if x[2]>x[3] else e(b)}</b> won {max(x[2],x[3]):.1f}–\u2060{min(x[2],x[3]):.1f}</div>' for x in prev)
     return (f'<div class="mcard"><div class="mch"><span>{label}</span></div>'
             f'<div class="mvs">{side(a,"msl")}<span class="mv2">vs</span>{side(b,"msr")}</div><div class="mcmp">{cmp}</div>{pv}</div>')
 # ---------- bracket
@@ -109,11 +116,12 @@ q1=(S[2],S[5]);q2=(S[3],S[4])
 w1=win(*q1,15);w2=win(*q2,15)
 s1=(S[0],w2);s2=(S[1],w1)
 f=(win(*s1,16),win(*s2,16))
-GAMES=[('qf1',15,q1,'Wild Card'),('qf2',15,q2,'Wild Card'),('sf1',16,s1,'Semi Final'),('sf2',16,s2,'Semi Final'),('fin',17,f,'Championship')]
+import finals as _FNL   # MU-15b: game labels from finals.RLAB (one source with Matchups' playoff weeks; same strings as before)
+GAMES=[('qf1',15,q1,_FNL.RLAB[15]),('qf2',15,q2,_FNL.RLAB[15]),('sf1',16,s1,_FNL.RLAB[16]),('sf2',16,s2,_FNL.RLAB[16]),('fin',17,f,_FNL.RLAB[17])]
 def team_line(t,w,winner,proj_tag=False):
     return (f'<span class="bt{" bw" if t==winner else ""}">{chip(seed(t))}<span class="bn">{e(SHORT[t])}</span>'
             f'{"<i class=bpj>proj.</i>" if proj_tag else ""}<b>{PT[(t,w)]:.1f}</b></span>')
-RLAB={15:'Wild Card',16:'Semi Final',17:'Championship'}
+RLAB=_FNL.RLAB
 def gtile(k,w,pair,lab):
     a,b=pair;wn=win(a,b,w)
     projected={'sf1':[False,True],'sf2':[False,True],'fin':[True,True]}.get(k,[False,False])
@@ -207,7 +215,7 @@ def _livelu(a,b,w):
         for t,x in zip((a,b),m.groups()):
             pts,prj,_on=_plive(t,w);_LVC[0]+=1
             v=re.search(r'class="lt-v">([^<]*)<',x).group(1);l=re.search(r'class="llv[^"]*"[^>]*>([^<]*)<',x).group(1)
-            if not ((v==f'{pts:.1f}' if v!='–' else abs(pts)<0.05) and (l==f'{prj:.1f}' if l!='Final' else f'{prj:.1f}'==f'{pts:.1f}')):
+            if not ((v==f'{pts:.1f}' if v!='–' else abs(pts)<0.05) and (l==f'{MB._r1(prj):.1f}' if l!='Final' else f'{MB._r1(prj):.1f}'==f'{pts:.1f}')):
                 _LVC[1]+=1;print(f'WARNING po_build: Week {w} {t}: panel band {v} / {l}, bracket card {pts:.1f} / {prj:.1f}',file=sys.stderr)
     except Exception as ex:print(f'WARNING po_build: Week {w} live panel check failed ({type(ex).__name__}: {ex})',file=sys.stderr)
     return _rl(h,'b')
@@ -218,10 +226,7 @@ def _livelu(a,b,w):
 # initial + last word). A name that still does not fit at 11px with no short form ends in the CSS ellipsis (last resort,
 # DESIGN.md §8): fit depends on the browser's font metrics, so the build cannot know it.
 # _BAB also: "Chop Wood" 17:08 ET, Nicklaus 2026-12-05 (the Paper Trail head form of 2026-11-24).
-try:
-    import ast;_PSN=ast.literal_eval(re.search(r'^PSN=(\{.*?\})',open(P+'pos/build_pos.py',encoding='utf-8').read(),re.M).group(1))
-except Exception:_PSN={}
-_BAB={'Calves of Destiny':'Calves','Electric Boogaloos':'Boogaloos','Chop Wood, Carry Water':'Chop Wood'}
+_PSN,_BAB=MB._PSN,MB._BAB   # MU-15: one copy, in mu_build.py (Matchups cards read the same forms)
 def _bn(t):
     if SHORT0.get(t,t)!=t:return SHORT0[t]
     return t
@@ -229,13 +234,8 @@ _BN={t:_bn(t) for t in H}
 _BA={t:(_BAB.get(t) or _PSN.get(t)) for t in H if _BN[t]==t and (_BAB.get(t) or _PSN.get(t,t))!=t}
 BKLINE='#466F95'   # --bk-line (BK-1): --line-strong lightened in HSL to >= 3.2:1 on --pg, per site
 # PD-2: the Final card's team name takes its approved short form (_BAB, then PSN) only when the full name would wrap (FCFIT below)
-_fab=lambda t:(lambda ab:f' data-f="{e(t)}" data-ab="{e(ab)}"' if ab and ab!=t else '')(_BAB.get(t) or _PSN.get(t))
-FCFIT=('<script>(function(){function f(){var B=[].filter.call(document.querySelectorAll(".bkp .mcard .mus>b[data-ab]"),function(b){return b.offsetParent});'
-       'B.forEach(function(b){b.textContent=b.dataset.f;b.removeAttribute("title")});var r=document.createRange(),W=B.filter(function(b){r.selectNodeContents(b);var t={};'
-       '[].forEach.call(r.getClientRects(),function(x){t[Math.round(x.top)]=1});return Object.keys(t).length>1});'
-       'W.forEach(function(b){b.textContent=b.dataset.ab;b.title=b.dataset.f})}'
-       'f();["change","panebuilt"].forEach(function(n){document.addEventListener(n,function(){requestAnimationFrame(f)})});'
-       'window.addEventListener("resize",function(){requestAnimationFrame(f)});if(document.fonts&&document.fonts.ready)document.fonts.ready.then(f)})()</script>')
+_fab=MB._fab
+FCFIT=MB.fcfit('.pox','__fcfP')   # MU-15 B: bracket cards and the matchup builder's card (was .bkp only)
 _GD=lambda a,b,w:(a,w) in AW and (b,w) in AW   # a played game (PD-2): its Final card + lineups as played, before the championship too
 # PD-2: a team whose place in game k still depends on an unplayed game is not known yet (only once a playoff result exists: before
 # that the whole bracket is the "if the season ended today" projection, unchanged). Its card row is drawn as a non-winner row and the
@@ -260,7 +260,7 @@ def _upan(k,w,a,b,lab):
     L,on=_LL[k],_ON[k]   # OC-1: the decision made once before the bracket (the card's chips follow it)
     return f'<div class="bkp bkp-{k}">{card(a,b,w,f"Week {w} · {lab}"+("" if _known(k,a) and _known(k,b) else " · Projected"),on,ab=True)}{L or lineup(a,b,w,"b")}</div>'
 # OC-1: FCFIT also whenever an unplayed opened card holds a name with an approved short form (was: only once a result exists)
-_FCX=bool(AW) or any(_fab(t) for k,w,(a,b),lab in GAMES if not (FINAL or _GD(a,b,w)) for t in (a,b))
+_FCX=bool(AW) or any(_fab(t) for k,w,(a,b),lab in GAMES if not (FINAL or _GD(a,b,w)) for t in (a,b)) or (not FINAL and any(_fab(t) for t in H))   # MU-15 B: the builder's card too
 bpan=''.join(f'<div class="bkp bkp-{k}">{fcard(a,b,w,f"Week {w} · {lab} · Final")}{flineup(a,b,w)}</div>' if FINAL or _GD(a,b,w) else _upan(k,w,a,b,lab) for k,w,(a,b),lab in GAMES)
 # ---------- build-a-matchup (team A, team B, week)
 def dd(k,lab):
@@ -271,9 +271,9 @@ WSP=len({json.dumps([[q and q['pid'] for q in BEST[(t,w)]] for t in H]) for w in
 def bpanel(i,j):
     a,b=H[i],H[j]
     if WSP:
-        return ''.join(f'<div class="ppn pp-{i}-{j}-{w}">{card(a,b,w,f"Week {w} · {RND[w]}")}{lineup(a,b,w)}</div>' for w in WEEKS)
+        return ''.join(f'<div class="ppn pp-{i}-{j}-{w}">{card(a,b,w,f"Week {w} · {RND[w]}",ab=True)}{lineup(a,b,w)}</div>' for w in WEEKS)
     lab=''.join(f'<span class="pwl pwl-{w}">Week {w} · {RND[w]}</span>' for w in WEEKS)
-    return f'<div class="ppn pp-{i}-{j}">{card(a,b,15,lab)}{lineup(a,b,15)}</div>'
+    return f'<div class="ppn pp-{i}-{j}">{card(a,b,15,lab,ab=True)}{lineup(a,b,15)}</div>'
 import po_sched
 _SR,_SPICK,_SPAN,_SCSS=po_sched.build(H,SHORT,e,WEEKS,mp,setlineup,pool,dd,opt=lambda t,w:{q['pid'] for q in BEST[(t,w)] if q},byes=lg.BYE_N)
 radios=('<input type="radio" name="pview" id="pv-b" class="lr" checked><input type="radio" name="pview" id="pv-c" class="lr"><input type="radio" name="pview" id="pv-s" class="lr">'+_SR+''.join(f'<input type="radio" name="bk" id="bk-{k}" class="lr"{" checked" if n==0 else ""}>' for n,(k,*_) in enumerate(GAMES))+
@@ -284,7 +284,7 @@ radios=('<input type="radio" name="pview" id="pv-b" class="lr" checked><input ty
 import gzip,base64
 if FINAL:PPX=''
 elif WSP:
-    _M={f'{i}-{j}-{w}':f'<div class="ppn">{card(H[i],H[j],w,f"Week {w} · {RND[w]}")}{lineup(H[i],H[j],w)}</div>' for i in range(lg.N) for j in range(lg.N) if i!=j for w in WEEKS}
+    _M={f'{i}-{j}-{w}':f'<div class="ppn">{card(H[i],H[j],w,f"Week {w} · {RND[w]}",ab=True)}{lineup(H[i],H[j],w)}</div>' for i in range(lg.N) for j in range(lg.N) if i!=j for w in WEEKS}
     open(P+'po_static.html','w',encoding='utf-8').write(''.join(f'<div class="ppn pp-{k}">{v[17:]}' for k,v in _M.items()))
     open(P+'po_static.css','w').write(','.join(f'#pa-{i}:checked~#pb-{j}:checked~#pw-{w}:checked~.pp-{i}-{j}-{w}' for i in range(lg.N) for j in range(lg.N) if i!=j for w in WEEKS)+'{display:block}')
     # one gzip block per first team, unpacked only when that team is picked; the page keeps one block at a time
@@ -299,7 +299,7 @@ elif WSP:
          'var b=atob(e.textContent),u=new Uint8Array(b.length);for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);'
          'P=new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream("gzip"))).text().then(function(t){if(G===a)M=JSON.parse(t)});return P}'
          'function draw(){var a=v("pa"),b=v("pb"),w=v("pw");if(a===b){x.innerHTML="";return}'
-         'load(a).then(function(){if(v("pa")!==a||v("pb")!==b||v("pw")!==w)return;x.innerHTML=M&&M[a+"-"+b+"-"+w]||""}).catch(function(){x.innerHTML=\'<div class="psame" style="display:block">This browser cannot open the matchup builder.</div>\'})}'
+         'load(a).then(function(){if(v("pa")!==a||v("pb")!==b||v("pw")!==w)return;x.innerHTML=M&&M[a+"-"+b+"-"+w]||"";window.__fcfP&&window.__fcfP()}).catch(function(){x.innerHTML=\'<div class="psame" style="display:block">This browser cannot open the matchup builder.</div>\'})}'
          'document.addEventListener("change",function(e){var n=e.target&&e.target.name;if(n==="pa"||n==="pb"||n==="pw")draw()});'
          'if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",draw);else draw()})()</script>')
 else:
@@ -349,12 +349,12 @@ def placings():
 if FINAL:
     sec=('<section class="pox" aria-labelledby="poh">'+radios+
          '<div class="posh"><b id="poh">Playoffs</b></div><div class="prsub">Final · seeds by record, then points for</div>'+br+
-         '<div class="bkx">'+bpan+'</div>'+(FCFIT if _FCX else '')+placings()+'</section>')
+         '<div class="bkx">'+bpan+'</div>'+FCFIT+placings()+'</section>')
 else:
     sec=('<section class="pox" aria-labelledby="poh">'+radios+
      '<div class="posh"><b id="poh">Playoffs</b></div><div class="prsub">If the season ended today · seeds by record, then points for</div>'
      '<div class="pseg pvw" role="group" aria-label="Playoff view"><label for="pv-b">Bracket</label><label for="pv-c">Matchup</label><label for="pv-s">Schedule</label></div>'+br+
-     '<div class="bkx">'+bpan+'</div>'+(FCFIT if _FCX else '')+
+     '<div class="bkx">'+bpan+'</div>'+FCFIT+
      '<div class="cpk ppk">'+dd('a','A')+dd('b','B')+'</div>'+wk+
      '<div class="psame">Pick two different teams.</div>'+PPX+_SPICK+_SPAN+'</section>')
 def _lc(k,sc):

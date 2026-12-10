@@ -3,6 +3,10 @@
 # Playoffs > Final placings prints); round: the deepest main-bracket game the team played (placement games other than the
 # championship do not count): Champion / Runner-up / Semi-final / Wild card / Missed. Read by rebuild.py (const FINP) and th_build.py.
 import json
+# MU-15b (2026-12-09): the ONE set of playoff game labels, read by po_build.py (bracket games, opened cards) and mu_build.py (Matchups'
+# playoff weeks: round strips and card headers). A game of the winners bracket's main rounds by week; a placement game by its place.
+RLAB={15:'Wild Card',16:'Semi Final',17:'Championship'}
+def plab(p):return f'{p}{"st" if p==1 else "nd" if p==2 else "rd" if p==3 else "th"} Place'
 RND=('Runner-up','Semi-final','Wild card')  # rounds counted back from the championship game
 def seeds(P,H,byes=True):
     """SIM-2 (2026-12-03): the regular season is complete but the playoffs are not: what the standings alone settle.

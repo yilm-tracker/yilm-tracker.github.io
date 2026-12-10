@@ -1531,3 +1531,10 @@ html .pts{--ptf1:17px;--ptf2:15px;--ptfh:15px;--ptfi:15px;--ptfc:13.5px;--ptf3:1
    Playoffs, Position and Slate, starters / Bench / bands, slate cards). First value >= 4.5:1 = #ff9eab (4.51:1); one step lighter for headroom
    (FL-1d): #ffa1ae = 4.61:1 (pixels 71,71,100: 4.66:1); was #ff8a9a 3.93:1. */
 :root{--fdf-dn:#ffa1ae}
+
+/* 2026-12-09 MU-15 C: Playoffs lineups (opened bracket game .bkx, matchup builder .ppx / .ppn) stay inside their panel.
+   Rows were widened 10.5px each side (.cr.lu{margin-inline:-10.5px}, as in Matchups), but the Playoffs panel has no side
+   padding, so they ran 10.5px past it (402P: rows 5.5-466.5, panel 16-456). Rows, and in Slate order the slate cards and
+   Bench / IR / Taxi blocks (--slm), now span the panel = the card and the Points band (16-456). Matchups unchanged. */
+.pane-po :is(.bkx,.ppx,.ppn) .lus .cr.lu{margin-inline:0}
+.pane-po :is(.bkx,.ppx,.ppn) :is(.lus-a,.lus-o,.lsv){--slm:0px}

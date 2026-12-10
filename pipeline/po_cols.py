@@ -2,6 +2,8 @@
 # (Week 17), all three on one screen. Each team row: logo with the seed on it and the points scored; win chance and the
 # projection (live once the week starts); the (short) team name. Elbow lines join each game to the next round; the winners' path is lit.
 # Same call as po_radial.build, plus av (team -> logo class or '') and live (team, week) -> (points, projection, started).
+def _r1(x):   # MU-15b: the live projection to one decimal as the opened panel's band prints it (mu_build._r1, one rule)
+    import mu_build;return mu_build._r1(x)
 def build(S,GAMES,win,winp,PT,SHORT,seed,e,tone,final=None,av=lambda t:'',live=None,done=lambda a,b,w:False,AB=None,line=None,known=None,chipfit=False,nowp=None):
     # PD-2: known(k, t) = False while team t's place in game k still depends on an unplayed game (drawn as a non-winner row: name
     # in the row's normal ink, not the winner's); chipfit = the bracket is in progress (a result exists, the Final unplayed): see the fitter
@@ -29,7 +31,7 @@ def build(S,GAMES,win,winp,PT,SHORT,seed,e,tone,final=None,av=lambda t:'',live=N
         else:
             pts,prj,started=live(t,w) if live else (PT[(t,w)],None,True)
             sc=f'<b class="pbs{"" if (started or fin) else " pbz"}">{pts:.1f}</b>'
-            pj=('' if fin else f'<span class="pbp" title="{"Live projection" if started else "Projected"}">{prj:.1f}</span>') if prj is not None else ''
+            pj=('' if fin else f'<span class="pbp" title="{"Live projection" if started else "Projected"}">{_r1(prj):.1f}</span>') if prj is not None else ''
         wp=f'<span class="pbwp {"w" if pct>50 else "l" if pct<50 else ""}">{pct}%</span>' if pct is not None else ''
         sd=f'<i class="ch pbsd {tone(seed(t))}"><span class="ct">{seed(t)}</span></i>'
         return (f'<span class="pbt{" pbw" if won else ""}{" pbl" if (played and not won and not bye) else ""}">'
