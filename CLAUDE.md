@@ -165,6 +165,23 @@ Two sister sites built by the same pipeline. This file is identical in both repo
 
 ## Gotchas learned the hard way
 
+- **Matchups in the playoff weeks** (2026-12-09, MU-15 .. MU-15c; DESIGN.md §6): `mu_build.py` POM (= FIN, DONE >= 14, not DT_PAST)
+  lists Weeks 15..PWK (`finals.pweek`; PLW = wk<PW>.json via `fut_lu.wkcheck`, unusable = week not listed + WARNING mu_build); POW =
+  finished weeks from po_actual.json. `_pgames` / `_prnd` group games by round (labels `finals.RLAB` / `plab`, shared with po_build's
+  RND / GAMES); strips `_pstrip` (= Bench `.msh.lbh.mpg`, `_STRIPCSS`; retro margin-bottom 3.5px), Week 15 bye note `_pbyes` (`_bsh`
+  short forms, fitter `window.__mpb`). Picker = regular tile; `_pres` / `_pstk` / `_pfm` add played playoff games to streak / last 5;
+  finished card `pcard` (`.ch.psd`). `_nog`: no-game row (no game line, 0 proj, 0 pts) prints "–" with no data-p (live.js never touches
+  it). Card names: `fcfit(sel, nm)` (Matchups, po_build FCFIT, builder `__fcfP`): full -> data-ab -> 11px -> data-cf (`_CARDF`) -> 11px,
+  until one line with ink inside its box. po_build `lineup()` runs with MB.W=0 (no live.js hooks); po_cols prints projections with
+  `_r1`; Playoffs lineup rows / slate cards at --slm 0 ("MU-15 C" CSS). Past-page identity: radios / #mu CSS use
+  `range(len(games) or N)`.
+- **Sim inputs, WP-2** (2026-12-09; DESIGN.md §6 "Season sim inputs"): `psim.py` `MISS` has no Questionable entry
+  (Doubtful .7, Out / IR / PUP / Sus / NA 1.0). `fillst(t, live)` (inside `run()`, used by `current_week` and `pregame`)
+  replaces a set starter projected 0 (game not started) with his roster's best-projected bench player at his position
+  (not IR / TX from rosters.json, not starting / already used, projection > 0, `elig()` on `_slots()` = YILM lg.SLOTS /
+  FLEXES, BBP pull8a.json `pos`; live: that player's game not started); the page lineup is untouched. psim.json `fill` /
+  `fillpre` = [week, team, starter id, fill id], unread. Key `psim-v4`. Known: `run()`'s draft-order loop reuses `k`, so
+  the stored key is an int and the cache never hits (sim reruns each build, ~0.4 s).
 - `_LG` in rebuild.py includes `.cnm small>.nfl.tm.lmv.n-X`: `luFit` moves a name's team logo into the game line with class `lmv`;
   without that selector the moved logo is an empty team-colour box (2026-12-04, both sites).
 - **Playoff results, `po_actual.json`** (2026-12-04, brief PD-1; readers `po_build.py` `ACT` / `FINAL`, `finals.py` `finals()` -> `FINP`): format `{bracket, losers, w: {week: {rid: [mid, pts, starters, bench]}}, m: {pid: [pos, name]}}`, player entry `pid|team|proj|pts|opp` (`@X` on the road), built by ONE function, `po_results.build()`. **BBP live season**: `run.py` weekly mode (completed-week, daily and push runs; not live runs) runs `po_results.py D0` after `pull.mjs playoffs` / `po_write.py`, D0 = the UNCAPPED last complete NFL week (`D` is capped at 14); it runs `node pull.mjs poresults D0` (`sleeper.mjs pullPoResults`: `winners_bracket`, `losers_bracket`, `matchups/<w>` for weeks 15 .. min(D0, 17), plus name / position of those weeks' players; printed to stdout) and writes `pipeline/po_actual.json` (temp file + rename; no timestamp, an unchanged state keeps the bytes); no finished playoff week = nothing written, an existing file kept; any error = one `WARNING po results ...` on stderr, exit 0, previous file kept; a starter-sum mismatch is a warning (Sleeper's total kept). Committed by "Save season data" (`git add -A pipeline`). **BBP 2025 page**: `season_replay.py` calls the same `build()` from the capture (strict: the starter-sum check asserts); output byte-identical to before PD-1. **YILM**: its own `season_replay.py` loop (l.184-201) writes the file from the capture on every run once the regular season is done (`if POA['w']`); YILM has no weekly pull path and no `po_results.py`. Until a week 15 completes, BBP has no file (today's state: every chunk byte-identical to a build without PD-1).
