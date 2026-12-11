@@ -149,9 +149,10 @@ def card(a,b,w=None,rn=None):
         return (f'<div class="mus {cl}">{chip(seed(x))}<b{_fab(x)}>{e(x)}</b><span class="mrec">{rec(x)}</span><span class="mform">{form(x)}</span></div>',
                 f'<div class="mbl {cl}">{lst}</div>')
     sa,ba=side(a,'msl');sb,bb=side(b,'msr')
-    if rn is None:ma,mb,pw=_pre(a,b) if w is None else _fsim(a,b,w);pa=round(pw*100);pb=100-pa
-    rows=([('Sim pts',f'{ma:.1f}',f'{mb:.1f}',ma,mb),('Sim win',f'{pa}%',f'{pb}%',pa,pb)] if rn is None else
-          [] if _gon(a,b) else [('Best lineup',f'{_bpt(a):.1f}',f'{_bpt(b):.1f}',_bpt(a),_bpt(b)),('Win chance',f'{_pwin(a,b)}%',f'{100-_pwin(a,b)}%',_pwin(a,b),100-_pwin(a,b))])+[
+    on=w is None and _gst(a,b)   # WP-3: the live week's game has started (_gst, live.js's rule)
+    if rn is None and not on:ma,mb,pw=_pre(a,b) if w is None else _fsim(a,b,w);pa=round(pw*100);pb=100-pa
+    rows=(([] if on else [('Sim pts',f'{ma:.1f}',f'{mb:.1f}',ma,mb),('Sim win',f'{pa}%',f'{pb}%',pa,pb)]) if rn is None else
+          [] if _gst(a,b) else [('Best lineup',f'{_bpt(a):.1f}',f'{_bpt(b):.1f}',_bpt(a),_bpt(b)),('Win chance',f'{_pwin(a,b)}%',f'{100-_pwin(a,b)}%',_pwin(a,b),100-_pwin(a,b))])+[
           ('PF / wk',f'{T[a][5]:.1f}',f'{T[b][5]:.1f}',T[a][5],T[b][5]),
           ('PF rank',f'#{T[a][4]}',f'#{T[b][4]}',-T[a][4],-T[b][4]),
           ('All-play',f'{T[a][10]}-{T[a][11]}',f'{T[b][10]}-{T[b][11]}',T[a][10],T[b][10]),
@@ -159,10 +160,15 @@ def card(a,b,w=None,rn=None):
           ('Luck',f'{T[a][12]:+.2f}',f'{T[b][12]:+.2f}',None,None),
           *([] if rn else [('On bye',str(len(byes(a,wk))),str(len(byes(b,wk))),-len(byes(a,wk)),-len(byes(b,wk)))]),   # MU-15: no NFL byes in Weeks 15-17
           (HRLAB,*[hrval(hr_count(X['st']),hr_count(optimal(_rpool(X)))) for X in (_lux(a,w),_lux(b,w))],None,None)]
-    cmp=''.join(f'<div class="mcr"><span class="{"up" if va is not None and va>vb else ""}">{x}</span><em>{l}</em><span class="{"up" if va is not None and vb>va else ""}">{y}</span></div>' for l,x,y,va,vb in rows)
+    cmp=''.join(f'<div class="mcr{" msim" if w is None and l in _SIML else ""}"><span class="{"up" if va is not None and va>vb else ""}">{x}</span><em>{l}</em><span class="{"up" if va is not None and vb>va else ""}">{y}</span></div>' for l,x,y,va,vb in rows)
+    if w is None and rn is None and not on:   # WP-3b: the SIM SUB row under Sim win (a starter projected 0 that the sim filled)
+        sr=_ssub(a,b)
+        if sr:i=cmp.index('<em>Sim win</em>');j=cmp.index('</div>',i)+6;cmp=cmp[:j]+sr+cmp[j:]
+    hd=f'Week {wk}{" · "+rn if rn else ""}'
+    lv=w is None   # WP-3c (Nicklaus 2026-12-11): "· Live" while started and not final (as the finished card's "· Final"); live.js keeps it
     prev=[x for x in WK[a] if FULL[x[1]]==b]
     pv=''.join(f'<div class="mprev">Week {x[0]}: <b class="{"w" if x[2]>x[3] else "l"}">{e(a) if x[2]>x[3] else e(b)}</b> won {max(x[2],x[3]):.1f}–\u2060{min(x[2],x[3]):.1f}</div>' for x in prev)
-    return (f'<div class="mcard"><div class="mch"><span>Week {wk}{" · "+rn if rn else ""}</span></div>'
+    return (f'<div class="mcard{" mstd" if on else ""}"{f' data-lv="{e(hd)}"' if lv else ""}><div class="mch"><span>{hd}{" · Live" if lv and on and not _mdone(a,b) else ""}</span></div>'
             f'<div class="mvs">{sa}<span class="mv2">vs</span>{sb}</div><div class="mcmp">{cmp}</div>{pv}{"" if rn else f'<div class="mbys">{ba}{bb}</div>'}</div>')
 def sched(t):
     o=['<div class="msh"><span>Results</span></div>'];ww=wl=0
@@ -666,8 +672,9 @@ try:
     import lg as _LG;_AVR={t:_LG.RID[t] for t,f in _LG.AV.items() if f}   # manager faces (leagues that have them)
 except Exception:_AVR={}
 SMT0='Pre-game sim: average score over 20,000 simulated games (Sleeper and FantasyPros projections blended)'
+SMTP="Pre-game sim: average score over 20,000 simulated games, each team's best lineup by Sleeper projections (the card's Win chance)"   # WP-3: playoff weeks (psim.h2h)
 SMTF="Season sim: average score over 20,000 simulated seasons, each team's best lineup by Sleeper projections"   # future weeks (psim 'fut')
-def prow_(fr,a,b,ra,rb,ta,tb,va,vb,final=False,ca='',cb='',pa=None,ja=None,jb=None,fa='',fb='',sm=None,oa=None,ob=None,done=False,smt=None,cw=True,sdk=False):
+def prow_(fr,a,b,ra,rb,ta,tb,va,vb,final=False,ca='',cb='',pa=None,ja=None,jb=None,fa='',fb='',sm=None,oa=None,ob=None,done=False,smt=None,cw=True,sdk=False,st=False):
     """MU-15: sdk = the chip is the regular-season seed on a finished playoff week (not the week score rank)"""
     """one game in the picker (about Sleeper's matchup-card height), two mirrored halves:
     1) face (if any); win chance under the pre-game projection (in brackets); live points with the live projection
@@ -687,7 +694,9 @@ def prow_(fr,a,b,ra,rb,ta,tb,va,vb,final=False,ca='',cb='',pa=None,ja=None,jb=No
                 f'<span class="g4w"><span class="g4p {cls}">{lab}</span><span class="g4b"><i class="{cls}" style="width:{wd}%"></i></span></span>'
                 f'<b class="gn">{e(SHORT[t])}</b>'
                 f'<span class="gb"><span class="grc">{rc}</span><i class="stk {tg[:1].lower()}">{tg}</i><span class="gfm">{fm}</span></span></span>')
-    return (f'<label for="{fr}" class="g4{" fin" if fz else ""}">{half(a,ra,ta,va,ua,ca,ja,fa,"gl",pa,ua,oa)}<span class="g4m"><i class="g4vs">vs</i>{f'<span class="g4sim" title="{smt or SMT0}"><small>Sim</small><b>{sm[0]:.0f}<i>–</i>{sm[1]:.0f}</b></span>' if sm else ''}</span>'
+    # WP-3: st = the game has started (_gst: a starter's NFL game in progress or over, the week file's lists = live.js's rule): the
+    # label carries mstd and the Sim chip is not printed; live.js sets the same mstd when a game starts between rebuilds
+    return (f'<label for="{fr}" class="g4{" fin" if fz else ""}{" mstd" if st else ""}">{half(a,ra,ta,va,ua,ca,ja,fa,"gl",pa,ua,oa)}<span class="g4m"><i class="g4vs">vs</i>{f'<span class="g4sim msim" title="{smt or SMT0}"><small>Sim</small><b>{sm[0]:.0f}<i>–</i>{sm[1]:.0f}</b></span>' if sm else ''}</span>'
             f'{half(b,rb,tb,vb,ub,cb,jb,fb,"gr",None if pa is None else 100-pa,ub,ob)}</label>')
 # In-week projection and win chance, the way Sleeper does them: finished players count their points, live players their
 # points plus the projection for the share of their game still to play (game clock), the rest their projection. Each team's
@@ -816,9 +825,79 @@ def _bpt(t):
     """the best-lineup projection of team t for the live week W (= po_build PT for an unplayed game: the Playoffs pool, optimal)"""
     if t not in _BPT:_BPT[t]=round(sum(p[4] for p in optimal([_FL.mp(q,W) for q in _FL.pool(t,W)]) if p),1)
     return _BPT[t]
-def _pwin(a,b):return _FL.bwinp(_bpt(a),_bpt(b))
+_BLU={}
+def _blu(t):
+    """WP-3: team t's best lineup for the live week W as psim.h2h players (the rows _bpt sums: po_build BEST for an unplayed game)"""
+    if t not in _BLU:_BLU[t]=[dict(pid=p[0],pos=p[1],nfl=p[3],pj=p[4],inj=p[7]) for p in optimal([_FL.mp(q,W) for q in _FL.pool(t,W)]) if p]
+    return _BLU[t]
+def _slu(t):
+    """WP-3: team t's set lineup this week, live (wk file): finished = points, in progress = points + the share of his game left"""
+    o=[]
+    for p in LW['out'][str(RID[t])]['st']:
+        if not p or _emp(p):continue
+        lf=0.0 if lval(p)[1] else float(_LEFT.get(p[3],0.5)) if p[3] in LIVEG and _pw(p)==W else 1.0
+        o.append(dict(pid=p[0],pos=p[1],nfl=p[3],pj=p[4],inj=p[7],pts=p[5],left=lf))
+    return o
+def _pre2(a,b):
+    """WP-3c (decision 4): the playoff live week's game before kickoff, psim.h2h on the lineups as set with the fill rule
+    (fut_lu.setfill; po_build's bracket chips and opened card read the same); the best lineups only when the set lineups are
+    unusable (fut_lu.setok: one WARNING)"""
+    return _PSM.h2h(_FL.setfill(a,W),_FL.setfill(b,W)) if _FL.setok(W) else _PSM.h2h(_blu(a),_blu(b))
+def _pwin(a,b):return _pre2(a,b)[2]
+def _psm(a,b):
+    """WP-3: the playoff week's Sim chip = the card's model before kickoff (_pre2's means)"""
+    x=_pre2(a,b);return x[0],x[1]
+def _plw(a,b):
+    """WP-3: the playoff week's picker bar: before kickoff = the card's Win chance (_pwin); once either team has started, the same
+    model on the set lineups as they stand (points so far + the rest of each game)"""
+    return _PSM.h2h(_slu(a),_slu(b))[2] if _gst(a,b) else _pwin(a,b)
 def _ton(t):return any(lval(p)[1] or p[5]!=0 for p in LW['out'][str(RID[t])]['st'] if p)
 def _gon(a,b):return _ton(a) or _ton(b)
+# WP-3b: started = a starter's NFL game in progress or over (the week file's done / live lists, the rule live.js applies from the
+# scores feed); Playoffs keeps _plive's test (_gon above), see the WP-3b report
+def _tst(t):return any(lval(p)[1] or ((p[3] in DONEG or p[3] in LIVEG) and _pw(p)==W) for p in LW['out'][str(RID[t])]['st'] if p and not _emp(p))
+def _gst(a,b):return _tst(a) or _tst(b)
+def _rbar(a,b):
+    """WP-3b: the regular-season picker bar before kickoff prints the card's Sim win figure (the pre-game sim, one number); once
+    the game has started, the live sim as before"""
+    return _lwin(a,b) if _gst(a,b) else round(_pre(a,b)[2]*100)
+# WP-3 / WP-3b: the pre-game sim's filled starters (psim.json fillpre: [week, team, starter id, fill id]) of this week's games that
+# have not started; the card's SIM SUB row says which bench player the sim counted for a starter projected 0
+_SIML={'Sim pts','Sim win','Best lineup','Win chance'}
+def _opp(t):return next((y if x==t else x for x,y in games if t in (x,y)),None)
+_FPF={};_FPT={}
+for _w,_t,_s,_f in _PSM.run().get('fillpre',[]):
+    try:
+        if _w!=W or _t not in RID or _opp(_t) is None or _gst(_t,_opp(_t)):continue
+        _o=LW['out'][str(RID[_t])];_S=next(p for p in _o['st'] if p and p[0]==_s);_F=next(p for p in _o['bn'] if p and p[0]==_f)
+        _FPF[_s]=(_S,_F);_FPT.setdefault(_t,[]).append((_S,_F))
+    except StopIteration:pass
+def _snm(p):   # the lineup's surname (lcell's rule)
+    x=p[2].split(' ');nm=x[-1]
+    if nm in('Jr.','Sr.','II','III','IV'):nm=x[-2]
+    if p[1]!='DEF' and len(x)>2 and x[-2]=='St.':nm='St. '+nm
+    return nm
+def _ssub(a,b):
+    """WP-3b: the SIM SUB row (one card row, .mcr): per side that team's fills, each a pair - line 1 the bench player counted and his
+    projection (the on-bye list's player line .mbr; no position pill: with it the 1440 Classic card ran within 11.17px of the label,
+    WP-3b report), line 2 "for <starter>" (the card
+    footer's quiet style); a side without a fill shows "–". Names in the lineup's own forms: surname (data-f), the approved LUA form
+    (data-u); team defences by nickname. '' when neither team has a fill"""
+    if not (_FPT.get(a) or _FPT.get(b)):return ''
+    def side(t,cl):
+        L=_FPT.get(t)
+        if not L:return '<span>–</span>'
+        o=''
+        for S,F in L:
+            fu,fs=_snm(F),_snm(S);tt=e(f"The sim counts {F[2]} ({F[4]:.1f}) in place of {S[2]}, who is projected 0.")
+            o+=(f'<span class="msp" title="{tt}" aria-label="{tt}"><span class="mbr">'
+                f'<span><span class="mfn" data-f="{e(fu)}" data-u="{e(_LUA.get(fu,fu))}">{e(fu)}</span> {F[4]:.1f}</span></span>'
+                f'<span class="msf">for <span class="mfn" data-f="{e(fs)}" data-u="{e(_LUA.get(fs,fs))}">{e(fs)}</span></span></span>')
+        return f'<span><span class="mbl {cl}">{o}</span></span>'
+    return f'<div class="mcr msim mss">{side(a,"msl")}<em>Sim sub</em>{side(b,"msr")}</div>'
+# LUA (new_tail.js), the lineup's approved surname forms, read once as text (one source)
+try:_LUA=json.loads(re.search(r"LUA=(\{[^;]*\});",open(P+'new_tail.js',encoding='utf-8').read()).group(1).replace("'",'"'))
+except Exception:_LUA={}
 def _gpk(G,lab,bye=()):
     """picker labels with a round strip before the first game of each round (playoff weeks only); bye = Week 15's byes (first strip)"""
     o='';g0=None
@@ -827,10 +906,10 @@ def _gpk(G,lab,bye=()):
         o+=lab(i,a,b)
     return o
 if PG is None:
-    chips='<div class="mpk muc2" role="tablist" aria-label="Game">'+''.join(prow_(f'mu-{i}',a,b,seed(a),seed(b),streak(a),streak(b),_cur(a),_cur(b),False,rec(a),rec(b),_lwin(a,b),_pj(a),_pj(b),form(a),form(b),_pre(a,b)[:2],_pg(a),_pg(b),_mdone(a,b)) for i,(a,b) in enumerate(games))+'</div>'
+    chips='<div class="mpk muc2" role="tablist" aria-label="Game">'+''.join(prow_(f'mu-{i}',a,b,seed(a),seed(b),streak(a),streak(b),_cur(a),_cur(b),False,rec(a),rec(b),_rbar(a,b),_pj(a),_pj(b),form(a),form(b),None if _gst(a,b) else _pre(a,b)[:2],_pg(a),_pg(b),_mdone(a,b),st=_gst(a,b)) for i,(a,b) in enumerate(games))+'</div>'
 else:   # MU-15b live playoff week: the regular-season tile in every state (win bar _lwin, Sim chip _pre); streak and last 5 include
         # the playoff weeks already played (_pstk / _pfm); a round strip before each round (_gpk)
-    chips='<div class="mpk muc2" role="tablist" aria-label="Game">'+_gpk(PG,lambda i,a,b:prow_(f'mu-{i}',a,b,seed(a),seed(b),_pstk(a,W-1),_pstk(b,W-1),_cur(a),_cur(b),False,rec(a),rec(b),_lwin(a,b),_pj(a),_pj(b),_pfm(a,W-1),_pfm(b,W-1),_pre(a,b)[:2],_pg(a),_pg(b),_mdone(a,b)),_pbyes(W,PG))+'</div>'
+    chips='<div class="mpk muc2" role="tablist" aria-label="Game">'+_gpk(PG,lambda i,a,b:prow_(f'mu-{i}',a,b,seed(a),seed(b),_pstk(a,W-1),_pstk(b,W-1),_cur(a),_cur(b),False,rec(a),rec(b),_plw(a,b),_pj(a),_pj(b),_pfm(a,W-1),_pfm(b,W-1),None if _gst(a,b) else _psm(a,b),_pg(a),_pg(b),_mdone(a,b),st=_gst(a,b),smt=SMTP),_pbyes(W,PG))+'</div>'
 cur='' if FIN and PG is None else f'<div class="mwx mwx-{W}">'+radios+chips+''.join(panel(i,a,b,None,PG[i][3] if PG else None) for i,(a,b) in enumerate(games))+'</div>'
 css=''.join(f'#mu-{i}:checked~.muc2 label[for="mu-{i}"]{{border-color:var(--chalk);box-shadow:inset 0 0 0 1px var(--chalk),var(--sh-hard)}}#mu-{i}:checked~.mup-{i}{{display:block}}' for i in range(len(games) or lg.N//2))   # MU-15b: no games (a past season's page) = main's rules
 # ---------- historical weeks
@@ -946,7 +1025,27 @@ sec+=('<script>(function(){function fit(){document.querySelectorAll(".g4 .gn").f
       'fit();document.addEventListener("change",function(){requestAnimationFrame(fit)});window.addEventListener("resize",function(){requestAnimationFrame(fit)});'
       'if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){document.querySelectorAll(".g4 .gn").forEach(function(el){el.dataset.fw=""});fit()})})()</script>')
 css+=''.join(f'#mw-{w}:checked~.posh .wsv-{w}{{display:inline}}#mw-{w}:checked~.mwx-{w}{{display:block}}@media (min-width:1100px){{#mw-{w}:checked~.mwx-{w}{{display:grid}}}}#mw-{w}:checked~.posh label[for="mw-{w}"]{{background:var(--chalk);color:var(--ink)}}' for w in range(1,WM+1))
-sec+=fcfit('.mux','__fcfM')   # MU-15 B / MU-15b: the card-name rule on every Matchups card (full -> short form -> shrink to 11px)
+sec+=fcfit('.mux','__fcfM')
+# WP-3: the pre-game sim figures leave once a game has started (mstd on the picker label and the card, from the build (_gst) or
+# from live.js on a poll); the SIM SUB row (WP-3b) and its fitter
+css+=('.g4.mstd .g4sim{display:none}.mcard.mstd .msim{display:none}'
+      # SIM SUB row (WP-3b): the on-bye list's .mbl / .mbr declarations (new_head.html), pairs 6px apart, line 2 = .mprev's size and colour
+      '.mcmp .mss>span{font-weight:400}.mcmp .mss .mbl{gap:6px}.mcmp .mss .msp{display:flex;flex-direction:column;gap:2px;min-width:0}'
+      '.mcmp .mss .mbl.msr .msp{align-items:flex-end}.mcmp .mss .mbr,.mcmp .mss .msf,.mcmp .mss>em{white-space:nowrap}'
+      '.mcmp .mss .msf{display:block;font-size:12.5px;color:var(--steel);line-height:1.2}')
+sec+=('<script>(function(){var r=document.createRange();'
+      'function rr(e){r.selectNodeContents(e);return r.getBoundingClientRect()}'
+      'function lines(e){r.selectNodeContents(e);var t={};[].forEach.call(r.getClientRects(),function(x){if(x.width>.5)t[Math.round(x.top)]=1});return Object.keys(t).length}'
+      'function chk(w){var em=w.querySelector(":scope>em"),L=rr(em),S=w.querySelectorAll(":scope>span"),g=1e9,ok=true;'
+      '[].forEach.call(S,function(sp,k){var b=sp.getBoundingClientRect();sp.querySelectorAll(".mbr,.msf").forEach(function(l){var a=rr(l),t=l.classList.contains("mbr")?l.lastElementChild:l;'
+      'if(lines(t)>1||a.right>b.right+.05||a.left<b.left-.05)ok=false;g=Math.min(g,k?a.left-L.right:L.left-a.right)})});return [ok&&g>=12,g]}'
+      'function f(){var R=[];[].forEach.call(document.querySelectorAll(".mux .mss"),function(w){if(!w.offsetParent)return;var c=0,x;'
+      'var B=w.querySelectorAll(".mbr"),F=w.querySelectorAll(".msf"),z=function(v){B.forEach(function(e){v?e.style.setProperty("font-size",v+"px","important"):e.style.removeProperty("font-size")});F.forEach(function(e){v?e.style.setProperty("font-size",Math.max(11,v-1.5)+"px","important"):e.style.removeProperty("font-size")})};z(0);var px=0;'
+      'for(;c<2;c++){w.querySelectorAll(".mfn").forEach(function(n){n.textContent=n.getAttribute(c?"data-u":"data-f")});x=chk(w);if(x[0])break}'
+      'if(c>1){for(px=13.5;px>=11;px-=.5){z(px);x=chk(w);if(x[0])break}if(px<11)px=11}'   # last step, both lines down to the 11px floor (line 2 1.5px under line 1)
+      'R.push([w.closest(".mcard").querySelector(".mch").textContent,c>1?"u":c?"u":"f",px?px+"px":"full size",x[0]?"ok":"STILL OVER",Math.round(x[1]*100)/100])});window.__mss=R}'
+      'f();["change","panebuilt"].forEach(function(n){document.addEventListener(n,function(){requestAnimationFrame(f)})});'
+      'window.addEventListener("resize",function(){requestAnimationFrame(f)});if(document.fonts&&document.fonts.ready)document.fonts.ready.then(f)})()</script>')   # MU-15 B / MU-15b: the card-name rule on every Matchups card (full -> short form -> shrink to 11px)
 if POM:   # MU-15b: round strips in the picker (the Bench strip .msh.lbh, the look's sub-header); spacing: _STRIPCSS
     css+=_STRIPCSS
     sec+=('<script>(function(){function f(){var S=[].filter.call(document.querySelectorAll(".mux .mpk>.msh.mpg"),function(x){return x.offsetParent&&x.querySelector("small.mpb")});'

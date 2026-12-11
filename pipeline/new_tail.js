@@ -623,7 +623,7 @@ document.fonts&&document.fonts.ready.then(()=>requestAnimationFrame(simGap));add
 // ("9:30a", "Sat 8:20p"). A name that does not fit at 12px gets 11px on its own row, then letter-spacing down to -.02em, then its injury tag
 // and then its team logo move to the end of the game line (kept only if the game line still fits), then a fixed approved abbreviation (LUA).
 // A name with no approved form stays at 11px / -.02em and is reported (window.__luReport, needsForm). BN is a line in the position tile.
-const LUA={'Croskey-Merritt':'Croskey-M','McCaffrey':'McCaff.','Rodriguez':'Rodrig.','Monangai':'Monang.','Henderson':'Henders.','Montgomery':'Montgom.','Hockenson':'Hocken.'};  // approved by Nicklaus, 2026-11-06 (Montgom., Hocken., Croskey-M without the period: 2026-11-14)
+const LUA={'Croskey-Merritt':'Croskey-M','Smith-Njigba':'Smith-N.','McCaffrey':'McCaff.','Rodriguez':'Rodrig.','Monangai':'Monang.','Henderson':'Henders.','Montgomery':'Montgom.','Hockenson':'Hocken.'};  // approved by Nicklaus, 2026-11-06 (Montgom., Hocken., Croskey-M without the period: 2026-11-14)
 const LUR=[];  // what the last pass did, for QA (window.__luReport)
 const luOver=e=>e.scrollWidth>e.clientWidth+.5;
 function luShort(g){const w=g.querySelector('.gwhen');if(!w||w.dataset.full)return false;const f=w.textContent,ab=f.replace(/(\d)(?::(\d\d))?\s?([AP])M/,(x,h,mm,ap)=>h+(mm?':'+mm:'')+ap.toLowerCase());

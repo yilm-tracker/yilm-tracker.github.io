@@ -55,6 +55,23 @@ def _slots():
     except Exception:pass
     try:return [x for x in json.load(open(P+'pull8a.json'))['pos'] if x not in('BN','IR','TAXI')],_FLX
     except Exception:return [],_FLX
+def fillrule(st,bn,TAG,started=None):
+    """(WP-2) the set starters st (rows [pid, pos, name, nfl, proj, ...]) with every starter projected 0 (game not started) replaced
+    by his roster's best-projected bench player at his position: not IR / taxi (TAG), not starting or already used, projection > 0,
+    eligible for the slot (_slots); started(p) (live sim): the bench player's game not started either. Returns (starters,
+    [[starter id, fill id], ...]). The ONE fill rule: the season sim's fillst and the playoff live week's set-lineup win % (WP-3c)"""
+    SL,FX=_slots()
+    def elig(i,pos):
+        s=SL[i] if i<len(SL) else None;return s is None or s==pos or pos in FX.get(s,())
+    st=list(st);fl=[];used={p[0] for p in st if p}
+    for i,p in enumerate(st):
+        if not p or p[4]>0 or not p[1] or p[0] in ('0',''):continue
+        if started and started(p):continue
+        c=[q for q in bn if q and q[1]==p[1] and q[4]>0 and q[0] not in used and TAG.get(q[0],'') not in ('IR','TX')
+           and elig(i,q[1]) and not (started and started(q))]
+        if c:
+            q=max(c,key=lambda q:q[4]);st[i]=q;used.add(q[0]);fl.append([p[0],q[0]])
+    return st,fl
 def _sd(pos,mu):
     k,b=SDK.get(pos,(3.0,.35));return k*np.power(np.maximum(mu,0.5),b)
 def _draw(mu,sd,pos,nfl,rng,n,Z,teams):
@@ -66,6 +83,35 @@ def _draw(mu,sd,pos,nfl,rng,n,Z,teams):
     s2=np.log1p((sd/np.maximum(mu,1e-6))**2);s=np.sqrt(s2)
     x=np.maximum(mu,0)[None,:]*np.exp(s[None,:]*z-s2[None,:]/2)
     return np.where(mu[None,:]>0,x,0.0)
+# WP-3 (2026-12-11): one game, lineup A v lineup B, from the same player model as the season sim (SDK spread, LOAD shared NFL-team
+# factor, MISS injury tags, lognormal draws, NSIM runs). A player is a dict: pid, pos, nfl, pj (pre-game projection), inj (Sleeper
+# injury status), and for the live week pts (points so far) and left (share of his game still to play: 1 = not started, 0 = finished).
+# Finished = his points; in progress = points + a draw for the rest of his game (as current_week); not started = a full draw (an Out /
+# Doubtful tag can zero it). Fixed seed, players sorted by id and the two sides in a fixed order, so the same inputs always give the
+# same figures and h2h(A,B) mirrors h2h(B,A). Returns (mean A, mean B, A's win % clamped 1-99). Readers: the Playoffs win chance
+# (bracket chips, opened card, matchup builder: po_build.winp) and Matchups' playoff weeks (picker bar, Sim chip, card Win chance)
+_H2H={}
+def _pk(L):return tuple(sorted((str(p['pid']),p['pos'],p.get('nfl') or '',round(float(p['pj']),4),p.get('inj') or '',round(float(p.get('pts',0.0)),4),round(float(p.get('left',1.0)),4)) for p in L if p))
+def h2h(A,B,n=NSIM,seed=13):
+    ka,kb=_pk(A),_pk(B)
+    if ka>kb:mb,ma,pb=h2h(B,A,n,seed);return ma,mb,100-pb
+    if (ka,kb,n,seed) in _H2H:return _H2H[(ka,kb,n,seed)]
+    rng=np.random.default_rng(seed)
+    nfl=sorted({x[2] for x in ka+kb if x[2]});NT={t:i for i,t in enumerate(nfl)}
+    Z=rng.standard_normal((n,max(1,len(nfl))))
+    def side(K):
+        fixed=0.0;mu=[];sd=[];pos=[];tm=[];miss=[]
+        for pid,ps,tmn,pj,inj,pts,lf in K:
+            if lf<=0:fixed+=pts;continue
+            if lf<1:fixed+=pts
+            m=pj*lf
+            if m>0:mu.append(m);sd.append(float(_sd(ps,pj))*float(np.sqrt(lf)));pos.append(ps);tm.append(tmn);miss.append(MISS.get(inj,0.0) if lf>=1 else 0.0)
+        x=_draw(mu,sd,pos,tm,rng,n,Z,NT) if mu else np.zeros((n,0))
+        if mu:x=x*(rng.random(x.shape)>=np.array(miss)[None,:])
+        return fixed+x.sum(1)
+    SA=side(ka);SB=side(kb)
+    r=(float(SA.mean()),float(SB.mean()),max(1,min(99,round(float((SA>SB).mean())*100))))
+    _H2H[(ka,kb,n,seed)]=r;return r
 def run():
     k=_key()
     if os.path.exists(P+'psim.json'):
@@ -108,18 +154,10 @@ def run():
         best-projected bench player at his position: not IR / taxi, not starting or already used, projection > 0, eligible for the
         slot; live: the bench player's game not started either. Returns (starters, [[starter id, fill id], ...]); the page's lineup
         is untouched"""
-        o=LW['out'][str(D.RID[t])];st=list(o['st']);fl=[]
+        o=LW['out'][str(D.RID[t])]
         if live:done=set(LW.get('done',[]));lv=set(LW.get('live',[]))
         def started(p):return bool(p[8] if len(p)>8 else p[3] in done) or p[3] in lv
-        used={p[0] for p in st if p}
-        for i,p in enumerate(st):
-            if not p or p[4]>0 or not p[1] or p[0] in ('0',''):continue
-            if live and started(p):continue
-            c=[q for q in o['bn'] if q and q[1]==p[1] and q[4]>0 and q[0] not in used and TAG.get(q[0],'') not in ('IR','TX')
-               and elig(i,q[1]) and not (live and started(q))]
-            if c:
-                q=max(c,key=lambda q:q[4]);st[i]=q;used.add(q[0]);fl.append([p[0],q[0]])
-        return st,fl
+        return fillrule(o['st'],o['bn'],TAG,started if live else None)
     FILL=[];FILLPRE=[]
     def _sdv(pos,mu):return np.array([_sd(p,m) for p,m in zip(pos,mu)]) if mu else np.array([])
     def current_week(Z):

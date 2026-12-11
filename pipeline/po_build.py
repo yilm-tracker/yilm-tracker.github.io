@@ -41,9 +41,12 @@ _RN=dict(lg.RN)
 AW={(_RN[int(r)],int(w)):v[1] for w,d in (ACT or {}).get('w',{}).items() for r,v in d.items()}
 PT.update(AW)
 FINAL=any(k[1]==17 for k in AW)  # championship played: the bracket is the result, no projections
-def winp(a,b,w):
+def winp(a,b,w,sl=False):
+    """sl (WP-3c, decision 4): a game of the live week PW (bracket chips, opened card) = psim.h2h on the lineups as set with the
+    fill rule (fut_lu.setfill, the same figure as Matchups' tile and card); later rounds and the matchup builder: the best lineups"""
     if (a,w) in AW and (b,w) in AW:return 100 if AW[(a,w)]>AW[(b,w)] else 0
-    return _FLW.bwinp(PT[(a,w)],PT[(b,w)])   # MU-15: the one formula (fut_lu.bwinp), shared with Matchups' playoff weeks
+    if sl and PW and w==PW and not FINAL and _FLW.setok(w):return MB._PSM.h2h(_FLW.setfill(a,w),_FLW.setfill(b,w))[2]
+    return MB._PSM.h2h(BEST[(a,w)],BEST[(b,w)])[2]   # WP-3: the one model (psim.h2h on the two best lineups), shared with Matchups' playoff weeks
 INJ={'Questionable':'Q','Doubtful':'D','Out':'O','IR':'IR'}
 def cell(q,side):
     if q is None:return f'<span class="cn {side}"></span><span class="cv {side}"></span>'
@@ -87,14 +90,14 @@ def _lineup(a,b,w,k='p'):
     h=('<div class="lus">'+hdr+'<div class="lus-a">'+''.join(o)+'</div>'+MB.optblock([p for p in sa if p],[p for p in sb if p],pa,pb,ta,tb,True,'<div class="msh lbh"><b>Bench</b><i></i><small>active players, projected</small></div>',lambda p:p[4]>0,fut=True,xb=xb)+'</div>')
     return _rl(h,k)
 def form(t,n=5):return ''.join(f'<i class="fm {"w" if x[2]>x[3] else "l"}"></i>' for x in WK[t][-n:])
-def card(a,b,w,label,live=False,ab=False):
+def card(a,b,w,label,live=False,ab=False,sl=False):
     """live (PD-4b-b): the opened game is live (its panel is the current-week lineups) and either team has started: no Best lineup /
     Win chance rows (pre-game figures beside live points). ab (OC-1): the bracket's opened card writes each name with _fab (data-f /
     data-ab, as fcard), so FCFIT takes the approved short form when the full name would take two lines"""
     def side(x,cl):
         sd=seed(x);tag=f'<span class="pos sd">Seed {sd}</span>' if sd<=6 else f'<span class="pos sd out">#{sd} · out</span>'
         return f'<div class="mus {cl}">{chip(sd)}<b{_fab(x) if ab else ""}>{e(x)}</b><span class="mrec">{T[x][0]}-{T[x][1]}</span><span class="mform">{form(x)}</span></div>'
-    pa=winp(a,b,w);pb=100-pa
+    pa=winp(a,b,w,sl);pb=100-pa
     rows=[('Best lineup',f'{PT[(a,w)]:.1f}',f'{PT[(b,w)]:.1f}',PT[(a,w)],PT[(b,w)]),
           ('Win chance',f'{pa}%',f'{pb}%',pa,pb),
           ('PF / wk',f'{T[a][5]:.1f}',f'{T[b][5]:.1f}',T[a][5],T[b][5]),
@@ -110,17 +113,10 @@ def card(a,b,w,label,live=False,ab=False):
     return (f'<div class="mcard"><div class="mch"><span>{label}</span></div>'
             f'<div class="mvs">{side(a,"msl")}<span class="mv2">vs</span>{side(b,"msr")}</div><div class="mcmp">{cmp}</div>{pv}</div>')
 # ---------- bracket
-S=H[:6]
-def win(a,b,w):return a if PT[(a,w)]>=PT[(b,w)] else b
-q1=(S[2],S[5]);q2=(S[3],S[4])
-w1=win(*q1,15);w2=win(*q2,15)
-s1=(S[0],w2);s2=(S[1],w1)
-f=(win(*s1,16),win(*s2,16))
-import finals as _FNL   # MU-15b: game labels from finals.RLAB (one source with Matchups' playoff weeks; same strings as before)
-GAMES=[('qf1',15,q1,_FNL.RLAB[15]),('qf2',15,q2,_FNL.RLAB[15]),('sf1',16,s1,_FNL.RLAB[16]),('sf2',16,s2,_FNL.RLAB[16]),('fin',17,f,_FNL.RLAB[17])]
 def team_line(t,w,winner,proj_tag=False):
     return (f'<span class="bt{" bw" if t==winner else ""}">{chip(seed(t))}<span class="bn">{e(SHORT[t])}</span>'
             f'{"<i class=bpj>proj.</i>" if proj_tag else ""}<b>{PT[(t,w)]:.1f}</b></span>')
+import finals as _FNL
 RLAB=_FNL.RLAB
 def gtile(k,w,pair,lab):
     a,b=pair;wn=win(a,b,w)
@@ -184,6 +180,21 @@ def _plive(t,w):
         try:return _pwlive(t)
         except Exception as _ex:print(f'WARNING po_build: Week {PW} live row of {t} not used ({type(_ex).__name__}: {_ex})',file=sys.stderr)
     return 0.0,PT[(t,w)],False
+# the bracket's pairings (moved below _plive, WP-3c review: win() reads the live week's started state and set-lineup win %)
+S=H[:6]
+def win(a,b,w):
+    """the team that advances from game (a, b) of week w: a played game = its winner (PT holds the scores); a game of the live week PW
+    that has not started (WP-3c review) = the higher set-lineup win % (winp(..., sl=True), the figure its card and chips show;
+    exactly 50 = the better seed); otherwise the higher best-lineup total (ties: the first team, the better seed)"""
+    if w==PW and not FINAL and not ((a,w) in AW and (b,w) in AW) and not (_plive(a,w)[2] or _plive(b,w)[2]) and _FLW.setok(w):
+        p=winp(a,b,w,True);return a if p>50 or (p==50 and seed(a)<seed(b)) else b
+    return a if PT[(a,w)]>=PT[(b,w)] else b
+q1=(S[2],S[5]);q2=(S[3],S[4])
+w1=win(*q1,15);w2=win(*q2,15)
+s1=(S[0],w2);s2=(S[1],w1)
+f=(win(*s1,16),win(*s2,16))
+import finals as _FNL   # MU-15b: game labels from finals.RLAB (one source with Matchups' playoff weeks; same strings as before)
+GAMES=[('qf1',15,q1,_FNL.RLAB[15]),('qf2',15,q2,_FNL.RLAB[15]),('sf1',16,s1,_FNL.RLAB[16]),('sf2',16,s2,_FNL.RLAB[16]),('fin',17,f,_FNL.RLAB[17])]
 # PD-4b (2026-12-05): the opened game panel of an unplayed game of the live week PW shows Matchups' current-week lineups
 # (mu_build.lineups with the Playoffs control rows: live points per row, Points band with the live projection, real slate
 # statuses and Needs over proj, Bench / IR / Taxi from the week file), from the same source as the card (_plive): Week 15 =
@@ -252,13 +263,13 @@ def _known(k,t):
 # and either team started (_plive). Built before the bracket so _livelu runs once per game.
 _LL={k:_livelu(a,b,w) for k,w,(a,b),lab in GAMES if not (FINAL or _GD(a,b,w))}
 _ON={k:bool(_LL[k]) and (_plive(a,w)[2] or _plive(b,w)[2]) for k,w,(a,b),lab in GAMES if k in _LL}
-br,BRCSS,_RH=po_cols.build(S,GAMES,win,winp,PT,_BN,seed,e,tone,(lambda a,b,w:f'+{abs(PT[(a,w)]-PT[(b,w)]):.1f}') if FINAL else None,
+br,BRCSS,_RH=po_cols.build(S,GAMES,win,lambda a,b,w:winp(a,b,w,True),PT,_BN,seed,e,tone,(lambda a,b,w:f'+{abs(PT[(a,w)]-PT[(b,w)]):.1f}') if FINAL else None,
                            av=lambda t:f'av-{MB._AVR[t]}' if t in MB._AVR else '',live=_plive,done=lambda a,b,w:(a,w) in AW and (b,w) in AW,AB=_BA,line=BKLINE,known=_known,chipfit=True,nowp=lambda k:_ON.get(k,False))
 def _upan(k,w,a,b,lab):
     """an unplayed game's opened panel: the card + the live-week lineups (_livelu, PD-4b) or the projection panel. One decision for
     both: only a panel _livelu builds drops the card's pre-game rows, and only once either team has started (PD-4b-b)"""
     L,on=_LL[k],_ON[k]   # OC-1: the decision made once before the bracket (the card's chips follow it)
-    return f'<div class="bkp bkp-{k}">{card(a,b,w,f"Week {w} · {lab}"+("" if _known(k,a) and _known(k,b) else " · Projected"),on,ab=True)}{L or lineup(a,b,w,"b")}</div>'
+    return f'<div class="bkp bkp-{k}">{card(a,b,w,f"Week {w} · {lab}"+("" if _known(k,a) and _known(k,b) else " · Projected"),on,ab=True,sl=True)}{L or lineup(a,b,w,"b")}</div>'
 # OC-1: FCFIT also whenever an unplayed opened card holds a name with an approved short form (was: only once a result exists)
 _FCX=bool(AW) or any(_fab(t) for k,w,(a,b),lab in GAMES if not (FINAL or _GD(a,b,w)) for t in (a,b)) or (not FINAL and any(_fab(t) for t in H))   # MU-15 B: the builder's card too
 bpan=''.join(f'<div class="bkp bkp-{k}">{fcard(a,b,w,f"Week {w} · {lab} · Final")}{flineup(a,b,w)}</div>' if FINAL or _GD(a,b,w) else _upan(k,w,a,b,lab) for k,w,(a,b),lab in GAMES)

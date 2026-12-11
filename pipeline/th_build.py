@@ -152,7 +152,8 @@ def data_view(t):
     while k<len(strk) and strk[-k-1]==strk[-1]:k+=1
     o.append('<div class="tqhero">'
              f'<div class="tqid"><span class="tqsd {tone(sd)}">{sd}</span><div><b>{e(t)}</b><span>{x[0]}-{x[1]} · <i class="stk {strk[-1].lower()}">{strk[-1]}{k}</i> · {x[5]:.1f} PF/wk</span></div></div>'
-             +hero_tiles(t,sd,x,O)+'</div>')
+             +hero_tiles(t,sd,x,SB.PS['teams'][t])+   # WP-3: the player sim's figures (= Standings Season sim), was the team model (sx_data.odds)
+             '</div>')
     apr={u:T[u][10]/(T[u][10]+T[u][11]) for u in TEAMS};lk={u:T[u][12] for u in TEAMS}
     o.append('<div class="tqkg">'
              +kpi('Points for',f'{x[3]:.1f}',x[4])+kpi('Points against',f'{x[6]:.1f}',x[7],' <span class="tqkn">most = 1st</span>',neutral=True)

@@ -59,11 +59,36 @@ def _lsrc():
         except Exception:pass
         _SRC.append(x)
     return _SRC[0]
-def bwinp(x,y):
-    """MU-15 (2026-12-09): the bracket card's win chance (%) from the two best-lineup projections x, y (po_build.winp for an unplayed
-    game; Matchups' playoff weeks before kickoff). One formula for both; a later "win % job" replaces it in one place."""
-    import math;sd=0.215*(x+y)
-    return round(100*0.5*(1+math.erf((x-y)/sd/math.sqrt(2)))) if sd else 50
+_SOK={}
+def setok(w):
+    """WP-3c: the lineups as set for week w are usable for the win %: setlineup()'s file (_lsrc) is week w's (wk<G+1>.json in
+    Week 15, wk<PW>.json in Weeks 16-17) and passes wkcheck. Otherwise False and one WARNING (callers then use the best lineup)."""
+    if w not in _SOK:
+        import sys
+        try:
+            x=_lsrc()
+            if not (w==G+1 or x is not _W8):raise ValueError(f'the set lineups are Week {G+1}\'s')
+            wkcheck(x,w);_SOK[w]=True
+        except Exception as ex:
+            print(f'WARNING fut_lu: Week {w} win % from the best lineups ({type(ex).__name__}: {ex})',file=sys.stderr);_SOK[w]=False
+    return _SOK[w]
+def setfill(t,w):
+    """WP-3c (decision 4, Nicklaus 2026-12-11): team t's lineup as set for week w (setlineup), with psim's fill rule (fillrule: a
+    starter projected 0 replaced by the best-projected eligible bench player, pool() = no IR / taxi), as psim.h2h players"""
+    import psim
+    st=setlineup(t,w)
+    # a set starter missing from rosters.json (setlineup prints him as an empty slot) is still the player Sleeper has in that slot:
+    # counted from the week file's row (the page's lineup shows him), not as 0 (WP-3c review: the 2025 fixtures' end-of-season
+    # rosters dropped 1-3 Week 15 starters a team, e.g. YILM TonyNoDimes' Lamar Jackson, so the win % read 0 for them)
+    src=(_lsrc().get('out') or {}).get(str(RID[t]),{}).get('st') or []
+    for i,q in enumerate(st):
+        if q is None and i<len(src) and src[i] and src[i][0] not in ('0',''):
+            p=src[i]   # the week file's own projection (po_proj.json covers rostered players only: proj() fell back to points per game)
+            st[i]=dict(pid=p[0],name=p[2],pos=p[1],nfl=p[3],pj=float(p[4] or 0),opp=p[6] if len(p)>6 else None,gp=0,inj=INJM.get(p[0]))
+    ids={q['pid'] for q in st if q}
+    row=lambda q:[q['pid'],q['pos'],q['name'],q['nfl'],q['pj'],0,q['opp'],q['inj']] if q else None
+    s,_=psim.fillrule([row(q) for q in st],[row(q) for q in pool(t,w) if q['pid'] not in ids],{})
+    return [dict(pid=p[0],pos=p[1],nfl=p[3],pj=p[4],inj=p[7]) for p in s if p and p[0] not in ('0','')]
 def ppg(pid):
     a=A.get(pid)
     if not a:return 0.0,0

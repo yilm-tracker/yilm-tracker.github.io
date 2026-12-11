@@ -78,6 +78,23 @@
       });
     });
   }
+  // WP-3 (2026-12-11): once any starter of either team is in progress or finished, that game's pre-game sim figures (the picker's
+  // Sim chip, the card's Sim pts / Sim win or, in a playoff week, Best lineup / Win chance: every .msim) leave for the rest of the
+  // page load: class mstd on the game's picker label and card (the build sets the same class when it already knows, mu_build _gon).
+  // Keys only ("week:game"), never element references; never throws
+  var SD={};
+  function tm(el){var cn=el.previousElementSibling;while(cn&&!cn.classList.contains('cn'))cn=cn.previousElementSibling;var g=cn&&cn.querySelector('.gp[data-t]');return g?g.dataset.t:null}
+  function sim(st){try{
+    var wx=document.querySelector('.mwx-'+W);if(!wx)return;
+    wx.querySelectorAll(':scope>.mup').forEach(function(mp){
+      var m=/(?:^|\s)mup-(\d+)(?:\s|$)/.exec(mp.className);if(!m)return;var k=W+':'+m[1];
+      if(!SD[k]){var on=false;mp.querySelectorAll('.lus-a>.lpv .cv[data-x]').forEach(function(el){if(on)return;var t=tm(el),s=t&&st[t];
+        if(s==='in'||s==='post'||el.querySelector('.fs.up,.fs.dn,.fs.lv'))on=true});if(on)SD[k]=1}
+      if(SD[k]){var c=mp.querySelector(':scope>.mcard'),l=wx.querySelector('label[for="mu-'+m[1]+'"]');if(c)c.classList.add('mstd');if(l)l.classList.add('mstd');
+        // WP-3c: the card carries data-lv = its header: "· Live" while started and not final (Nicklaus 2026-12-11)
+        if(c&&c.dataset.lv!==undefined){var fin=true,any=false;mp.querySelectorAll('.lus-a>.lpv .cv[data-p]').forEach(function(el){any=true;var t=tm(el),s=t&&st[t];
+          if(!(s==='post'||el.querySelector('.fs.up,.fs.dn')))fin=false});var h=c.querySelector('.mch>span'),v=c.dataset.lv+(fin&&any?'':' \u00b7 Live');if(h&&h.textContent!==v)h.textContent=v}}
+    })}catch(e){}}
   function apply(st,mt,lf){
     var pp={},tot={},live=0,done=0;
     mt.forEach(function(m){tot[m.roster_id]=m.points;for(var k in (m.players_points||{}))pp[k]=m.players_points[k]});
@@ -97,6 +114,7 @@
       if(z&&stats[pid]!==undefined){var h=statline(z.dataset.pos,stats[pid]);if(h){z.innerHTML=h;z.className='sln '+(z.className.indexOf('sla')>=0?'sla':'slb')}}
     });
     proj(st,pp,lf||{});
+    sim(st);
     document.querySelectorAll('.muc2 .sc[data-r]').forEach(function(sp){var r=+sp.dataset.r;if(tot[r]!==undefined&&tot[r]>0)sp.textContent=f1(tot[r])});  // game picker
     if(window.luFit)requestAnimationFrame(window.luFit);  // 2026-11-06: game lines changed (Live / Final): refit the lineup sizes
     document.querySelectorAll('.ltot [data-r]').forEach(function(sp){var r=+sp.dataset.r,b=sp.querySelector('.lt-v');if(b&&tot[r]!==undefined&&tot[r]>0)b.textContent=f1(tot[r])});
