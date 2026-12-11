@@ -1,7 +1,19 @@
 name: Build and publish site
+run-name: ${{ inputs.tag || github.event_name }}
 
 on:
   workflow_dispatch:
+    inputs:
+      mode:
+        description: not read by the build (kept so the run clock dispatches both sites the same way)
+        required: false
+        default: weekly
+        type: string
+      tag:
+        description: run title (the run clock sets daily / live)
+        required: false
+        default: ''
+        type: string
   push:
     branches: [main]
     paths: ['pipeline/**', '.github/workflows/site.yml']
@@ -118,9 +130,9 @@ jobs:
             mkdir -p site/$Y && cp archive/$Y/index.html site/$Y/index.html
           done
       - name: Save the current season's capture to the repo
-        # Tuesday weekly run, the daily 8:30 AM ET run, pushes and manual runs only (not the 10-minute game-window runs), so the repo always holds
+        # Tuesday weekly run, the daily 8:30 AM ET run, pushes and manual runs only (not the 10-minute game-window runs, nor the run clock's tag=live runs), so the repo always holds
         # the latest completed week for local builds and checks. [skip ci] keeps it from triggering another build.
-        if: github.event_name != 'schedule' || github.event.schedule == '17 10 * * 2' || github.event.schedule == '23 11 * * *' || github.event.schedule == '23 12 * * *'
+        if: (github.event_name != 'schedule' || github.event.schedule == '17 10 * * 2' || github.event.schedule == '23 11 * * *' || github.event.schedule == '23 12 * * *') && inputs.tag != 'live'
         continue-on-error: true
         run: |
           CUR=$(python3 -c "import json;print(json.load(open('pipeline/seasons.json'))['current'])")

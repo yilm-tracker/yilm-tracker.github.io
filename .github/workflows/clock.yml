@@ -1,0 +1,54 @@
+name: Run clock
+
+# Brief RR-2 (2026-12-11). GitHub starts only part of site.yml's scheduled runs, and late (about 6% of the live crons
+# since 29 Nov; no daily run 4-11 Dec). This workflow keeps the time itself in .github/clock.py (America/New_York) and
+# dispatches site.yml: the daily refresh from 07:23 ET (run title 'daily') and a live run every 10 minutes inside the
+# live windows (run title 'live'). The crons below are wake-ups only: which cron arrived never decides anything, and
+# clock.py exits at once while an older clock run is active. A run hands over to a fresh one at 320 minutes.
+# site.yml keeps its own schedule and gate: if this workflow never runs, both sites behave as before.
+# Identical in both repos.
+
+on:
+  workflow_dispatch:
+    inputs:
+      handover:
+        description: run id of the clock run that handed over (set by clock.py)
+        required: false
+        default: ''
+        type: string
+  schedule:
+    - cron: '37 * * * *'
+    # the hours of site.yml's live lines (UTC), offset 7 minutes from its own marks
+    - cron: '7-57/10 0-5 * * 5'
+    - cron: '7-57/10 13-23 * * 0'
+    - cron: '7-57/10 0-5 * * 1'
+    - cron: '7-57/10 0-5 * * 2'
+    - cron: '7-57/10 17-23 * 12 6'
+    - cron: '7-57/10 0-5 * 12 0'
+    - cron: '7-57/10 16-23 * 11 4'
+    - cron: '7-57/10 17-23 * 11,12 5'
+    - cron: '7-57/10 0-5 * 11,12 6'
+    - cron: '7-57/10 17-23 * 12 3'
+    - cron: '7-57/10 0-5 * 12 4'
+    # around the daily refresh (07:23 ET = 11:23 UTC EDT / 12:23 UTC EST)
+    - cron: '53 11 * * *'
+    - cron: '53 12 * * *'
+    - cron: '23 13 * * *'
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  clock:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: .github, sparse-checkout-cone-mode: false }
+      - name: Clock
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          HANDOVER: ${{ inputs.handover }}
+        run: python3 .github/clock.py
