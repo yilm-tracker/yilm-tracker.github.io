@@ -3,8 +3,9 @@
 
 GitHub starts only part of site.yml's scheduled runs, and late. This script, started by clock.yml, keeps the time
 itself (America/New_York, so daylight saving needs no second cron) and dispatches site.yml: the daily refresh from
-07:23, and a live run every 10 minutes inside the live windows below. clock.yml's crons only wake it up: which cron
-arrived never decides anything. Runs started by workflow_dispatch are not scheduled starts.
+07:23, and a live run every 10 minutes inside the live windows below (from the season's schedule since RR-3).
+clock.yml's crons only wake it up: which cron arrived never decides anything. Runs started by workflow_dispatch are
+not scheduled starts.
 
 The decision functions (window, next_mark, daily, live, run) take times and run lists as arguments, so they can be
 tested with a fake clock; the gh calls are in class GH at the bottom. A failed gh call prints one WARNING line and the
@@ -31,17 +32,20 @@ RECHECK = timedelta(minutes=10)   # look again after a daily dispatch, or after 
 ACTIVE = {'queued', 'in_progress', 'waiting', 'pending', 'requested'}
 QUEUED = {'queued', 'waiting', 'pending', 'requested'}
 
-# Live windows = site.yml's live cron lines as they fall in New York winter time (EST), written once.
-# (weekday Mon=0, start, end; an end not after the start is on the next day; months of the start day, None = all)
-WINDOWS = (
-    (3, (19, 0), (1, 0), None),       # Thursday night          '*/10 0-5 * * 5'
-    (6, (9, 0), (1, 0), None),        # Sunday + Sunday night   '*/10 13-23 * * 0', '*/10 0-5 * * 1' (8 AM hour left out, as the gate)
-    (0, (19, 0), (1, 0), None),       # Monday night            '*/10 0-5 * * 2'
-    (5, (12, 0), (1, 0), (12,)),      # December Saturday       '*/10 17-23 * 12 6', '*/10 0-5 * 12 0'
-    (3, (11, 0), (19, 0), (11,)),     # November Thursday day   '*/10 16-23 * 11 4'
-    (4, (12, 0), (1, 0), (11, 12)),   # Nov / Dec Friday        '*/10 17-23 * 11,12 5', '*/10 0-5 * 11,12 6'
-    (2, (12, 0), (1, 0), (12,)),      # December Wednesday      '*/10 17-23 * 12 3', '*/10 0-5 * 12 4'
+# Live windows from the season's schedule (BBP pipeline/kick.json, Weeks 1-17; brief RR-3, 2026-12-12).
+# New York wall time; an end not after the start is on the next day (weekday Mon=0).
+# One-off days before 13 Dec 2026 are not listed. Outside SEASON there is no live window (the daily run goes on).
+# Rewrite the three tables when the next season's schedule is out.
+SEASON = ((2026, 9, 9), (2027, 1, 4))     # first and last New York date on which a window may START
+WEEKLY = (
+    (3, (19, 0), (1, 0)),                 # Thursday night (kickoff 20:15)
+    (6, (9, 0), (1, 0)),                  # Sunday (09:30 international games some weeks; 13:00 to 20:20)
+    (0, (19, 0), (1, 0)),                 # Monday night (kickoff 20:15)
 )
+DATES = {
+    (2026, 12, 19): ((16, 0), (1, 0)),    # Sat, Week 15: 17:00 and 20:20
+    (2026, 12, 25): ((12, 0), (1, 0)),    # Fri, Week 16: 13:00, 16:30, 20:15
+}
 
 
 def ts(s):
@@ -64,11 +68,13 @@ def daily_at(d):
 
 def spans(d):
     """Live windows that start on New York date d, as (start, end) in UTC."""
-    out = []
-    for wd, s, e, months in WINDOWS:
-        if d.weekday() == wd and (months is None or d.month in months):
-            out.append((at(d, s), at(d + timedelta(days=1) if e <= s else d, e)))
-    return out
+    key = (d.year, d.month, d.day)
+    if key < SEASON[0] or key > SEASON[1]:
+        return []
+    pair = [(s, e) for wd, s, e in WEEKLY if d.weekday() == wd]
+    if key in DATES:
+        pair.append(DATES[key])
+    return [(at(d, s), at(d + timedelta(days=1) if e <= s else d, e)) for s, e in pair]
 
 
 def window(t):
