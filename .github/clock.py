@@ -107,13 +107,16 @@ def next_mark(t):
 def daily(t, runs, sent):
     """Daily decision at t. runs = site.yml runs titled 'daily' created today (New York date); sent = time of this
     process's last daily dispatch (it may not be listed yet). -> (decision, time or None):
-    before (due at), done, pending (sent, not listed yet), gave_up, retry (at), dispatch."""
+    before (due at), done, running (a daily run is queued or in progress: look again later), pending (sent, not
+    listed yet), gave_up, retry (at), dispatch."""
     d = nyday(t)
     due = daily_at(d)
     if t < due:
         return 'before', due
-    if any(r['status'] in ACTIVE or r.get('conclusion') == 'success' for r in runs):
+    if any(r.get('conclusion') == 'success' for r in runs):
         return 'done', None
+    if any(r['status'] in ACTIVE for r in runs):
+        return 'running', None
     if sent and nyday(sent) == d and t - sent < timedelta(minutes=15) and not any(
             ts(r['createdAt']) >= sent - timedelta(seconds=60) for r in runs):
         return 'pending', None
@@ -186,6 +189,9 @@ def run(io):
                                f'daily failed {DAILY_TRIES} times today: no more tries')
                     elif k == 'pending':
                         st['dnext'] = t + RECHECK
+                    elif k == 'running':
+                        st['dnext'] = t + RECHECK
+                        io.log(t, f"daily in progress: next check {hm(st['dnext'])}")
                     elif k == 'retry':
                         st['dnext'] = x
                         io.log(t, f'daily failed once: retry at {hm(x)}')
@@ -272,7 +278,8 @@ class GH:
             return None
 
     def clocks(self):
-        return self.runs('clock.yml', 20)
+        # up to about 41 wake-ups can start inside one clock's 320 minutes: 20 could push the active clock off the list
+        return self.runs('clock.yml', 100)
 
     def site_recent(self):
         return self.runs('site.yml', 20)
