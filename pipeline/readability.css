@@ -1538,3 +1538,18 @@ html .pts{--ptf1:17px;--ptf2:15px;--ptfh:15px;--ptfi:15px;--ptfc:13.5px;--ptf3:1
    Bench / IR / Taxi blocks (--slm), now span the panel = the card and the Points band (16-456). Matchups unchanged. */
 .pane-po :is(.bkx,.ppx,.ppn) .lus .cr.lu{margin-inline:0}
 .pane-po :is(.bkx,.ppx,.ppn) :is(.lus-a,.lus-o,.lsv){--slm:0px}
+
+/* 2026-12-14 CT-1 CHIP CONTRAST, VARIANT C (YILM only). Colour only: no box, size, font or spacing change. Every chip of the
+   rank-chip family (.ch, .ch.tqdr, toned .rkb, picker seed .g4 .gsd, Playoffs › Schedule .psk2 and its key) takes ONE dark fill, the
+   value-tile recipe of the Drafts points tile (.dftl: --row-divider); digits keep main's colours (neutral --steel, green --win, red
+   --loss, gold #F4C451; .psk2 / key take --win / --loss in place of their literals); rings unchanged except the red ones (below). No new token. Bracket chips
+   (.pbsd, BL-1b) and the neutral desktop-table .rkb (--chalk) keep their own rules.
+   Ship pass (CT-1d): chips on an --ink ground (game cards .mcard, Matchups picker tile label.g4) take --frame instead: --row-divider
+   on --ink is 1.05:1, --frame 1.24:1 (deliberate second job for --frame, DESIGN §2). The red rings (red-last, .psk2.b and its key)
+   take --loss's hue at their old alpha (55% / 60%) so ring and digit are one red. */
+.ch:not(.pbsd),.thp .ch:not(.pbsd),.thp .ch.gold,.g4 .gsd,.rkb:is(.g,.b,.gold){background:var(--row-divider)!important}
+.pskey .ch.g,.psg .psv .psk2.g{color:var(--win)}
+.pskey .ch.b,.psg .psv .psk2.b{color:var(--loss)}
+.mcard .ch:not(.pbsd),label.g4 .gsd{background:var(--frame)!important}
+.ch.last:not(.pbsd),.rkb.last{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--loss) 55%,transparent)}
+.pskey .ch.b,.psg .psv .psk2.b{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--loss) 60%,transparent)}

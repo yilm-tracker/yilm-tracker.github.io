@@ -1024,7 +1024,7 @@ sec+=('<script>(function(){function fit(){document.querySelectorAll(".g4 .gn").f
       'var rg=document.createRange();rg.selectNodeContents(el);while(rg.getBoundingClientRect().width>el.clientWidth-0.5&&f>11){f-=0.5;el.style.fontSize=f+"px"}})}'
       'fit();document.addEventListener("change",function(){requestAnimationFrame(fit)});window.addEventListener("resize",function(){requestAnimationFrame(fit)});'
       'if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){document.querySelectorAll(".g4 .gn").forEach(function(el){el.dataset.fw=""});fit()})})()</script>')
-css+=''.join(f'#mw-{w}:checked~.posh .wsv-{w}{{display:inline}}#mw-{w}:checked~.mwx-{w}{{display:block}}@media (min-width:1100px){{#mw-{w}:checked~.mwx-{w}{{display:grid}}}}#mw-{w}:checked~.posh label[for="mw-{w}"]{{background:var(--chalk);color:var(--ink)}}' for w in range(1,WM+1))
+css+=''.join(f'#mw-{w}:checked~.posh .wsv-{w}{{display:inline}}#mw-{w}:checked~.mwx-{w}{{display:block}}@media (min-width:1100px){{#mw-{w}:checked~.mwx-{w}{{display:grid}}}}#mw-{w}:checked~.posh label[for="mw-{w}"]{{background:var(--chalk);color:var(--ink)}}#mw-{w}:checked~.posh label[for="mw-{w}"] i{{color:inherit}}' for w in range(1,WM+1))
 sec+=fcfit('.mux','__fcfM')
 # WP-3: the pre-game sim figures leave once a game has started (mstd on the picker label and the card, from the build (_gst) or
 # from live.js on a poll); the SIM SUB row (WP-3b) and its fitter
