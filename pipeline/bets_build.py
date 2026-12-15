@@ -20,6 +20,25 @@ NFLN={'ARI':'Cardinals','ATL':'Falcons','BAL':'Ravens','BUF':'Bills','CAR':'Pant
  'DAL':'Cowboys','DEN':'Broncos','DET':'Lions','GB':'Packers','HOU':'Texans','IND':'Colts','JAX':'Jaguars','KC':'Chiefs','LV':'Raiders',
  'LAC':'Chargers','LAR':'Rams','MIA':'Dolphins','MIN':'Vikings','NE':'Patriots','NO':'Saints','NYG':'Giants','NYJ':'Jets','PHI':'Eagles',
  'PIT':'Steelers','SF':'49ers','SEA':'Seahawks','TB':'Buccaneers','TEN':'Titans','WAS':'Commanders'}
+# NFL divisions (current alignment; division bets, BT-1f)
+DIVS={'AFC East':('BUF','MIA','NE','NYJ'),'AFC North':('BAL','CIN','CLE','PIT'),'AFC South':('HOU','IND','JAX','TEN'),'AFC West':('DEN','KC','LV','LAC'),
+ 'NFC East':('DAL','NYG','PHI','WAS'),'NFC North':('CHI','DET','GB','MIN'),'NFC South':('ATL','CAR','NO','TB'),'NFC West':('ARI','LAR','SF','SEA')}
+def ordn(n):return f'{n}{"th" if 10<=n%100<=20 else {1:"st",2:"nd",3:"rd"}.get(n%10,"th")}'
+def divtable(nfl,cov,div):
+    """{team: [w, l, t, place str]} for a division over weeks 1..cov (ESPN finals in bets_pts.json 'nfl'). Place = rank by win %
+    (a tie = half a win); teams level on win % share it ("T-2nd"); no NFL tiebreakers."""
+    R={t:[0,0,0] for t in DIVS[div]}
+    for w in range(1,cov+1):
+        for a,h,sa,sh in nfl.get(str(w)) or []:
+            for t,me,them in ((a,sa,sh),(h,sh,sa)):
+                if t in R:R[t][0 if me>them else 1 if me<them else 2]+=1
+    pct={t:((r[0]+r[2]/2)/sum(r) if sum(r) else 0) for t,r in R.items()}
+    out={}
+    for t,r in R.items():
+        pl=1+sum(pct[u]>pct[t]+1e-12 for u in R);sh=sum(abs(pct[u]-pct[t])<1e-12 for u in R)>1
+        out[t]=r+[('T-' if sh else '')+ordn(pl),pl,('T-' if sh else '')+str(pl)]
+    return out
+def rec_s(r):return f'{r[0]}-{r[1]}'+(f'-{r[2]}' if r[2] else '')
 MLAB={'pts':('Points','pts'),'rec':('Catches','rec'),'rec_yd':('Receiving yards','yds'),'rush_yd':('Rushing yards','yds'),
  'pass_yd':('Passing yards','yds'),'rec_td':('Receiving TDs','TD'),'rush_td':('Rushing TDs','TD'),'pass_td':('Passing TDs','TD'),
  'rec_tgt':('Targets','tgt')}
@@ -58,6 +77,7 @@ def build():
     BP=J('bets_pts.json',{}) or {}
     BW={int(w):m for w,m in (BP.get('w') or {}).items()} if D>=14 else {}
     BD=int(BP.get('done') or 0) if (D>=14 and BW) else 0
+    NFLS=BP.get('nfl') or {};NCOV=int(BP.get('nfl_done') or 0)   # ESPN final scores (division bets, BT-1f)
     def metric(pid,key,w0,w1):
         """(total, games, last week covered) or None. Weeks 1..D from pull_pts.json / nfl_wk.json.gz, 15..BD from bets_pts.json."""
         last=min(w1,max(D,BD))
@@ -83,7 +103,7 @@ def build():
         if st in ('settled','void','open'):
             wn=b.get('winner') if st=='settled' else None
             fig=last=None
-            if k=='pvp':
+            if k in ('pvp','div'):
                 try:_,_,fig,_,last=state(dict(b,status=None))
                 except Exception:pass
             return st,wn if wn in (0,1) else None,fig,b.get('note',''),last
@@ -127,6 +147,20 @@ def build():
             for t in (a,c):
                 if (t in RE and RE[t][1]) or FI:return 'void',None,None,f'Void: {SHORT.get(t) or t} out before they met' if not FI else 'Void: they did not meet',None
             return 'open',None,None,'Decided if they meet in the bracket',None
+        if k=='div':
+            dv=b.get('div');A2,B2=[(x.get('pick') or {}).get('nfl') for x in S]
+            if dv not in DIVS or A2 not in DIVS[dv] or B2 not in DIVS[dv]:raise ValueError(f'division bet needs two {dv} teams')
+            if not NFLS:return 'open',None,None,b.get('note',''),None   # no ESPN scores yet (before the first CI pull): a text bet
+            w1=(b.get('weeks') or [1,18])[1];cov=min(NCOV,w1)
+            T=divtable(NFLS,cov,dv);fa,fb=T[A2],T[B2]
+            fig=[{'place':fa[3],'rec':rec_s(fa),'div':dv,'tab':T,'picks':(A2,B2),'cov':cov},{'place':fb[3],'rec':rec_s(fb),'div':dv}]
+            nm=lambda t:NFLN.get(t,t)
+            if fa[4]!=fb[4]:
+                ld=0 if fa[4]<fb[4] else 1;lt=(A2,B2)[ld]
+                if cov>=w1:return 'settled',ld,fig,f'{nm(lt)} finished above: {T[lt][3]} v {(fb,fa)[ld][3]}',cov
+                return 'open',None,fig,f'{nm(lt)} ahead: {T[lt][3]} v {(fb,fa)[ld][3]}',cov
+            if cov>=w1:return 'open',None,fig,'Level on record: NFL tiebreakers decide',cov
+            return 'open',None,fig,f'Level: both {fa[3]}',cov
         return 'open',None,None,b.get('note',''),None
     def state2(b):
         st=state(b);n=b.get('note','')
@@ -201,16 +235,33 @@ def build():
         if k=='pvp':
             lab=MLAB.get(b.get('metric','pts'),(b.get('metric','pts'),''))[0];w0,w1=(b.get('weeks') or [1,17])[:2]
             return f'{lab} · Wk {w0}–{w1}'
+        if k=='div':
+            w0,w1=(b.get('weeks') or [1,18])[:2];return f'{b.get("div","Division")} · Wk\u00a0{w0}\u2013{w1}'
         return {'title':'Title','cond':'Playoff game','text':'Side bet'}.get(k,'Side bet')
     def sur(b,i):
         pk=b['sides'][i].get('pick') or {};nm=player(pk)[1] or ''
         return nm.split(' ')[-1] if nm else ('Side '+'AB'[i])
+    def divblock(b,fig,wn):
+        """Division bets (BT-1g / BT-1h): the whole division in place order under the picks; the Playoffs › Final placings
+        list (head line, plain place figures) with zebra rows. Picked teams --chalk, the others --text-dim (logos dimmed)."""
+        T=fig[0]['tab'];pk=fig[0]['picks'];dv=fig[0]['div']
+        ordr=sorted(T,key=lambda t:(T[t][4],-(T[t][0]+T[t][2]/2),T[t][1],t))
+        rw=[]
+        for t in ordr:
+            r=T[t];cl='bdk' if t in pk else 'bdo'   # settled: no mark in the table (the WON chip is the result, BT-1h)
+            rw.append(f'<div class="bdr {cl}" role="listitem" aria-label="{e(r[3])}, {e(NFLN.get(t,t))}, {rec_s(r)}">'
+                      f'<b class="bdp" aria-hidden="true">{r[5]}</b><em class="nfl n-{e(t)}" aria-hidden="true"><span class="ct">{e(t)}</span></em>'
+                      f'<span class="bdn" aria-hidden="true">{e(NFLN.get(t,t))}</span><span class="bdw" aria-hidden="true">{rec_s(r)}</span></div>')
+        return (f'<div class="bdv" role="list" aria-label="{e(dv)} standings, weeks 1 to {fig[0]["cov"]}">'
+                f'<div class="bdh" aria-hidden="true"><span>Team</span><span>W-L</span></div>'
+                f'<div class="bdgr" aria-hidden="true"><b class="bdp">T-2</b><span class="bdn">Commanders</span><span class="bdw">10-6-1</span></div>'
+                +''.join(rw)+'</div>')
     out=[]
     for b,(st,wn,fig,note,last) in rows:
         S=b['sides'];k=b.get('kind','text');key=b.get('metric','pts')
         fmt=(lambda v:f'{v:.1f}') if key=='pts' else (lambda v:f'{v:g}')
         lab={'open':('Through Wk\u00a0%d'%last if (fig and last) else 'Open'),'settled':'Settled','void':'Void'}[st]
-        if fig and st in ('open','settled') and not b.get('status'):   # the lead / result in words (BT-1b item 5)
+        if fig and k=='pvp' and st in ('open','settled') and not b.get('status'):   # the lead / result in words (BT-1b item 5)
             d=abs(fig[0][0]-fig[1][0])
             w=(f'{sur(b,wn)} leads by {fmt(d)}' if st=='open' else f'{sur(b,wn)} won by {fmt(d)}') if wn is not None else f'Level at {fmt(fig[0][0])}'
             note=' · '.join(x for x in (note,w) if x)
@@ -222,22 +273,25 @@ def build():
             cells.append(f'<div class="bcl bc{i} bb1" role="group" aria-label="Side {"AB"[i]}: {e(ow)}">'+''.join(head(t) for t in s.get('owners') or [])+'</div>')
             cells.append(f'<div class="bcl bc{i} bb2 brl" aria-hidden="true"><i></i><em>Pick</em></div>')
             cells.append(f'<div class="bcl bc{i} bb3">{pick(b,s,i,chip)}</div>')
-            if fig:
+            if fig and k=='div':pass   # division bets: the standings table under the picks (divblock), no figure row (BT-1g)
+            elif fig:
                 t,g,_=fig[i];u=MLAB.get(key,(key,key))[1];val=fmt(t)
                 cells.append(f'<div class="bcl bc{i} bb4 bfg{" win" if win else ""}"><b data-l="{val[0]}" data-r="{val[-1]}">{val}</b><span class="bfu">{e(u)} · {g}\u00a0GP</span></div>')
         aria=f'Bet {b.get("id","")}: {b.get("title","")}. {lab}'+(f'. {note}' if note else '')
         RD=riders(b)
         rdh=''.join(f'<div class="brxd brxd-{rs}" role="group" aria-label="Rider: {e(rt)}. {RLAB[rs]}{". "+e(rw) if rw else ""}"><div class="brxh"><em>Rider</em><span>{RLAB[rs]}</span></div>'
                     f'<p class="brxt">{e(rt)}</p>{f"<p class=\"brxr\">{e(rw)}</p>" if rw else ""}</div>' for rs,rt,rw in RD)
-        lows=([MLAB.get(key,(key,key))[1]+' GP'] if fig else [re.sub(r'<[^>]+>','',pick0(b,s2,j)) for j,s2 in enumerate(S)])
+        lows=([f['rec']+' '+f['div'] for f in fig] if (fig and k=='div') else [MLAB.get(key,(key,key))[1]+' GP'] if fig else [re.sub(r'<[^>]+>','',pick0(b,s2,j)) for j,s2 in enumerate(S)])
         if RD:lows=[RD[-1][2] or RD[-1][1]]
+        dvh=divblock(b,fig,wn if st=='settled' else None) if (fig and k=='div') else ''
         dd=' btd' if any(c in 'gjpqy,;' for x in lows for c in x) else ''
         dd+=' btl' if (not fig and not RD and not dd and any('nfl' in (s2.get('pick') or {}) for s2 in S)) else ''   # lowest ink = an NFL logo
         dd+=' btv' if (fig and not RD) else ''
         dd+=' btrd' if RD else ''
+        if dvh:dd=' btdv'+(' btrd' if RD else '')
         out.append(f'<div class="btr bt-{st}{dd}" role="listitem" aria-label="{e(aria)}"><div class="bth"><b>{e(kindlab(b))}</b><span class="bst">{e(lab)}</span></div>'
                    f'<div class="btt"><b>{e(b.get("title",""))}</b>{f"<small>{e(note)}</small>" if note else ""}</div>'
-                   f'<div class="btg{" btf" if fig else ""}">{"".join(cells)}<div class="btx2" aria-hidden="true"></div></div>{rdh}</div>')
+                   f'<div class="btg{" btf" if (fig and k!="div") else ""}">{"".join(cells)}<div class="btx2" aria-hidden="true"></div></div>{dvh}{rdh}</div>')
     body=''.join(out) or '<div class="btr bt-none"><div class="btt"><b>No bets yet</b></div></div>'
     season=B.get('season') or ''
     SEC=(f'<section class="btx" aria-labelledby="bth0"><div class="posh"><b id="bth0">Bets</b></div><div class="prsub">Season-long side bets{f" · {season}" if season else ""}</div>'
@@ -303,6 +357,31 @@ CSS=('#tab-bt:checked~.pane-bt{display:block}'
  '.bfu{margin-top:6px;font:400 11.5px/1.2 var(--body);color:var(--text-dim);white-space:nowrap}'
  '.bc0 .bfu{margin-right:var(--btin,2px)}.bc1 .bfu{margin-left:var(--btin,2px)}'
  '.bt-void .bpn{color:var(--text-dim)}'
+ # division bets (BT-1g): the Playoffs › Final placings list at the bet's own shade; one subgrid so place / logo / name / record
+ # 16px of ink from the picks' lowest ink to the head's cap (--bdvt; Classic 14px); record ink on the 16px inset (Plex digits' side bearing .5px).
+ # BT-1h: one place column on every table (the hidden sizer row .bdgr holds "T-2", the widest nickname "Commanders" and a 6-character record, so logos, names and,
+ # from 1100px, W-L sit on one x on every division table); rows 30px, zebra lighter / darker with 1px dividers (the Stats tables'
+ # rule: shading edge to edge of the block, drawn by ::before; the last row closed by the divider); the bet's own WON chip is the
+ # only result mark; teams outside the bet dim, their logos at --bdlo opacity.
+ '.bdv{margin:var(--bdvt,14px) 16px 0;display:grid;grid-template-columns:auto 10px 22px 8px minmax(0,1fr) 12px auto}'
+ '.bdh,.bdr,.bdgr{grid-column:1/-1;display:grid;grid-template-columns:auto 10px 22px 8px minmax(0,1fr) 12px auto;align-items:center}'
+ '@supports (grid-template-columns:subgrid){.bdh,.bdr,.bdgr{grid-template-columns:subgrid}}'
+ '.bdh{padding-bottom:var(--bdhb,6px)}'
+ '.bdh>span{font:600 11px/1 var(--display);letter-spacing:.14em;text-transform:uppercase;color:var(--text-dim);white-space:nowrap}'
+ '.bdh>span:first-child{grid-column:3/6}.bdh>span:last-child{grid-column:7;justify-self:end;margin-right:-.14em}'
+ '.bdgr{height:0;overflow:hidden;visibility:hidden}.bdgr>.bdn{grid-column:5}'
+ '.bdr{position:relative;isolation:isolate;padding:5px 0}'
+ '.bdr::before{content:"";position:absolute;z-index:-1;inset:0 -16px;background-color:var(--deck);box-shadow:inset 0 1px 0 0 var(--row-divider)}'
+ '.bdr:nth-child(odd of .bdr)::before{background-color:var(--row-lt)}'
+ '.bdr:last-child::before{box-shadow:inset 0 1px 0 0 var(--row-divider),inset 0 -1px 0 0 var(--row-divider)}'
+ '.bdp{grid-column:1;justify-self:end;font:700 14px/20px var(--display);font-variant-numeric:tabular-nums;white-space:nowrap}'
+ '.bdr>.nfl{grid-column:3}.bdo>.nfl{opacity:var(--bdlo,.5)}'
+ '.bdn{grid-column:5;min-width:0;white-space:nowrap;font:600 14px/20px var(--body)}'
+ '.bdw{grid-column:7;justify-self:end;margin-right:-.5px;font:600 14px/20px var(--body);font-variant-numeric:tabular-nums;white-space:nowrap}'
+ '.bdk{color:var(--chalk)}.bdo{color:var(--text-dim)}'
+ '@media(min-width:1100px){.bdv,.bdh,.bdr,.bdgr{grid-template-columns:auto 10px 22px 8px max-content 24px auto minmax(0,1fr)}'
+ '@supports (grid-template-columns:subgrid){.bdh,.bdr,.bdgr{grid-template-columns:subgrid}}}'
+ '.btr.btdv{padding-bottom:var(--btpdv,16px)}'   # 16px from the closing divider to the block's edge (the other bets' 16px of ink)
  '.brxd{margin:16px 16px 0;padding-top:var(--brxp,12px);box-shadow:inset 0 1px 0 0 var(--row-divider);display:flex;flex-direction:column;gap:8px}'
  '.brxh{display:flex;align-items:center;justify-content:space-between;gap:12px}'
  '.brxh em{font:600 11px/1 var(--display);letter-spacing:.14em;text-transform:uppercase;font-style:normal;color:var(--text-dim)}'
