@@ -208,6 +208,8 @@ try:
 except Exception as _e:print('faab skipped:',_e)
 import os as _os,base64 as _b64
 _LG='';_MIME={'svg':'image/svg+xml','png':'image/png','webp':'image/webp'}
+# Bets tab (brief BT-1, 2026-12-15): only when pipeline/bets.json exists (BBP); YILM has none, so nothing below changes its page
+_BT=_dt_os.path.exists(_dt_os.environ.get('DT_BETS') or P+'bets.json') and _dt_os.environ.get('DT_PAST')!='1'
 if _os.path.isdir(P+'logos'):
     for _f in sorted(_os.listdir(P+'logos')):
         _t,_,_x=_f.rpartition('.');_x=_x.lower()
@@ -219,7 +221,7 @@ if _os.path.isdir(P+'logos'):
                 _bb=_io.BytesIO();_im.save(_bb,format='WEBP',quality=90,method=6)
                 _u='data:image/webp;base64,'+_b64.b64encode(_bb.getvalue()).decode()
             except Exception:pass
-            _LG+=f'.thr .nfl.tm.n-{_t},.cnm b .nfl.tm.n-{_t},.rn>b .nfl.tm.n-{_t},.cnm small .nfl.opp.n-{_t},.cnm small>.nfl.tm.lmv.n-{_t},.tpb .nfl.n-{_t},.ppl .nfl.n-{_t},.wrx .nfl.n-{_t},.dfs .nfl.n-{_t},.ptx .nfl.n-{_t},.pts .nfl.n-{_t}{{background:url("{_u}") center/contain no-repeat!important;box-shadow:none!important;border-radius:0!important;width:22px!important;height:20px!important}}.nfl.tm.n-{_t} .ct,.nfl.opp.n-{_t} .ct,.tpb .nfl.n-{_t} .ct,.ppl .nfl.n-{_t} .ct,.wrx .nfl.n-{_t} .ct,.dfs .nfl.n-{_t} .ct,.ptx .nfl.n-{_t} .ct,.pts .nfl.n-{_t} .ct{{visibility:hidden}}'
+            _LG+=f'.thr .nfl.tm.n-{_t},.cnm b .nfl.tm.n-{_t},.rn>b .nfl.tm.n-{_t},.cnm small .nfl.opp.n-{_t},.cnm small>.nfl.tm.lmv.n-{_t},.tpb .nfl.n-{_t},.ppl .nfl.n-{_t},.wrx .nfl.n-{_t},.dfs .nfl.n-{_t},.ptx .nfl.n-{_t},.pts .nfl.n-{_t}'+(f',.btx .nfl.n-{_t}' if _BT else '')+f'{{background:url("{_u}") center/contain no-repeat!important;box-shadow:none!important;border-radius:0!important;width:22px!important;height:20px!important}}.nfl.tm.n-{_t} .ct,.nfl.opp.n-{_t} .ct,.tpb .nfl.n-{_t} .ct,.ppl .nfl.n-{_t} .ct,.wrx .nfl.n-{_t} .ct,.dfs .nfl.n-{_t} .ct,.ptx .nfl.n-{_t} .ct,.pts .nfl.n-{_t} .ct'+(f',.btx .nfl.n-{_t} .ct' if _BT else '')+'{visibility:hidden}'
 # THE WIRE tab (best available players), after Players; needs pull_wire.json
 _WR=_dt_os.path.exists(P+'pull_wire.json') and _PL
 _WRCSS=''
@@ -254,6 +256,20 @@ if _dt_os.path.exists(P+'paper_build.py') and _PTA:
         h=h.replace(f'<label for="{_t}" class="tpo">{_l}</label>',f'<label for="{_t}" class="tpo">{_l}</label><label for="tab-pt" class="tpo">Paper Trail</label>',1)
         h=h.replace(f'  <div class="pane pane-{_c}">','  <div class="pane pane-pt">\n  '+open(P+'paper_section.html',encoding='utf-8').read()+f'\n  </div>\n  <div class="pane pane-{_c}">',1)
         _PTCSS=open(P+'paper_css.css',encoding='utf-8').read()+'#tab-pt:checked~.pane-pt{display:block}'
+# Bets tab (brief BT-1, 2026-12-15): Game Day, after Playoffs; bets_build.py writes bets_section.html / bets_css.css only when
+# bets.json exists. new_tail.js's group list and hash maps gain the tab only here, so a page without bets keeps its bytes.
+_BTCSS=''
+if _BT and sp0.run(['python3',P+'bets_build.py'],stdout=sp0.DEVNULL).returncode==0 and _dt_os.path.exists(P+'bets_section.html'):
+    h=h.replace('<input type="radio" name="tab" id="tab-po" class="lr tabr">','<input type="radio" name="tab" id="tab-po" class="lr tabr"><input type="radio" name="tab" id="tab-bt" class="lr tabr">',1)
+    h=h.replace('<label for="tab-po" class="tpo">Playoffs</label>','<label for="tab-po" class="tpo">Playoffs</label><label for="tab-bt" class="tpo">Bets</label>',1)
+    h=h.replace('  <div class="pane pane-po">','  <div class="pane pane-bt">\n  '+open(P+'bets_section.html',encoding='utf-8').read()+'\n  </div>\n  <div class="pane pane-po">',1)
+    _BTCSS=open(P+'bets_css.css',encoding='utf-8').read()
+    for _a,_b in (("gd:['tab-st','tab-mu','tab-po']","gd:['tab-st','tab-mu','tab-po','tab-bt']"),
+                  ("'paper-trail':'tab-pt',papertrail:'tab-pt'};","'paper-trail':'tab-pt',papertrail:'tab-pt',bets:'tab-bt'};"),
+                  ("'tab-pt':'paper-trail'};","'tab-pt':'paper-trail','tab-bt':'bets'};")):
+        if _a in t:t=t.replace(_a,_b,1)
+        else:print('WARNING bets: new_tail.js hook not found:',_a,file=_sy.stderr)
+else:_BT=False
 # ---------- navigation groups (Nicklaus, 2026-11-03): the 11 tab buttons become 3 groups (nav.tabs, existing button
 # component) + a sub-tab row of the active group's tabs (.lbc pills, as in Stats). Group radios sit just before the
 # sticky .tnav band so CSS can show the right sub-tabs; new_tail.js keeps group and tab in step (and handles #hash links).
@@ -262,7 +278,7 @@ def _navgroups(h):
     m=_re.search(r'<nav class="tabs" aria-label="Sections">(.*?)</nav>',h,_re.S)
     if not m:return h
     labs=dict((a,b) for a,b in _re.findall(r'<label for="(tab-[a-z]+)"[^>]*>([^<]+)</label>',m.group(1)))
-    GR=[('gd','Game Day',['tab-st','tab-mu','tab-po']),('fo','Front Office',['tab-ro','tab-pl','tab-wr','tab-df','tab-pt']),('lab','The Lab',['tab-sx','tab-lb','tab-cm','tab-th'])]  # order 2026-11-05
+    GR=[('gd','Game Day',['tab-st','tab-mu','tab-po','tab-bt']),('fo','Front Office',['tab-ro','tab-pl','tab-wr','tab-df','tab-pt']),('lab','The Lab',['tab-sx','tab-lb','tab-cm','tab-th'])]  # order 2026-11-05
     GR=[(g,n,[t for t in ts if t in labs]) for g,n,ts in GR];GR=[x for x in GR if x[2]]
     po=1 if (DONE>=14 and _dt_os.environ.get('DT_PAST')!='1') else 0
     rad=''.join(f'<input type="radio" name="tgrp" id="grp-{g}" class="lr tgr"{" checked" if i==0 else ""}>' for i,(g,n,ts) in enumerate(GR))
@@ -270,5 +286,5 @@ def _navgroups(h):
     sub='<div class="lbc tsub" role="tablist" aria-label="Pages">'+''.join(f'<label for="{t}" role="tab" class="g-{g}">{labs[t]}</label>' for g,n,ts in GR for t in ts)+'</div>'
     return h[:m.start()]+rad+f'<div class="tnav" data-po="{po}">'+top+sub+'</div>'+h[m.end():]
 h=_navgroups(h)
-_i=h.rindex('</style>');h=h[:_i]+open(P+'readability.css',encoding='utf-8').read()+_LG+(_PLCSS if _PL else '')+_WRCSS+_DFCSS+_PTCSS+('.tabs label.tpo{grid-column:1 / -1!important}' if _TH_OFF and not _PL else '.tabs label.tpo{grid-column:span 2!important}' if not _TH_OFF and _PL else '')+h[_i:]
+_i=h.rindex('</style>');h=h[:_i]+open(P+'readability.css',encoding='utf-8').read()+_LG+(_PLCSS if _PL else '')+_WRCSS+_DFCSS+_PTCSS+_BTCSS+('.tabs label.tpo{grid-column:1 / -1!important}' if _TH_OFF and not _PL else '.tabs label.tpo{grid-column:span 2!important}' if not _TH_OFF and _PL else '')+h[_i:]
 open(P+'standings.html','w',encoding='utf-8').write(h+d+t)

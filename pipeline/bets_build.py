@@ -1,0 +1,347 @@
+import os as _dt_os;__DTP__=_dt_os.path.dirname(_dt_os.path.abspath(__file__)).removesuffix('/pos')+'/'
+# BETS tab (Game Day, after Playoffs; brief BT-1, 2026-12-15). Identical file in both trackers; it builds only when
+# pipeline/bets.json exists (BBP), so YILM builds nothing and its output is unchanged (the Team Hub › Draft pattern).
+# bets.json: the league's season-long side bets (schema in its own "_doc" lines). DT_BETS=<path> reads another file
+# (local QA fixtures only). Tracking, no new pulls:
+#   pvp 'pts'  = pull_pts.json (league scoring; every fantasy-position player with a game in weeks 1..D, rostered or not;
+#                D = the last completed regular-season week the weekly pull read, capped at 14). Weeks 15-17 are not in
+#                any committed file for an unrostered player, so a range past D shows "through Wk D".
+#   pvp <stat> = nfl_wk.json.gz via nflx (same weeks 1..D), e.g. 'rec' (catches).
+#   title/cond = finals.py (seeds, reached, finals) over po_actual.json and data_block.js H.
+# A bet that cannot be computed is shown as a text bet (status Open) + one WARNING on stderr; never fatal.
+# Writes bets_section.html (panel + fitter script) and bets_css.css (Classic; the retro look is retro/theme.css "Bets").
+import json,html,re,os,sys
+P=__DTP__
+e=html.escape
+sys.path.insert(0,P)
+SRC=os.environ.get('DT_BETS') or P+'bets.json'
+def W(m):print('WARNING bets: '+m,file=sys.stderr)
+NFLN={'ARI':'Cardinals','ATL':'Falcons','BAL':'Ravens','BUF':'Bills','CAR':'Panthers','CHI':'Bears','CIN':'Bengals','CLE':'Browns',
+ 'DAL':'Cowboys','DEN':'Broncos','DET':'Lions','GB':'Packers','HOU':'Texans','IND':'Colts','JAX':'Jaguars','KC':'Chiefs','LV':'Raiders',
+ 'LAC':'Chargers','LAR':'Rams','MIA':'Dolphins','MIN':'Vikings','NE':'Patriots','NO':'Saints','NYG':'Giants','NYJ':'Jets','PHI':'Eagles',
+ 'PIT':'Steelers','SF':'49ers','SEA':'Seahawks','TB':'Buccaneers','TEN':'Titans','WAS':'Commanders'}
+MLAB={'pts':('Points','pts'),'rec':('Catches','rec'),'rec_yd':('Receiving yards','yds'),'rush_yd':('Rushing yards','yds'),
+ 'pass_yd':('Passing yards','yds'),'rec_td':('Receiving TDs','TD'),'rush_td':('Rushing TDs','TD'),'pass_td':('Passing TDs','TD'),
+ 'rec_tgt':('Targets','tgt')}
+def J(f,d=None):
+    try:return json.load(open(P+f,encoding='utf-8'))
+    except Exception:return d
+def build():
+    if not os.path.exists(SRC):return None
+    try:B=json.load(open(SRC,encoding='utf-8'))
+    except Exception as x:W(f'{SRC} unreadable ({x}); no Bets tab');return None
+    bets=[b for b in (B.get('bets') or []) if isinstance(b,dict)]
+    OWN=J('owners.json',{}) or {}
+    import ast
+    try:PSN=ast.literal_eval(re.search(r'^PSN=(\{.*?\})',open(P+'pos/build_pos.py',encoding='utf-8').read(),re.M).group(1))
+    except Exception:PSN={}
+    BAB={'Calves of Destiny':'Calves','Electric Boogaloos':'Boogaloos','Chop Wood, Carry Water':'Chop Wood'}  # mu_build._BAB (approved bracket forms)
+    PTS=J('pull_pts.json',{}) or {}
+    META=(J('pull8.json',{}) or {}).get('META') or {}
+    HM=(J('hist.json',{}) or {}).get('m') or {}
+    try:H=json.loads(re.search(r'const H=(.*?);\n',open(P+'data_block.js',encoding='utf-8').read()).group(1))
+    except Exception:H=[]
+    D=max((len(v[2]) for v in PTS.values()),default=0)
+    try:import finals as F;SE=F.seeds(P,H,True) if H else {};RE=F.reached(P);FI=F.finals(P,H) if H else {}
+    except Exception as x:W(f'finals unavailable ({x})');SE,RE,FI={},{},{}
+    try:A=json.load(open(P+'po_actual.json',encoding='utf-8'));RN={int(k):v for k,v in (J('cmp_extra.json',{}) or {})['rn'].items()}
+    except Exception:A,RN={},{}
+    SHORT={t:PSN.get(t) or BAB.get(t) for t in OWN}
+    def player(pk):
+        pid=str(pk.get('player'));m=META.get(pid) or []
+        nm=pk.get('name') or (m[0] if m else None) or (HM.get(pid) or [None,None])[1]
+        pos=pk.get('pos') or (m[1] if len(m)>1 else None) or (HM.get(pid) or [None])[0] or (PTS.get(pid) or [None])[0]
+        nfl=pk.get('nfl') or (m[2] if len(m)>2 else None) or (PTS.get(pid) or [None,None])[1]
+        return pid,nm,pos,nfl
+    # weeks after the regular season: bets_pts.json (bets_pull.mjs, BT-1d): {done, w: {week: {pid: [pts, gp, {stat: v}]}}};
+    # it continues weeks 1..D only when D is the full regular season (14), so a gap can never be counted as a week
+    BP=J('bets_pts.json',{}) or {}
+    BW={int(w):m for w,m in (BP.get('w') or {}).items()} if D>=14 else {}
+    BD=int(BP.get('done') or 0) if (D>=14 and BW) else 0
+    def metric(pid,key,w0,w1):
+        """(total, games, last week covered) or None. Weeks 1..D from pull_pts.json / nfl_wk.json.gz, 15..BD from bets_pts.json."""
+        last=min(w1,max(D,BD))
+        xw=[(w,BW[w].get(pid)) for w in sorted(BW) if w0<=w<=min(w1,BD)]   # [pts, gp, {stat: v}] or None (no stat line that week)
+        if key=='pts':
+            v=PTS.get(pid)
+            xs=[x for x in v[2][w0-1:min(w1,len(v[2]))] if x is not None] if v else []   # pull_pts lists players with a game only
+            xs+=[r[0] for _,r in xw if r and r[1]]
+            return (round(sum(xs),2),len(xs),last)
+        import nflx
+        ws=[w for w in nflx.weeks() if w0<=w<=w1]
+        if not ws and not xw:return None
+        t=g=0
+        for w in ws:
+            l=nflx.line(w,pid)
+            if l and (nflx.stat(l,'gp') or 0)>0:t+=nflx.stat(l,key);g+=1
+        for _,r in xw:
+            if r and r[1]:t+=(r[2] or {}).get(key,0);g+=1
+        return (t,g,max([*ws,*(w for w,_ in xw),last]) if xw else max(ws))
+    def state(b):
+        """(status, winner side or None, figures or None, note, last week)"""
+        k=b.get('kind','text');S=b['sides'];st=b.get('status')
+        if st in ('settled','void','open'):
+            wn=b.get('winner') if st=='settled' else None
+            fig=last=None
+            if k=='pvp':
+                try:_,_,fig,_,last=state(dict(b,status=None))
+                except Exception:pass
+            return st,wn if wn in (0,1) else None,fig,b.get('note',''),last
+        if k=='pvp':
+            key=b.get('metric','pts');w0,w1=(b.get('weeks') or [1,17])[:2]
+            fig=[]
+            for s in S:
+                pk=s.get('pick') or {}
+                if 'player' not in pk:raise ValueError('pvp side without a player')
+                r=metric(str(pk['player']),key,w0,w1)
+                if r is None:raise ValueError(f'no data for {key}')
+                fig.append(r)
+            last=min(f[2] for f in fig);done=last>=w1
+            a,c=fig[0][0],fig[1][0];lo=b.get('lower')
+            lead=None if abs(a-c)<1e-9 else (0 if (a<c if lo else a>c) else 1)
+            return ('settled' if done else 'open'),lead,fig,b.get('note',''),last
+        if k=='title':
+            t=b['team']
+            if t not in SE and t not in FI:raise ValueError(f'unknown team {t}')
+            sh=SHORT.get(t) or t
+            if FI:
+                if FI.get(t,[0])[0]==1:return 'settled',0,None,'Won the title',None
+                return 'settled',1,None,(f'Finished {FI[t][0]}{"st" if FI[t][0]==1 else "nd" if FI[t][0]==2 else "rd" if FI[t][0]==3 else "th"} · {FI[t][1].lower()}' if t in FI else ''),None
+            if t in RE and RE[t][1]:return 'settled',1,None,f'Out in the {RE[t][0].lower()}',None
+            sd=SE.get(t)
+            if sd and sd[1]=='Missed':return 'settled',1,None,'Missed the playoffs',None
+            if sd:return 'open',None,None,f'Seed {sd[0]} · {sd[1].lower()} · alive',None
+            return 'open',None,None,b.get('note',''),None
+        if k=='cond':
+            a,c=b['game'][:2]
+            for t in (a,c):
+                if t not in SE and t not in FI:raise ValueError(f'unknown team {t}')
+            for t in (a,c):
+                if (SE.get(t) or [0,''])[1]=='Missed':return 'void',None,None,f'Void: {SHORT.get(t) or t} missed the playoffs',None
+            RI={v:k2 for k2,v in RN.items()}
+            for m in (A.get('bracket') or []):
+                if m.get('p') not in (None,1):continue
+                if {m.get('t1'),m.get('t2')}=={RI.get(a),RI.get(c)} and m.get('w'):
+                    wt=RN.get(m['w']);sd=next((i for i,s in enumerate(S) if wt in s.get('owners',[])),None)
+                    return 'settled',sd,None,f'{SHORT.get(wt) or wt} won the meeting',None
+            for t in (a,c):
+                if (t in RE and RE[t][1]) or FI:return 'void',None,None,f'Void: {SHORT.get(t) or t} out before they met' if not FI else 'Void: they did not meet',None
+            return 'open',None,None,'Decided if they meet in the bracket',None
+        return 'open',None,None,b.get('note',''),None
+    def state2(b):
+        st=state(b);n=b.get('note','')
+        return st if (not n or st[3]==n or n in (st[3] or '')) else (st[0],st[1],st[2],' · '.join(x for x in (n,st[3]) if x),st[4])
+    def rider(r):
+        """(status, text, reason) of a rider (BT-1c): a condition on its parent bet, shown inside the parent's block.
+        kind 'cond': game [A, B]; triggered if A knocks B out in the winners bracket, not triggered if B beats A, void if they
+        cannot meet. status override: 'open' | 'triggered' | 'not' | 'void' (with an optional 'reason')."""
+        st=r.get('status');why=r.get('reason','')
+        if st in ('open','triggered','not','void'):
+            return st,why or {'open':'Decided if they meet in the bracket','triggered':'','not':'','void':''}[st]
+        if r.get('kind','cond')!='cond':return 'open',why
+        a,c=r['game'][:2]
+        for t in (a,c):
+            if t not in SE and t not in FI:raise ValueError(f'unknown team {t}')
+        for t in (a,c):
+            if (SE.get(t) or [0,''])[1]=='Missed':return 'void',f'{SHORT.get(t) or t} missed the playoffs'
+        RI={v:k2 for k2,v in RN.items()}
+        for m in (A.get('bracket') or []):
+            if m.get('p') not in (None,1):continue
+            if {m.get('t1'),m.get('t2')}=={RI.get(a),RI.get(c)} and m.get('w'):
+                wt=RN.get(m['w']);return ('triggered',f'{SHORT.get(a) or a} won the meeting') if wt==a else ('not',f'{SHORT.get(c) or c} won the meeting')
+        for t in (a,c):
+            if t in RE and RE[t][1]:return 'void',f'{SHORT.get(t) or t} out before they met'
+        if FI:return 'void','They did not meet'
+        return 'open','Decided if they meet in the bracket'
+    RLAB={'open':'Open','triggered':'Triggered','not':'Not triggered','void':'Void'}
+    def riders(b):
+        out=[]
+        for j,r in enumerate(b.get('riders') or []):
+            try:st,why=rider(r)
+            except Exception as x:W(f'bet {b.get("id")} rider {j+1}: {x}; shown as open');st,why='open',''
+            out.append((st,r.get('title',''),why))
+        return out
+    rows=[]
+    for i,b in enumerate(bets):
+        try:
+            if len(b.get('sides') or [])!=2:raise ValueError('needs two sides')
+            for s in b['sides']:
+                for t in s.get('owners') or []:
+                    if t not in OWN:raise ValueError(f'unknown team {t}')
+            st=state2(b)
+        except Exception as x:
+            W(f'bet {b.get("id",i+1)}: {x}; shown as a text bet');st=('open',None,None,b.get('note',''),None);b=dict(b,kind='text')
+        rows.append((b,st))
+    ORD={'open':0,'settled':1,'void':2}
+    rows.sort(key=lambda r:(ORD.get(r[1][0],0),r[0].get('id',0)))
+    def head(t):
+        ab=SHORT.get(t);ow=OWN.get(t,'')
+        return (f'<div class="bhd"><i class="pav" data-avt="{e(t)}" aria-hidden="true"></i><span class="bhx">'
+                f'<b class="bhn" data-f="{e(t)}"{f" data-ab=\"{e(ab)}\"" if ab else ""}>{e(t)}</b>'
+                f'<small class="bow">{e(ow)}</small></span></div>')
+    def pick(b,s,i,chip=''):
+        pk=s.get('pick') or {}
+        r=pick0(b,s,i)
+        return r.replace('</div>',chip+'</div>',1) if (r and chip) else r
+    def pick0(b,s,i):
+        pk=s.get('pick') or {}
+        if b.get('kind')=='pvp' and 'player' in pk:
+            pid,nm,pos,nfl=player(pk);nm=nm or pid
+            pa=nm.split(' ');sh=(pa[0][0]+'. '+' '.join(pa[1:])) if len(pa)>1 else nm
+            return (f'<div class="bpk bpl"><i class="pz p-{e((pos or "").lower())}"><b>{e(pos or "")}<i class="btbl"></i></b></i><b class="bpn" data-f="{e(nm)}" data-s="{e(sh)}">{e(nm)}</b>'
+                    +(f'<em class="nfl n-{e(nfl)}"><span class="ct">{e(nfl)}</span></em>' if nfl else '')+'</div>')
+        if 'nfl' in pk:
+            t=pk['nfl'];return f'<div class="bpk"><em class="nfl n-{e(t)}"><span class="ct">{e(t)}</span></em><b class="bpn" data-f="{e(NFLN.get(t,t))}">{e(NFLN.get(t,t))}</b></div>'
+        if 'team' in pk:
+            t=pk['team'];return f'<div class="bpk"><i class="pav" data-avt="{e(t)}" aria-hidden="true"></i><b class="bpn" data-f="{e(t)}">{e(t)}</b></div>'
+        if 'text' in pk:return f'<div class="bpk"><b class="bpn" data-f="{e(pk["text"])}">{e(pk["text"])}</b></div>'
+        return ''
+    def kindlab(b):
+        k=b.get('kind','text')
+        if k=='pvp':
+            lab=MLAB.get(b.get('metric','pts'),(b.get('metric','pts'),''))[0];w0,w1=(b.get('weeks') or [1,17])[:2]
+            return f'{lab} · Wk {w0}–{w1}'
+        return {'title':'Title','cond':'Playoff game','text':'Side bet'}.get(k,'Side bet')
+    def sur(b,i):
+        pk=b['sides'][i].get('pick') or {};nm=player(pk)[1] or ''
+        return nm.split(' ')[-1] if nm else ('Side '+'AB'[i])
+    out=[]
+    for b,(st,wn,fig,note,last) in rows:
+        S=b['sides'];k=b.get('kind','text');key=b.get('metric','pts')
+        fmt=(lambda v:f'{v:.1f}') if key=='pts' else (lambda v:f'{v:g}')
+        lab={'open':('Through Wk\u00a0%d'%last if (fig and last) else 'Open'),'settled':'Settled','void':'Void'}[st]
+        if fig and st in ('open','settled') and not b.get('status'):   # the lead / result in words (BT-1b item 5)
+            d=abs(fig[0][0]-fig[1][0])
+            w=(f'{sur(b,wn)} leads by {fmt(d)}' if st=='open' else f'{sur(b,wn)} won by {fmt(d)}') if wn is not None else f'Level at {fmt(fig[0][0])}'
+            note=' · '.join(x for x in (note,w) if x)
+        cells=[]
+        for i,s in enumerate(S):
+            win=(wn==i) and st=='settled'
+            chip='<i class="btw" role="img" aria-label="Won"><b>Won<i class="btbl"></i></b></i>' if win else ''
+            ow=', '.join(s.get('owners') or [])
+            cells.append(f'<div class="bcl bc{i} bb1" role="group" aria-label="Side {"AB"[i]}: {e(ow)}">'+''.join(head(t) for t in s.get('owners') or [])+'</div>')
+            cells.append(f'<div class="bcl bc{i} bb2 brl" aria-hidden="true"><i></i><em>Pick</em></div>')
+            cells.append(f'<div class="bcl bc{i} bb3">{pick(b,s,i,chip)}</div>')
+            if fig:
+                t,g,_=fig[i];u=MLAB.get(key,(key,key))[1];val=fmt(t)
+                cells.append(f'<div class="bcl bc{i} bb4 bfg{" win" if win else ""}"><b data-l="{val[0]}" data-r="{val[-1]}">{val}</b><span class="bfu">{e(u)} · {g}\u00a0GP</span></div>')
+        aria=f'Bet {b.get("id","")}: {b.get("title","")}. {lab}'+(f'. {note}' if note else '')
+        RD=riders(b)
+        rdh=''.join(f'<div class="brxd brxd-{rs}" role="group" aria-label="Rider: {e(rt)}. {RLAB[rs]}{". "+e(rw) if rw else ""}"><div class="brxh"><em>Rider</em><span>{RLAB[rs]}</span></div>'
+                    f'<p class="brxt">{e(rt)}</p>{f"<p class=\"brxr\">{e(rw)}</p>" if rw else ""}</div>' for rs,rt,rw in RD)
+        lows=([MLAB.get(key,(key,key))[1]+' GP'] if fig else [re.sub(r'<[^>]+>','',pick0(b,s2,j)) for j,s2 in enumerate(S)])
+        if RD:lows=[RD[-1][2] or RD[-1][1]]
+        dd=' btd' if any(c in 'gjpqy,;' for x in lows for c in x) else ''
+        dd+=' btl' if (not fig and not RD and not dd and any('nfl' in (s2.get('pick') or {}) for s2 in S)) else ''   # lowest ink = an NFL logo
+        dd+=' btv' if (fig and not RD) else ''
+        dd+=' btrd' if RD else ''
+        out.append(f'<div class="btr bt-{st}{dd}" role="listitem" aria-label="{e(aria)}"><div class="bth"><b>{e(kindlab(b))}</b><span class="bst">{e(lab)}</span></div>'
+                   f'<div class="btt"><b>{e(b.get("title",""))}</b>{f"<small>{e(note)}</small>" if note else ""}</div>'
+                   f'<div class="btg{" btf" if fig else ""}">{"".join(cells)}<div class="btx2" aria-hidden="true"></div></div>{rdh}</div>')
+    body=''.join(out) or '<div class="btr bt-none"><div class="btt"><b>No bets yet</b></div></div>'
+    season=B.get('season') or ''
+    SEC=(f'<section class="btx" aria-labelledby="bth0"><div class="posh"><b id="bth0">Bets</b></div><div class="prsub">Season-long side bets{f" · {season}" if season else ""}</div>'
+         f'<div class="btp" role="list">{body}</div></section>'+SCRIPT)
+    try:  # Barlow Condensed 700 tabular side bearings (em), the Slate figures' table in mu_build.py (single source)
+        BR=re.findall(r'\.lsv>\.slx>\.mcr\.slh>span \.slv\[data-([lr])="(.)"\]\{(--b[lr]:[-\d.]+)\}',open(P+'mu_build.py',encoding='utf-8').read())
+    except Exception:BR=[]
+    if not BR:W('no side-bearing table in mu_build.py; figures placed by their boxes')
+    return SEC,CSS+''.join(f'.btx .bfg>b[data-{a}="{c}"]{{{v}}}' for a,c,v in BR)
+# ---------- CSS (Classic). Tokens only; the declarations of Stats › Trades (.trx / .txh / .txm / .txr / .txt / .txw) are
+# repeated under .btx, never read from the Stats pane.
+CSS=('#tab-bt:checked~.pane-bt{display:block}'
+ '.btx{--btc:24px}'
+ '.btp{background:var(--deck);border:2px solid var(--frame);border-radius:var(--r-panel);box-shadow:var(--sh-hard);overflow:hidden}'
+ '.btr{--btpt:17px;--btpb:11.4px;--btpd:13.8px;--btpv:15.4px;--btpw:13.2px;--btpr:18.3px;--btpl:13.65px;--btprd:18.9px;--brxp:13.1px;--bzy:-.67px;--btwp:0 6px .9px;background:var(--deck);padding-bottom:var(--btpb,16px)}'  # body padding by ink, measured from pixels (402P): 16px of ink top and bottom
+
+ '.btr.btd{padding-bottom:var(--btpd,16px)}.btr.btv{padding-bottom:var(--btpv,16px)}.btr.btv:not(.btd){padding-bottom:var(--btpw,16px)}.btr.btrd{padding-bottom:var(--btpr,16px)}.btr.btrd.btd{padding-bottom:var(--btprd,16px)}.btr.btl{padding-bottom:var(--btpl,16px)}'
+ '.btr:nth-child(odd of .btr){background:var(--row-lt)}'
+ '.btr+.btr{box-shadow:inset 0 1px 0 0 var(--row-divider)}'
+ # strip: Stats › Trades .txh, both ends; the right label's trailing .14em is taken back so its last glyph ends on the 16px inset
+ '.bth{display:flex;align-items:center;justify-content:space-between;gap:12px;height:28px;padding:0 16px;background:var(--row-divider)}'
+ '.bth b{font:700 13px/1 var(--display);letter-spacing:.06em;text-transform:uppercase;color:var(--chalk);white-space:nowrap}'
+ '.bth span{font:600 11px/1 var(--display);letter-spacing:.14em;margin-right:-.14em;text-transform:uppercase;color:var(--text-dim);white-space:nowrap}'
+ # title + note: cap-trimmed lines, 16px from the strip to the title's cap top (--btpt), 8px cap-to-cap gaps
+ '.btt{padding:var(--btpt,16px) 16px 0;display:flex;flex-direction:column;gap:8px}'
+ '.btt b{font:600 15px/1.3 var(--body);color:var(--chalk);text-wrap:pretty}'
+ '.btt small{font:400 12.5px/1.3 var(--body);color:var(--text-dim)}'
+ '@supports (text-box:trim-both cap alphabetic){.btt>*{text-box:trim-both cap alphabetic}}'
+ '.btg{display:grid;grid-template-columns:minmax(0,1fr) var(--btc) minmax(0,1fr);grid-template-rows:auto auto auto auto;padding:16px 16px 0}'
+ '.btx2{grid-column:2;grid-row:1 / 5;position:relative}.btx2::after{content:"";position:absolute;left:50%;top:0;bottom:0;width:1px;margin-left:-.5px;background:var(--row-divider)}'
+ '.bcl{min-width:0;display:flex;flex-direction:column}'
+ '.bc0{grid-column:1}.bc1{grid-column:3;align-items:flex-end;text-align:right}'
+ '.bb1{grid-row:1;align-self:center}.bb2{grid-row:2}.bb3{grid-row:3}.bb4{grid-row:4}'
+ '.bhd{display:flex;align-items:center;gap:8px;min-width:0;max-width:100%}'
+ '.bhd+.bhd{margin-top:8px}'
+ '.bc1 .bhd{flex-direction:row-reverse}'
+ '.bhd .pav{display:block;flex:none;width:24px;height:24px;border-radius:50%;background-size:cover;background-position:center;background-repeat:no-repeat}'
+ '.bhx{display:flex;flex-direction:column;min-width:0;gap:2px}'
+ '.bhn{display:block;white-space:nowrap;font:700 16px/20px var(--display);letter-spacing:.02em;color:var(--chalk)}'
+ '.bow{font:400 12px/1.2 var(--body);color:var(--text-dim)}'
+ '.brl{flex-direction:row;align-items:center;gap:8px;margin:12px 0 10px}'
+ '.bc1.brl{flex-direction:row-reverse}'
+ '.brl i{flex:1;height:1px;background:var(--row-divider)}'
+ '.brl em{font:600 11px/1 var(--display);letter-spacing:.14em;text-transform:uppercase;font-style:normal;color:var(--text-dim)}'
+ '.bc0.brl em{margin-right:calc(var(--btin,2px) - .14em)}.bc1.brl em{margin-left:var(--btin,2px);margin-right:-.14em}'
+ # pick line: the Stats › Vs projection player line (.ppl .pnm: .pz pill + 14px name + NFL logo), mirrored on side B;
+ # the WON chip follows the pick, toward the centre on both sides
+ '.bpk{display:flex;align-items:center;gap:6px;min-width:0;max-width:100%;min-height:20px}'
+ '.bc1 .bpk{flex-direction:row-reverse}'
+ '.bpk .pz{flex:none;margin:0;position:relative}.btx .btbl{display:inline-block;width:0;height:0;vertical-align:baseline}.btx :is(.btw,.pz)>b{font:inherit;color:inherit;letter-spacing:inherit!important}.btx .pz>b{position:relative;top:var(--bzy,0px)}.bpk .nfl{flex:none}'
+ '.bpk .pav{display:block;flex:none;width:20px;height:20px;border-radius:50%;background-size:cover;background-position:center}'
+ '.bpn{white-space:nowrap;font:500 14px/20px var(--body);color:var(--chalk)}'
+ '.btw{flex:none;display:inline-grid;place-items:center;box-sizing:border-box;height:17px;padding:var(--btwp,0 6px);margin-left:2px;border-radius:4px;'
+ 'font:700 11px/1 var(--display);letter-spacing:.1em;text-transform:uppercase;font-style:normal;white-space:nowrap;background:var(--win);color:var(--ink);text-indent:var(--btwi,.1em);position:relative;top:var(--btwy,0px)}'
+ '.bc1 .btw{margin-left:0;margin-right:2px}'
+ '@supports (text-box:trim-both cap alphabetic){.btw{text-box:trim-both cap alphabetic}}'
+ # figures: the 35.1px total of Stats › Trades, ink 12px from the centre line (side bearings: data-l / data-r tables below)
+ '.bfg{align-items:flex-end;margin-top:12px;padding-top:12px;box-shadow:inset 0 1px 0 0 var(--row-divider);text-align:right}'
+ '.bc1.bfg{align-items:flex-start;text-align:left}'
+ '.bfg>b{position:relative;font:700 35.1px/1 var(--display);font-variant-numeric:tabular-nums;color:var(--chalk);margin-right:calc(12px - var(--btc) / 2);left:calc(var(--br,0) * 1em - .5px - var(--bsx,0px) + var(--bfx,0px))}'
+ '.bc1.bfg>b{margin-right:0;margin-left:calc(12px - var(--btc) / 2);left:calc(.5px - var(--bl,0) * 1em - var(--bfx,0px))}'
+ '.bfg.win>b{color:var(--win)}'
+ '.bfu{margin-top:6px;font:400 11.5px/1.2 var(--body);color:var(--text-dim);white-space:nowrap}'
+ '.bc0 .bfu{margin-right:var(--btin,2px)}.bc1 .bfu{margin-left:var(--btin,2px)}'
+ '.bt-void .bpn{color:var(--text-dim)}'
+ '.brxd{margin:16px 16px 0;padding-top:var(--brxp,12px);box-shadow:inset 0 1px 0 0 var(--row-divider);display:flex;flex-direction:column;gap:8px}'
+ '.brxh{display:flex;align-items:center;justify-content:space-between;gap:12px}'
+ '.brxh em{font:600 11px/1 var(--display);letter-spacing:.14em;text-transform:uppercase;font-style:normal;color:var(--text-dim)}'
+ '.brxh span{font:600 11px/1 var(--display);letter-spacing:.14em;margin-right:-.14em;text-transform:uppercase;color:var(--text-dim);white-space:nowrap}'
+ '.brxt,.brxr{margin:0;font:400 12.5px/1.3 var(--body);text-wrap:pretty}'
+ '.brxt{color:var(--chalk)}.brxr{color:var(--text-dim)}'
+ '.brxd-void .brxt{color:var(--text-dim)}'
+ '@supports (text-box:trim-both cap alphabetic){.brxh>*,.brxt,.brxr{text-box:trim-both cap alphabetic}}'
+ '.btx .nfl{width:22px;height:20px}'
+ '@media(min-width:760px){.btx{--btc:46px}}'
+ # desktop: one framed card per bet in two independent columns, 16px of page between them (Paper Trail's round panels)
+ '@media(min-width:1100px){.btp{display:block;columns:2;column-gap:16px;background:none;border:0!important;border-radius:0;box-shadow:none;overflow:visible}'
+ ' .btr,.btr:nth-child(odd of .btr){break-inside:avoid;display:flow-root;margin:0 0 16px;background:var(--deck);border:2px solid var(--frame);border-radius:var(--r-panel);box-shadow:var(--sh-hard);overflow:hidden}'
+ ' .btr+.btr{box-shadow:var(--sh-hard)}}')
+# ---------- fitter: team heads full -> approved short form (PSN / _BAB) -> 16..11px; picks full -> "F. Surname" -> LUA
+# surname -> 14..11px. One size per element type per panel (all heads one size, all picks one size). Read all, then write.
+SCRIPT=('<script>(function(){'
+ 'function ov(b){var r=document.createRange();r.selectNodeContents(b);var x=r.getBoundingClientRect(),c=b.closest(".bcl").getBoundingClientRect(),q=[].slice.call(b.parentElement.children).map(function(k){return k===b?x:k.getBoundingClientRect()});'
+ 'return x.width>b.getBoundingClientRect().width+.05||q.some(function(k){return k.left<c.left-.05||k.right>c.right+.05})}'
+ 'function lua(s){if(typeof LUA==="undefined")return s;var p=s.split(" ");var l=p[p.length-1];if(LUA[l]){p[p.length-1]=LUA[l];return p.join(" ")}return s}'
+ 'function grp(L,full,steps,max){L.forEach(function(b){b.textContent=b.dataset.f;b.style.fontSize=""});'
+ 'for(var k=0;k<steps.length;k++){var o=L.filter(ov);if(!o.length)return;o.forEach(function(b){var v=steps[k](b);if(v)b.textContent=v})}'
+ 'var s=max;while(s>11&&L.some(ov)){s-=.5;L.forEach(function(b){b.style.fontSize=s+"px"})}}'
+ 'function f(){var X=document.querySelector(".btx");if(!X||!X.offsetParent)return;'
+ 'grp([].slice.call(X.querySelectorAll(".bhn")),0,[function(b){return b.dataset.ab}],16);'
+ 'grp([].slice.call(X.querySelectorAll(".bpn")),0,[function(b){return b.dataset.s},function(b){return b.dataset.s&&lua(b.dataset.s)}],14);'
+ 'var W=[].slice.call(X.querySelectorAll(".btw,.bpk .pz"));W.forEach(function(w){w.style.top=""});var k=(window.visualViewport&&visualViewport.scale)||1,Y=W.map(function(w){var m=w.querySelector(".btbl");return m?m.getBoundingClientRect().top:w.getBoundingClientRect().top});'
+ 'W.forEach(function(w,i){var y=Y[i]+scrollY;w.style.top=(Math.round(y*k)/k-y).toFixed(4)+"px"});'
+ 'window.__btFit={heads:[].map.call(X.querySelectorAll(".bhn"),function(b){return [b.dataset.f,b.textContent,getComputedStyle(b).fontSize]}),'
+ 'picks:[].map.call(X.querySelectorAll(".bpn"),function(b){return [b.dataset.f,b.textContent,getComputedStyle(b).fontSize]})}}'
+ 'if(!(document.fonts&&document.fonts.status==="loading"))f();document.fonts&&document.fonts.ready.then(f);'
+ 'addEventListener("resize",function(){requestAnimationFrame(f)});document.addEventListener("change",function(){requestAnimationFrame(f)});'
+ 'document.addEventListener("panebuilt",function(){requestAnimationFrame(f)})})();</script>')
+if __name__=='__main__':
+    r=build()
+    if r:
+        open(P+'bets_section.html','w',encoding='utf-8').write(r[0]);open(P+'bets_css.css','w',encoding='utf-8').write(r[1])
+        print('bets: section written')
+    else:
+        for f in ('bets_section.html','bets_css.css'):
+            try:os.remove(P+f)
+            except FileNotFoundError:pass
