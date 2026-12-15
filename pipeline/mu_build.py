@@ -635,7 +635,53 @@ def panel(i,a,b,w=None,rn=None):
             f'<input type="radio" name="{k}" id="{k}a" class="lr msa" checked><input type="radio" name="{k}" id="{k}b" class="lr msb">'
             f'<div class="msw"><label for="{k}a">{e(a)}</label><label for="{k}b">{e(b)}</label></div>'
             f'<div class="msch msch-a">{sched(a)}</div><div class="msch msch-b">{sched(b)}</div></div>')
-PG=_pgames(W,{r:X.get('mid') for r,X in LW['out'].items()}) if PLW else None   # MU-15: the live playoff week's games (a, b, group, round)
+def _ppair(w,mids):
+    """MU-16 (2026-12-15): the live playoff week's pairs, as {roster id: game id} for _pgames. Sleeper's matchup ids for a playoff
+    week can be placeholders (2026 Week 15: seed 1 v seed 4, ...), so (1) the winners bracket's games are the Playoffs tab's
+    (finals.bracket: Week 15 seeds 3 v 6 and 4 v 5, seeds 1-2 on a bye; Weeks 16-17 the advancing teams from the played weeks in
+    po_actual.json, po_build.win's rule for a played game) plus the bracket's placement games of that round (Sleeper's winners
+    bracket 'p' 3 / 5 entries with both teams set); (2) consolation = Sleeper's losers bracket games of that round
+    (finals.brackets: po_actual.json, pull_po.json, else YILM's capture); MU-16b: with no losers bracket, no consolation game is
+    listed. When Sleeper's ids agree with every bracket game, Sleeper has set the week: its pairs are used as they are (the output
+    before MU-16, consolation included). A game that agrees with Sleeper keeps Sleeper's id. Each Sleeper pair not used that
+    touches a bracket game or a bye (or, with a losers bracket, any pair not used) = one WARNING mu_build line (the Sleeper pair,
+    the pairs used); never fatal."""
+    import finals as _FN
+    sm={}
+    for rid,m in mids.items():
+        if m not in (None,0,'0',''):sm.setdefault(m,[]).append(RN2[int(rid)])
+    sp={frozenset(v):m for m,v in sm.items() if len(v)==2}
+    def _won(a,b,x):   # a played game's winner (po_build.win for a played game: the higher score, a tie = the first team)
+        X=POW.get(x) or {};pa,pb=X.get(str(RID[a])),X.get(str(RID[b]))
+        if not (pa and pb):raise KeyError(f'Week {x} {a} v {b} has no result in po_actual.json')
+        return a if pa[1]>=pb[1] else b
+    try:
+        bg=[tuple(g) for g in _FN.bracket(H,_won,w)[w]];WB,LB=_FN.brackets(P);r=w-REGW
+        tm=lambda m:m.get('t1') in RN2 and m.get('t2') in RN2 and m.get('t1')!=m.get('t2')
+        bg+=[(RN2[m['t1']],RN2[m['t2']]) for m in WB if m.get('r')==r and m.get('p') not in (None,1) and tm(m)]
+        on={t for g in bg for t in g};by=set(_pbyes(w,bg));on|=by
+        agree=all(frozenset(g) in sp for g in bg)
+        if agree:cg=[tuple(g) for g in sp if not set(g)&on];src='Sleeper pair, bracket ids agree'
+        elif LB:cg=[g for g in ((RN2[m['t1']],RN2[m['t2']]) for m in LB if m.get('r')==r and tm(m)) if not on&set(g)];src='losers bracket'
+        else:cg=[];src=''
+    except Exception as x:
+        print(f'WARNING mu_build: Week {w} bracket pairs unknown ({type(x).__name__}: {x}); Sleeper\'s matchup ids used',file=_sy.stderr);return mids
+    used=bg+cg;out={};gi={}
+    for i,(a,b) in enumerate(used):
+        k=sp.get(frozenset((a,b)),f'mu16-{i}');gi[a]=gi[b]=(a,b)
+        out[str(RID[a])]=out[str(RID[b])]=k
+    def say(t):
+        if t in gi:a,b=gi[t];return f'{t} v {b if a==t else a}'
+        return f'{t} on a bye' if t in by else f'{t} no game listed'
+    uf={frozenset(u) for u in used}
+    for g,m in sp.items():
+        if g in uf or not (LB or g&on):continue   # MU-16b: no losers bracket = no consolation game; a non-bracket pair is expected, not a fault
+        a,b=sorted(g,key=seed);print(f'WARNING mu_build: Week {w} Sleeper matchup {m} {a} v {b} not used; used: {say(a)}; {say(b)}',file=_sy.stderr)
+    for a,b in used:
+        if frozenset((a,b)) not in sp and not any(a in g or b in g for g in sp):
+            print(f'WARNING mu_build: Week {w} {a} v {b} ({"bracket" if (a,b) in bg else src}) has no Sleeper matchup; used',file=_sy.stderr)
+    return out
+PG=_pgames(W,_ppair(W,{r:X.get('mid') for r,X in LW['out'].items()})) if PLW else None   # MU-15: the live playoff week's games (a, b, group, round); MU-16: pairs from the bracket
 if PG is not None:games=[(a,b) for a,b,g,rn in PG]
 radios=''.join(f'<input type="radio" name="mus" id="mu-{i}" class="lr"{" checked" if i==0 else ""}>' for i in range(len(games) or lg.N//2))
 def _rw(t,w):

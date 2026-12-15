@@ -7,6 +7,43 @@ import json
 # playoff weeks: round strips and card headers). A game of the winners bracket's main rounds by week; a placement game by its place.
 RLAB={15:'Wild Card',16:'Semi Final',17:'Championship'}
 def plab(p):return f'{p}{"st" if p==1 else "nd" if p==2 else "rd" if p==3 else "th"} Place'
+# MU-16 (2026-12-15): the ONE source of the winners bracket's pairs, read by po_build.py (the bracket, GAMES) and mu_build.py
+# (Matchups' live playoff week). Sleeper's /matchups/<week> ids for a playoff week can be placeholders until its games are set
+# (2026 Week 15 on both leagues: seed 1 v seed 5 and so on), so Matchups takes its pairs from here, not from those ids.
+def bracket(H,win,upto=17):
+    """MU-16: the winners bracket's main games by week as the Playoffs tab draws them (6 teams, seeds 1-2 bye, fixed bracket):
+    {15: [(seed 3, seed 6), (seed 4, seed 5)], 16: [(seed 1, the 4/5 winner), (seed 2, the 3/6 winner)], 17: [(the semi-final
+    winners)]}, weeks 15..upto. win(a, b, w) = the team that advances from game (a, b) of week w; called only for the weeks before
+    upto, in this order: 3/6, 4/5, then the two semi-finals (po_build.py's order, so its output is unchanged)."""
+    S=H[:6];q1=(S[2],S[5]);q2=(S[3],S[4]);B={15:[q1,q2]}
+    if upto>15:
+        w1=win(*q1,15);w2=win(*q2,15);B[16]=[(S[0],w2),(S[1],w1)]
+        if upto>16:B[17]=[(win(*B[16][0],16),win(*B[16][1],16))]
+    return B
+def brackets(P):
+    """MU-16: Sleeper's (winners, losers) brackets as lists of games ({r, m, t1, t2, w, l, p}): po_actual.json's 'bracket' /
+    'losers', else pull_po.json's (MU-16b), else the season's capture (YILM: history/raw/<league.json season>/core.json.gz, read from the repo's pipeline/ when
+    the build runs in a .season workspace); [] for a bracket neither has (BBP before its first playoff result). Never raises."""
+    W=L=None
+    try:
+        A=json.load(open(P+'po_actual.json',encoding='utf-8'));W,L=A.get('bracket'),A.get('losers')
+    except Exception:pass
+    if W is None or L is None:   # MU-16b: pull_po.json 'bracket' / 'losers' (sleeper.mjs pullPlayoffs, every weekly / daily / push run)
+        try:
+            X=json.load(open(P+'pull_po.json',encoding='utf-8'))
+            if W is None:W=X.get('bracket')
+            if L is None:L=X.get('losers')
+        except Exception:pass
+    if W is None or L is None:
+        try:
+            import gzip,re
+            y=json.load(open(P+'league.json',encoding='utf-8'))['season']
+            R=P.split('/.season/')[0]+'/pipeline/' if '/.season/' in P else P
+            C=json.load(gzip.open(R+f'history/raw/{y}/core.json.gz'))
+            g=lambda s:next((v for k,v in C.items() if re.search(r'/league/\d+/'+s+'$',k)),None)
+            W=g('winners_bracket') if W is None else W;L=g('losers_bracket') if L is None else L
+        except Exception:pass
+    return list(W or []),list(L or [])
 RND=('Runner-up','Semi-final','Wild card')  # rounds counted back from the championship game
 def seeds(P,H,byes=True):
     """SIM-2 (2026-12-03): the regular season is complete but the playoffs are not: what the standings alone settle.

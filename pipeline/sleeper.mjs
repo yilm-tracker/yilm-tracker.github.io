@@ -138,6 +138,11 @@ export async function pullPlayoffs(get) {
     if (sc) { for (const x of sc) { const t = x.metadata && x.metadata.date_time; for (const tm of [x.metadata?.home_team, x.metadata?.away_team]) if (tm) k[tm] = [t, x.status]; } out.KICK[w] = k; }
   }
   out.n = ids.size;
+  // MU-16b (2026-12-15): Sleeper's winners / losers brackets, so Matchups' live playoff week has the real consolation pairs before
+  // any playoff result (finals.brackets reads po_actual.json, then these). Each fetch on its own: a failure leaves its key out.
+  for (const [k, u] of [['bracket', 'winners_bracket'], ['losers', 'losers_bracket']]) {
+    try { out[k] = await get(`${L}/${u}`); } catch (e) { console.error(`WARNING pullPlayoffs: ${u} not fetched (${e && e.message || e}); pull_po.json has no '${k}'`); }
+  }
   return out;
 }
 

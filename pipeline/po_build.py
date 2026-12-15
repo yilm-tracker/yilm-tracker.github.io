@@ -189,11 +189,8 @@ def win(a,b,w):
     if w==PW and not FINAL and not ((a,w) in AW and (b,w) in AW) and not (_plive(a,w)[2] or _plive(b,w)[2]) and _FLW.setok(w):
         p=winp(a,b,w,True);return a if p>50 or (p==50 and seed(a)<seed(b)) else b
     return a if PT[(a,w)]>=PT[(b,w)] else b
-q1=(S[2],S[5]);q2=(S[3],S[4])
-w1=win(*q1,15);w2=win(*q2,15)
-s1=(S[0],w2);s2=(S[1],w1)
-f=(win(*s1,16),win(*s2,16))
 import finals as _FNL   # MU-15b: game labels from finals.RLAB (one source with Matchups' playoff weeks; same strings as before)
+_BR=_FNL.bracket(H,win);(q1,q2),(s1,s2),(f,)=_BR[15],_BR[16],_BR[17]   # MU-16: the pairs from finals.bracket (S = H[:6]), the one source Matchups' live playoff week reads; same win() calls, same order
 GAMES=[('qf1',15,q1,_FNL.RLAB[15]),('qf2',15,q2,_FNL.RLAB[15]),('sf1',16,s1,_FNL.RLAB[16]),('sf2',16,s2,_FNL.RLAB[16]),('fin',17,f,_FNL.RLAB[17])]
 # PD-4b (2026-12-05): the opened game panel of an unplayed game of the live week PW shows Matchups' current-week lineups
 # (mu_build.lineups with the Playoffs control rows: live points per row, Points band with the live projection, real slate
