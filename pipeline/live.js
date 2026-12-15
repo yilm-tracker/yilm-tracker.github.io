@@ -118,6 +118,10 @@
     document.querySelectorAll('.muc2 .sc[data-r]').forEach(function(sp){var r=+sp.dataset.r;if(tot[r]!==undefined&&tot[r]>0)sp.textContent=f1(tot[r])});  // game picker
     if(window.luFit)requestAnimationFrame(window.luFit);  // 2026-11-06: game lines changed (Live / Final): refit the lineup sizes
     document.querySelectorAll('.ltot [data-r]').forEach(function(sp){var r=+sp.dataset.r,b=sp.querySelector('.lt-v');if(b&&tot[r]!==undefined&&tot[r]>0)b.textContent=f1(tot[r])});
+    // SG-1 (2026-12-15): a side game (lineups blended from several rosters, not a Sleeper roster): each total (band .lt-v, picker .sc) =
+    // the points of its starters (data-xg = their ids) from players_points; written only once one of them has points, as the rosters' totals
+    document.querySelectorAll('[data-xg]').forEach(function(sp){var s=0,n=0;sp.dataset.xg.split(',').forEach(function(k){if(pp[k]!==undefined){s+=pp[k];n++}});
+      var b=sp.querySelector('.lt-v')||sp;if(n&&s>0)b.textContent=f1(s)});
     document.querySelectorAll('.ltot').forEach(function(row){var s=row.querySelectorAll('[data-r]');if(s.length!==2)return;
       var a=+s[0].querySelector('.lt-v').textContent||0,b=+s[1].querySelector('.lt-v').textContent||0;s[0].classList.toggle('up',a>b);s[1].classList.toggle('up',b>a)});
     for(var k in st){if(st[k]==='in')live++;if(st[k]==='post')done++}

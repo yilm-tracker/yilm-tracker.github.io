@@ -283,6 +283,7 @@ def ecell(slot,side):
             f'<small><span class="gp"><span class="gha ht h" aria-hidden="true">vs</span><em class="nfl opp" aria-hidden="true"></em></span></small></span></span>'
             f'<span class="cv {side} pjc emp"><span class="fs pj"><em class="fdf"></em>&nbsp;<small><b class="fpj">–</b></small></span></span>')
 INJ={'Questionable':'Q','Doubtful':'D','Out':'O','IR':'IR'}
+_SGO={}   # SG-1: {player id: (owner's name, fantasy team)} while the side game's lineup is built; empty otherwise
 from statline import statline as _sl, fumbles as _fl, fumbles_kept as _fk, detail as _dx
 def lval(p):
     done=p[8] if len(p)>8 else p[3] in DONEG
@@ -339,8 +340,14 @@ def lcell(p,side,es=''):
     if HATILE and opp and _hax(p) in('vs','@'):  # playoffs: vertical HOME / ROAD strip on the inner edge, next to the points
         wd="HOME" if _hax(p)=="vs" else "ROAD"
         hb=f'<i class="hab {"hab-h" if _hax(p)=="vs" else "hab-r"}" aria-label="{wd.title()}">'+''.join(f'<span>{c}</span>' for c in wd)+'</i>'
+    og=_SGO.get(pid)   # SG-1: a side-game row names the roster the player comes from (its owner's name), quiet, a third line under the game line
+    if og:   # SG-1c: the owner line is built as a second game line (hidden home tile and logo set its box, the name sits where the kickoff time
+             # does), so the bottom-aligned points figure keeps the real rows' offset from the row's last line with no script
+        hid='<span class="gha ht h xgh" aria-hidden="true">vs</span><em class="nfl opp xgh" aria-hidden="true"></em>';nmo=f'<span class="gwhen">{e(og[0])}</span>'
+        og=f'<small class="xgo" title="{e(og[1])}" aria-label="from {e(og[1])}"><span class="gp">{nmo+hid if side=="a" else hid+nmo}</span></small>'
+    else:og=''
     return (f'<span class="cn {side}{" hbx" if hb else ""}">{sq}{flg}<span class="cnm"><b><span title="{e(name)}" aria-label="{e(name)}">{e(nm)}</span>{mk}{ij}</b>'
-            f'<small><span class="gp{" fin" if done else ""}"{dt}>{st}</span></small></span>{hb}</span>'+
+            f'<small><span class="gp{" fin" if done else ""}"{dt}>{st}</span></small>{og}</span>{hb}</span>'+
             (f'<span class="cv {side} act"{dp}><span class="fs {"up" if act>=proj else "dn"}" title="Projected {_pjf(proj)}"><em class="fdf">{_dif(act,proj)}</em>{v:.1f}{_pjl(proj)}</span></span>' if done and not _nbx(proj,act) and not _nog(p,proj,act) else
              f'<span class="cv {side} act"><span class="fs lv" title="Projected {_pjf(proj)}"><em class="fdf"></em>{_r1(act):.1f}{_pjl(proj)}</span></span>' if _lvr(p) else   # PD-4b: a rebuild-only panel prints the in-progress cell live.js writes in Matchups (class act, f1 = _r1)
              f'<span class="cv {side} pjc"{dp}><span class="fs pj"><em class="fdf"></em>&nbsp;{_pjl(proj,_nog(p,proj,act))}</span></span>'))
@@ -951,13 +958,110 @@ def _gpk(G,lab,bye=()):
         if g!=g0:o+=_pstrip(g,bye if g0 is None else ());g0=g
         o+=lab(i,a,b)
     return o
+# ---------- SG-1 (2026-12-15, mock): a one-off side game in the live playoff week. pipeline/sidegame.json (BBP only; absent = nothing
+# built, output byte-identical) = {week, label, sides: [{name, teams, lineup: [[slot, player id, fantasy team]]}] x 2}. Each side's
+# lineup = the named players' own rows of this week's wk<W>.json (projection, points, game, done / live), so it scores as every Matchups
+# game does: at build time from the week file, and live from live.js (cells by player id; the two totals from players_points over the
+# side's ids, data-xg). One more picker tile after the last round strip ("Side game"), one card, one lineup (Order / Stats / Rank /
+# Colors switches; no Optimal, Bench or IR / Taxi: a side has no roster). Win chance = psim.h2h on the two lists (its own seed, memoised:
+# no real game's figures change).
+SGX=None
+if PLW and PG is not None:
+    try:_SGJ=json.load(open(P+'sidegame.json',encoding='utf-8'))
+    except FileNotFoundError:_SGJ=None
+    except Exception as _x:print(f'WARNING mu_build: sidegame.json not read ({_x!r})',file=_sy.stderr);_SGJ=None
+    if _SGJ and int(_SGJ.get('week') or 0)==W:
+        try:
+            try:_OWN=json.load(open(P+'owners.json',encoding='utf-8'))
+            except Exception:_OWN={}
+            _SGS=[]
+            for _sd in _SGJ['sides'][:2]:
+                L=[];O={}
+                for _sgk,_pid,_tm in _sd['lineup']:
+                    _tm=norm(_tm);_pid=str(_pid);row=None
+                    for _r in ([str(RID[_tm])] if _tm in RID else [])+[str(x) for x in RN2]:
+                        X=LW['out'].get(_r) or {}
+                        row=next((list(q) for q in (X.get('st') or [])+(X.get('bn') or []) if q and str(q[0])==_pid),None)
+                        if row:
+                            if _r!=str(RID.get(_tm)):print(f'WARNING mu_build: side game {_sd["name"]}: {_pid} is on {RN2[int(_r)]}, not {_tm}',file=_sy.stderr)
+                            break
+                    if not row:print(f'WARNING mu_build: side game {_sd["name"]}: {_sgk} {_pid} not in wk{W}.json; empty slot',file=_sy.stderr);L.append(None);continue
+                    L.append(row);O[_pid]=(_OWN.get(_tm) or SHORT0.get(_tm,_tm),_tm)
+                _SGS.append(dict(name=_sd['name'],teams=[norm(t) for t in _sd.get('teams',[])],slots=[x[0] for x in _sd['lineup']],L=L,O=O))
+            if len(_SGS)==2:SGX=dict(label=_SGJ.get('label') or 'Side game',S=_SGS)
+        except Exception as _x:print(f'WARNING mu_build: side game not built ({type(_x).__name__}: {_x})',file=_sy.stderr);SGX=None
+def _sgst(S):return [p for p in S['L'] if p]
+def _sgh(S,live):
+    """a side as psim.h2h players: before kickoff the projections; live = points so far + the share of each game left (_slu's rule)"""
+    o=[]
+    for p in _sgst(S):
+        lf=0.0 if lval(p)[1] else float(_LEFT.get(p[3],0.5)) if p[3] in LIVEG else 1.0
+        o.append(dict(pid=p[0],pos=p[1],nfl=p[3],pj=p[4],inj=p[7],pts=p[5] if live else 0.0,left=lf if live else 1.0))
+    return o
+def _sgon(A,B):return any(lval(p)[1] or p[3] in DONEG or p[3] in LIVEG for S in (A,B) for p in _sgst(S))   # started: _tst's rule
+def _sgdone(A,B):return all(lval(p)[1] for S in (A,B) for p in _sgst(S))
+def _sgsl(S):
+    """a side's slots in lineup order; an unresolved player = an empty slot (ecell) with the file's slot label"""
+    o=[]
+    for sl,p in zip(S['slots'],S['L']):
+        if p is None:q=_E(['0','','','',0,0,None,None]);q.slot=_SLAB.get(sl,sl);o.append(q)
+        else:o.append(p)
+    return o
+def sglineups(A,B):
+    sa,sb=_sgsl(A),_sgsl(B);nn=lambda L:[p for p in L if p and not _emp(p)]
+    _SGO.clear();_SGO.update(A['O']);_SGO.update(B['O'])
+    try:
+        hdr=f'<div class="msh lsh">Lineups</div>{CTL([(VSW,"Order","",'<div class="lsw pseg lgx" aria-hidden="true"><label>Actual</label><label>Optimal</label></div>'),(LDW,"Stats","Rank",RKW),(LCW,"Colors","","")])}<div class="lnote">boxed = final · grey = projected</div>'
+        band=ptsrow(nn(sa),nn(sb),True,'sga','sgb')
+        for k,S in (('sga',A),('sgb',B)):band=band.replace(f'data-r="{k}"',f'data-r="{k}" data-xg="{",".join(p[0] for p in _sgst(S))}"',1)
+        o=[band,'<div class="lpv">']+[lgs(lrow(pa,pb,''),i) for i,(pa,pb) in enumerate(zip(sa,sb))]+['</div>',sview(nn(sa),nn(sb))]
+        return '<div class="lus">'+hdr+'<div class="lus-a">'+''.join(o)+'</div></div>'
+    finally:_SGO.clear()
+def _sgpre(A,B):return _PSM.h2h(_sgh(A,False),_sgh(B,False))
+def _sglw(A,B):return _PSM.h2h(_sgh(A,True),_sgh(B,True))[2] if _sgon(A,B) else _sgpre(A,B)[2]
+def sgcard(A,B,lab):
+    on=_sgon(A,B);pj=lambda S:_r1(sum(p[4] for p in _sgst(S)))
+    rows=[]
+    if not on:
+        ma,mb,pw=_sgpre(A,B)
+        rows+=[('Proj pts',f'{pj(A):.1f}',f'{pj(B):.1f}',pj(A),pj(B),' msim'),('Win chance',f'{pw}%',f'{100-pw}%',pw,100-pw,' msim')]
+    rows.append((HRLAB,hrval(hr_count(_sgst(A))),hrval(hr_count(_sgst(B))),None,None,''))
+    cmp=''.join(f'<div class="mcr{c}"><span class="{"up" if va is not None and va>vb else ""}">{x}</span><em>{l}</em><span class="{"up" if va is not None and vb>va else ""}">{y}</span></div>' for l,x,y,va,vb,c in rows)
+    def tm(S):   # SG-1b: the side's teams, one ruled card row like the figure rows: short names stacked, the label centred on the row
+        return '<span><span class="xgtl">'+''.join(f'<b>{e(SHORT0.get(t,t))}</b>' for t in S['teams'])+'</span></span>'
+    cmp=f'<div class="mcr xgtm">{tm(A)}<em>Teams</em>{tm(B)}</div>'+cmp
+    hd=f'Week {W} · {lab}'
+    return (f'<div class="mcard xgc{" mstd" if on else ""}" data-lv="{e(hd)}"><div class="mch"><span>{hd}{" · Live" if on and not _sgdone(A,B) else ""}</span></div>'
+            f'<div class="mvs"><div class="mus msl"><b>{e(A["name"])}</b></div><span class="mv2">vs</span><div class="mus msr"><b>{e(B["name"])}</b></div></div><div class="mcmp">{cmp}</div></div>')
+def sgtile(i,A,B):
+    """the side game's picker tile: prow_'s markup (no picture, seed, record, streak or last 5: a side has none); the owners' names
+    on the record line"""
+    on=_sgon(A,B);dn=_sgdone(A,B);pw=_sglw(A,B);sm=None if on else _sgpre(A,B)[:2]
+    pts=lambda S:sum(p[5] for p in _sgst(S));pre=lambda S:sum(p[4] for p in _sgst(S));llv=lambda S:_llv(_sgst(S))
+    va,vb=pts(A),pts(B)
+    def half(S,k,cl,w):
+        lab,cls,wd=(f'{w}% win','w' if w>50 else 'l' if w<50 else 'e',w)
+        low='Final' if all(lval(p)[1] for p in _sgst(S)) else f'{_r1(llv(S)):.1f}'   # the band's figures (_r1), so tile, band and card agree
+        ow=' · '.join(_OWNM.get(t,SHORT0.get(t,t)) for t in S['teams'])
+        av=''.join(f'<i class="av av-{_AVR[t]}"></i>' for t in reversed(S['teams']) if t in _AVR)   # SG-1b: the side's three pictures in the avatar slot (listed first = in front)
+        return (f'<span class="gs {cl}"><span class="g4t"><span class="g4a xgav" aria-hidden="true">{av}</span><i class="gsd xgph" aria-hidden="true"></i><span class="g4o" title="Pre-game projection">({_r1(pre(S)):.1f})</span>'
+                f'<span class="sc" data-r="{k}" data-xg="{",".join(p[0] for p in _sgst(S))}">{pts(S):.1f}</span>'
+                f'<span class="gpj{" fz" if low=="Final" else ""}" title="{"" if low=="Final" else "Live projection"}">{low}</span></span>'
+                f'<span class="g4w"><span class="g4p {cls}">{lab}</span><span class="g4b"><i class="{cls}" style="width:{wd}%"></i></span></span>'
+                f'<b class="gn">{e(S["name"])}</b><span class="gb"><span class="xgow">{e(ow)}</span><i class="stk xgph" aria-hidden="true"></i></span></span>')   # xgph: hidden seed / streak boxes, so the tile has the real tiles' rows
+    return (f'<label for="mu-{i}" class="g4 xgt{" mstd" if on else ""}">{half(A,"sga","gl",pw)}<span class="g4m"><i class="g4vs">vs</i>'
+            f'{f"<span class=\"g4sim msim\" title=\"Pre-game sim: average score over 20,000 simulated games of the two lineups (Sleeper projections)\"><small>Sim</small><b>{sm[0]:.0f}<i>–</i>{sm[1]:.0f}</b></span>" if sm else ""}</span>'
+            f'{half(B,"sgb","gr",100-pw)}</label>')
+try:_OWNM=json.load(open(P+'owners.json',encoding='utf-8'))
+except Exception:_OWNM={}
 if PG is None:
     chips='<div class="mpk muc2" role="tablist" aria-label="Game">'+''.join(prow_(f'mu-{i}',a,b,seed(a),seed(b),streak(a),streak(b),_cur(a),_cur(b),False,rec(a),rec(b),_rbar(a,b),_pj(a),_pj(b),form(a),form(b),None if _gst(a,b) else _pre(a,b)[:2],_pg(a),_pg(b),_mdone(a,b),st=_gst(a,b)) for i,(a,b) in enumerate(games))+'</div>'
 else:   # MU-15b live playoff week: the regular-season tile in every state (win bar _lwin, Sim chip _pre); streak and last 5 include
         # the playoff weeks already played (_pstk / _pfm); a round strip before each round (_gpk)
-    chips='<div class="mpk muc2" role="tablist" aria-label="Game">'+_gpk(PG,lambda i,a,b:prow_(f'mu-{i}',a,b,seed(a),seed(b),_pstk(a,W-1),_pstk(b,W-1),_cur(a),_cur(b),False,rec(a),rec(b),_plw(a,b),_pj(a),_pj(b),_pfm(a,W-1),_pfm(b,W-1),None if _gst(a,b) else _psm(a,b),_pg(a),_pg(b),_mdone(a,b),st=_gst(a,b),smt=SMTP),_pbyes(W,PG))+'</div>'
-cur='' if FIN and PG is None else f'<div class="mwx mwx-{W}">'+radios+chips+''.join(panel(i,a,b,None,PG[i][3] if PG else None) for i,(a,b) in enumerate(games))+'</div>'
-css=''.join(f'#mu-{i}:checked~.muc2 label[for="mu-{i}"]{{border-color:var(--chalk);box-shadow:inset 0 0 0 1px var(--chalk),var(--sh-hard)}}#mu-{i}:checked~.mup-{i}{{display:block}}' for i in range(len(games) or lg.N//2))   # MU-15b: no games (a past season's page) = main's rules
+    chips='<div class="mpk muc2" role="tablist" aria-label="Game">'+_gpk(PG,lambda i,a,b:prow_(f'mu-{i}',a,b,seed(a),seed(b),_pstk(a,W-1),_pstk(b,W-1),_cur(a),_cur(b),False,rec(a),rec(b),_plw(a,b),_pj(a),_pj(b),_pfm(a,W-1),_pfm(b,W-1),None if _gst(a,b) else _psm(a,b),_pg(a),_pg(b),_mdone(a,b),st=_gst(a,b),smt=SMTP),_pbyes(W,PG))+(_pstrip(SGX['label'])+sgtile(len(games),*SGX['S']) if SGX else '')+'</div>'
+if SGX:radios+=f'<input type="radio" name="mus" id="mu-{len(games)}" class="lr">'   # SG-1: the side game's radio, after the real games'
+cur='' if FIN and PG is None else f'<div class="mwx mwx-{W}">'+radios+chips+''.join(panel(i,a,b,None,PG[i][3] if PG else None) for i,(a,b) in enumerate(games))+(f'<div class="mup mup-{len(games)} xgm">{sglineups(*SGX["S"])}{sgcard(*SGX["S"],SGX["label"])}</div>' if SGX else '')+'</div>'
+css=''.join(f'#mu-{i}:checked~.muc2 label[for="mu-{i}"]{{border-color:var(--chalk);box-shadow:inset 0 0 0 1px var(--chalk),var(--sh-hard)}}#mu-{i}:checked~.mup-{i}{{display:block}}' for i in range(len(games)+(1 if SGX else 0) or lg.N//2))   # MU-15b: no games (a past season's page) = main's rules; SG-1: + the side game
 # ---------- historical weeks
 HS=json.load(open(P+'hist.json'));META=HS['m']
 def hp(sp,inj=None):
@@ -1211,6 +1315,23 @@ css+=('.mpk{grid-template-columns:1fr!important;gap:8px}.mpk label:last-child:nt
       'font-style:normal;font-family:var(--display);font-weight:600;font-size:11px;font-variant-numeric:tabular-nums;background:var(--line);color:var(--steel)}'
       '.g4 .gsd.gold{color:#e8c15a;background:rgba(232,193,90,.14)}.g4 .gsd.g{color:var(--win);background:rgba(63,214,155,.12)}.g4 .gsd.b{color:#ff8a9a;background:rgba(255,93,115,.12)}'
       '@media(max-width:384px){.mpk label.g4{padding:10px 8px 9px;column-gap:5px}.g4 .g4vs{width:26px}.g4 .gn{font-size:15px}.g4 .sc{font-size:17.5px}.g4 .g4a{width:26px;height:26px}.g4 .g4t{column-gap:3px}.g4 .g4o{font-size:10.5px}.g4 .g4p{font-size:11.5px}.g4 .gfm{display:none}}')
+if SGX:   # SG-1 side game: lineup stays Actual (no Optimal), the owner label (third line of a row), the tile's owners line
+    css+=('#lo-o:checked~.mwx .xgm .lus-a{display:block}'
+          # SG-1c: the owner line = a second game line, 2px nearer (19px block: 4px column gap - 2px + 17px line); each points cell is a real
+          # cell's height at the row's foot (margin-top 19px), so its figures keep the real rows' places and offset from the last line
+          '.xgm .cr.lu .cnm>small.xgo{flex:none;white-space:nowrap;margin-top:-2px}.xgm .cr.lu .cnm>small.xgo .xgh{visibility:hidden}'
+          '.xgm .cr.lu .cv>.fs{margin-top:19px}'
+          '.xgm .cr.lu .cnm>small.xgo .gwhen{color:var(--text-dim)!important}'
+          '.g4.xgt .xgow{min-width:0;white-space:nowrap}'
+          # SG-1b: tile = the real tile's rows (hidden seed and streak boxes); the avatar slot holds the side's three pictures
+          '.xgm .lctl>.lgx{visibility:hidden}'   # SG-1b: the Lineup switch's slot kept empty (a hidden copy holds the column's width, as on a real lineup)
+          '.g4.xgt .xgph{visibility:hidden}.g4.xgt .gb .stk.xgph{width:0!important;padding:0;margin:0;overflow:hidden}'
+          '.g4.xgt .xgav{position:relative;display:block}.g4.xgt .xgav>.av{position:absolute;width:62.5%;height:62.5%}'
+          '.g4.xgt .xgav>.av:nth-child(1){left:0;top:0}.g4.xgt .xgav>.av:nth-child(2){right:0;top:0}.g4.xgt .xgav>.av:nth-child(3){left:18.75%;bottom:0}'
+          # SG-1b: card Teams row (one ruled row; names 14px, 4px apart)
+          '.xgm .mcr.xgtm .xgtl{display:flex;flex-direction:column;gap:4px}.xgm .mcr.xgtm>span:last-of-type .xgtl{align-items:flex-end}'
+          '.xgm .mcr.xgtm .xgtl>b{font-weight:inherit;font-size:14px;line-height:1.15;white-space:nowrap}'
+          '')
 if __name__=='__main__':needchk(sec,'Matchups')   # once per build (po_build imports this file)
 open(P+'mu_section.html','w',encoding='utf-8').write(sec);open(P+'mu_css.css','w',encoding='utf-8').write(css)
 if __name__=='__main__':
