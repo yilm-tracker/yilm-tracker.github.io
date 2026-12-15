@@ -23,7 +23,7 @@ NY = ZoneInfo('America/New_York')
 UTC = timezone.utc
 DAILY_AT = (7, 23)                # daily refresh due from this New York time, every day
 STEP = 600                        # live marks: every 10 minutes on the clock (:00, :10, ...)
-WAIT_MAX = timedelta(hours=8)     # sleep until the next item only if it is this close; otherwise exit
+WAIT_MAX = timedelta(hours=8)     # outside the season: sleep until the next item only if it is this close, else exit
 HANDOVER = 320 * 60               # job seconds: dispatch a fresh clock.yml run and exit (job timeout 350 min)
 HANDOVER_LAST = 340 * 60          # a handover dispatch that keeps failing is given up here
 DAILY_TRIES = 2                   # at most 2 daily runs a day ...
@@ -75,6 +75,18 @@ def spans(d):
     if key in DATES:
         pair.append(DATES[key])
     return [(at(d, s), at(d + timedelta(days=1) if e <= s else d, e)) for s, e in pair]
+
+
+def in_season(t):
+    """True from SEASON[0] (00:00 New York) until the end of the last live window that starts on SEASON[1] (01:00 the
+    next day; midnight after SEASON[1] if it has none). Inside the season the clock never exits for a far next item:
+    it sleeps and hands over every HANDOVER (RR-5)."""
+    d = nyday(t)
+    if (d.year, d.month, d.day) < SEASON[0]:
+        return False
+    last = datetime(*SEASON[1]).date()
+    end = max((b for a, b in spans(last)), default=at(last + timedelta(days=1), (0, 0)))
+    return t < end
 
 
 def window(t):
@@ -212,11 +224,11 @@ def run(io):
                     io.log(t, 'live skipped: a site run is queued')
                 elif k == 'taken':
                     io.log(t, f'live {hm(m)} already dispatched')
-        # 4. next item: wait, hand over or exit
+        # 4. next item: wait, hand over or exit (inside the season never exit for a far item: RR-5)
         dn = daily_at(d + timedelta(days=1)) if st['ddone'] == d else st['dnext']
         nm = next_mark(t)
         nxt = min(x for x in (dn, nm) if x is not None)
-        if nxt - t > WAIT_MAX:
+        if nxt - t > WAIT_MAX and not in_season(t):
             io.log(t, f'next item {when(nxt)} is more than 8 hours away: exit')
             return 0
         el = io.elapsed()
