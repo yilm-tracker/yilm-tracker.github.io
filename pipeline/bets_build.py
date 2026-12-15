@@ -237,7 +237,9 @@ def build():
             return f'{lab} · Wk {w0}–{w1}'
         if k=='div':
             w0,w1=(b.get('weeks') or [1,18])[:2];return f'{b.get("div","Division")} · Wk\u00a0{w0}\u2013{w1}'
-        return {'title':'Title','cond':'Playoff game','text':'Side bet'}.get(k,'Side bet')
+        if k=='title':   # BT-2: the strip names what is tracked (the playoff weeks the title is decided in)
+            w0,w1=(b.get('weeks') or [15,17])[:2];return f'Title · Playoffs Wk\u00a0{w0}\u2013{w1}'
+        return b.get('label') or {'cond':'Playoff game','text':'Side bet'}.get(k,'Side bet')   # BT-2: optional 'label' = the bet's subject
     def sur(b,i):
         pk=b['sides'][i].get('pick') or {};nm=player(pk)[1] or ''
         return nm.split(' ')[-1] if nm else ('Side '+'AB'[i])
@@ -261,14 +263,17 @@ def build():
         S=b['sides'];k=b.get('kind','text');key=b.get('metric','pts')
         fmt=(lambda v:f'{v:.1f}') if key=='pts' else (lambda v:f'{v:g}')
         lab={'open':('Through Wk\u00a0%d'%last if (fig and last) else 'Open'),'settled':'Settled','void':'Void'}[st]
+        chp={'open':'Open','settled':'Settled','void':'Void'}[st]   # BT-2: the strip's status chip
+        cov=('Through Wk\u00a0%d'%last) if (st=='open' and fig and last) else ''   # coverage words left of the chip
+        lead=bool(note) and note!=(b.get('note') or '')   # BT-2: the note line states the lead / result (computed), not a plain note
         if fig and k=='pvp' and st in ('open','settled') and not b.get('status'):   # the lead / result in words (BT-1b item 5)
             d=abs(fig[0][0]-fig[1][0])
             w=(f'{sur(b,wn)} leads by {fmt(d)}' if st=='open' else f'{sur(b,wn)} won by {fmt(d)}') if wn is not None else f'Level at {fmt(fig[0][0])}'
-            note=' · '.join(x for x in (note,w) if x)
+            note=' · '.join(x for x in (note,w) if x);lead=True
         cells=[]
         for i,s in enumerate(S):
             win=(wn==i) and st=='settled'
-            chip='<i class="btw" role="img" aria-label="Won"><b>Won<i class="btbl"></i></b></i>' if win else ''
+            chip='<i class="btw" data-k="won" role="img" aria-label="Won"><b>Won<i class="btbl"></i></b></i>' if win else ''
             ow=', '.join(s.get('owners') or [])
             cells.append(f'<div class="bcl bc{i} bb1" role="group" aria-label="Side {"AB"[i]}: {e(ow)}">'+''.join(head(t) for t in s.get('owners') or [])+'</div>')
             cells.append(f'<div class="bcl bc{i} bb2 brl" aria-hidden="true"><i></i><em>Pick</em></div>')
@@ -279,19 +284,25 @@ def build():
                 cells.append(f'<div class="bcl bc{i} bb4 bfg{" win" if win else ""}"><b data-l="{val[0]}" data-r="{val[-1]}">{val}</b><span class="bfu">{e(u)} · {g}\u00a0GP</span></div>')
         aria=f'Bet {b.get("id","")}: {b.get("title","")}. {lab}'+(f'. {note}' if note else '')
         RD=riders(b)
-        rdh=''.join(f'<div class="brxd brxd-{rs}" role="group" aria-label="Rider: {e(rt)}. {RLAB[rs]}{". "+e(rw) if rw else ""}"><div class="brxh"><em>Rider</em><span>{RLAB[rs]}</span></div>'
-                    f'<p class="brxt">{e(rt)}</p>{f"<p class=\"brxr\">{e(rw)}</p>" if rw else ""}</div>' for rs,rt,rw in RD)
-        lows=([f['rec']+' '+f['div'] for f in fig] if (fig and k=='div') else [MLAB.get(key,(key,key))[1]+' GP'] if fig else [re.sub(r'<[^>]+>','',pick0(b,s2,j)) for j,s2 in enumerate(S)])
-        if RD:lows=[RD[-1][2] or RD[-1][1]]
+        def rchip(rs):   # BT-2b: the rider's state is the strip chip (Open / Void / Triggered); Not triggered stays a quiet word
+            if rs=='not':return f'<span>{RLAB[rs]}</span>'
+            return f'<i class="btw bsc bsc-{rs}" data-k="{rs}" role="img" aria-label="{RLAB[rs]}"><b>{RLAB[rs]}<i class="btbl"></i></b></i>'
+        rdh=''.join(f'<div class="brxd brxd-{rs}" role="group" aria-label="Rider: {e(rt)}. {RLAB[rs]}{". "+e(rw) if rw else ""}"><div class="brxh"><em>Rider</em>{rchip(rs)}</div>'
+                    f'<p class="brxt">{e(rt)}</p>{f"<p class=\"brxr\">{RLAB[rs]}: {e(rw)}</p>" if rw else ""}</div>' for rs,rt,rw in RD)
         dvh=divblock(b,fig,wn if st=='settled' else None) if (fig and k=='div') else ''
-        dd=' btd' if any(c in 'gjpqy,;' for x in lows for c in x) else ''
-        dd+=' btl' if (not fig and not RD and not dd and any('nfl' in (s2.get('pick') or {}) for s2 in S)) else ''   # lowest ink = an NFL logo
-        dd+=' btv' if (fig and not RD) else ''
-        dd+=' btrd' if RD else ''
-        if dvh:dd=' btdv'+(' btrd' if RD else '')
-        out.append(f'<div class="btr bt-{st}{dd}" role="listitem" aria-label="{e(aria)}"><div class="bth"><b>{e(kindlab(b))}</b><span class="bst">{e(lab)}</span></div>'
-                   f'<div class="btt"><b>{e(b.get("title",""))}</b>{f"<small>{e(note)}</small>" if note else ""}</div>'
-                   f'<div class="btg{" btf" if (fig and k!="div") else ""}">{"".join(cells)}<div class="btx2" aria-hidden="true"></div></div>{dvh}{rdh}</div>')
+        # BT-2 stake row: every bet, after the picks / figures / table and before any rider. 'stake' (words, as written) > 'amt'
+        # (number -> "$50") > "TBD" (--text-dim). 'paid': true adds a quiet "· Paid".
+        amt=b.get('amt');sk=b.get('stake')
+        if not sk and isinstance(amt,(int,float)) and not isinstance(amt,bool):sk=f'${amt:,.0f}' if float(amt).is_integer() else f'${amt:,.2f}'
+        skh=(f'<div class="bsk{" bskt" if dvh else ""}" role="group" aria-label="Stake: {e(sk) if sk else "to be decided"}{", paid" if b.get("paid") else ""}">'
+             f'<em aria-hidden="true">Stake</em><p aria-hidden="true">{f"<span>{e(sk)}</span>" if sk else "<span class=\"bsk0\">TBD</span>"}'
+             f'{"<span class=\"bskp\"> · Paid</span>" if b.get("paid") else ""}</p></div>')
+        last_txt=(RD[-1][2] or RD[-1][1]) if RD else ((sk or 'TBD')+(' · Paid' if b.get('paid') else ''))
+        dd=(' btrd' if RD else ' btsk')+(' btd' if any(c in 'gjpqy,;$' for c in last_txt) else '')   # padding by the last line's lowest ink
+        dd+=' btnd' if any(c in 'gjpqy,;' for c in (note or b.get('title',''))) else ''   # the note (else title) has descenders: note -> heads by ink
+        out.append(f'<div class="btr bt-{st}{dd}" role="listitem" aria-label="{e(aria)}"><div class="bth"><b>{e(kindlab(b))}</b><span class="bsr">{f"<span class=\"bst\">{e(cov)}</span>" if cov else ""}<i class="btw bsc bsc-{st}" data-k="{st}" role="img" aria-label="{chp}"><b>{chp}<i class="btbl"></i></b></i></span></div>'
+                   f'<div class="btt"><b>{e(b.get("title",""))}</b>{f"<small{' class=\"btld\"' if lead else ''}>{e(note)}</small>" if note else ""}</div>'
+                   f'<div class="btg{" btf" if (fig and k!="div") else ""}">{"".join(cells)}<div class="btx2" aria-hidden="true"></div></div>{dvh}{skh}{rdh}</div>')
     body=''.join(out) or '<div class="btr bt-none"><div class="btt"><b>No bets yet</b></div></div>'
     season=B.get('season') or ''
     SEC=(f'<section class="btx" aria-labelledby="bth0"><div class="posh"><b id="bth0">Bets</b></div><div class="prsub">Season-long side bets{f" · {season}" if season else ""}</div>'
@@ -306,64 +317,81 @@ def build():
 CSS=('#tab-bt:checked~.pane-bt{display:block}'
  '.btx{--btc:24px}'
  '.btp{background:var(--deck);border:2px solid var(--frame);border-radius:var(--r-panel);box-shadow:var(--sh-hard);overflow:hidden}'
- '.btr{--btpt:17px;--btpb:11.4px;--btpd:13.8px;--btpv:15.4px;--btpw:13.2px;--btpr:18.3px;--btpl:13.65px;--btprd:18.9px;--brxp:13.1px;--bzy:-.67px;--btwp:0 6px .9px;background:var(--deck);padding-bottom:var(--btpb,16px)}'  # body padding by ink, measured from pixels (402P): 16px of ink top and bottom
+ '.btr{--btpt:16.5px;--btpb:13.27px;--btpd:13.77px;--btpr:18.3px;--btprd:15.52px;--brxp:13.1px;--brrg:-.34px;--bful:-1px;--bfur:-2px;--bzy:-.67px;--btwp:0 6px .9px;'
+ '--btgt:12.67px;--btgtd:15px;--brlt:10.33px;--brlb:2px;--brlbp:4px;--brlbn:4.5px;--bfgt:14px;--bfgp:8.66px;--bskt:14.33px;--bsktf:15.33px;--bskp:13.66px;--brxt:15.67px;--bthy:-.83px;'
+ 'background:var(--deck);padding-bottom:var(--btpb,16px)}'  # body padding by ink, measured from pixels (402P): 16px of ink top and bottom
 
- '.btr.btd{padding-bottom:var(--btpd,16px)}.btr.btv{padding-bottom:var(--btpv,16px)}.btr.btv:not(.btd){padding-bottom:var(--btpw,16px)}.btr.btrd{padding-bottom:var(--btpr,16px)}.btr.btrd.btd{padding-bottom:var(--btprd,16px)}.btr.btl{padding-bottom:var(--btpl,16px)}'
+ '.btr.btd{padding-bottom:var(--btpd,16px)}.btr.btrd{padding-bottom:var(--btpr,16px)}.btr.btrd.btd{padding-bottom:var(--btprd,16px)}'
  '.btr:nth-child(odd of .btr){background:var(--row-lt)}'
  '.btr+.btr{box-shadow:inset 0 1px 0 0 var(--row-divider)}'
  # strip: Stats › Trades .txh, both ends; the right label's trailing .14em is taken back so its last glyph ends on the 16px inset
- '.bth{display:flex;align-items:center;justify-content:space-between;gap:12px;height:28px;padding:0 16px;background:var(--row-divider)}'
- '.bth b{font:700 13px/1 var(--display);letter-spacing:.06em;text-transform:uppercase;color:var(--chalk);white-space:nowrap}'
- '.bth span{font:600 11px/1 var(--display);letter-spacing:.14em;margin-right:-.14em;text-transform:uppercase;color:var(--text-dim);white-space:nowrap}'
+ '.bth{display:flex;align-items:center;justify-content:space-between;gap:12px;height:32px;padding:0 16px;background:var(--row-divider)}'
+ '.bth>b{position:relative;top:var(--bthy,0px);font:700 16px/1 var(--display);letter-spacing:.06em;text-transform:uppercase;color:var(--chalk);white-space:nowrap}'
+ '.bsr{display:flex;align-items:center;gap:8px;flex:none}'
+ '.bth .bst{font:600 11px/1 var(--display);letter-spacing:.14em;margin-right:calc(-.14em - .33px);text-transform:uppercase;color:var(--text-dim);white-space:nowrap}'
+ # BT-2 status chip: the WON chip component (.btw) at the strip's right end; Open --label, Settled --win, Void --loss; ink --ink
+ '.bth .bsc{margin:-1px 0 0}.btx .bsc-open{background:var(--label)}.btx .bsc-void{background:var(--loss)}.btx .bsc-settled{background:var(--win)}.btx .bsc-triggered{background:var(--faab);color:var(--faab-ink)}'
  # title + note: cap-trimmed lines, 16px from the strip to the title's cap top (--btpt), 8px cap-to-cap gaps
  '.btt{padding:var(--btpt,16px) 16px 0;display:flex;flex-direction:column;gap:8px}'
- '.btt b{font:600 15px/1.3 var(--body);color:var(--chalk);text-wrap:pretty}'
- '.btt small{font:400 12.5px/1.3 var(--body);color:var(--text-dim)}'
+ '.btt b{font:600 16px/1.3 var(--body);color:var(--chalk);text-wrap:pretty}'
+ '.btt small{font:400 12.5px/1.3 var(--body);color:var(--text-dim)}.btt small.btld{font-size:13px;color:var(--chalk)}'
  '@supports (text-box:trim-both cap alphabetic){.btt>*{text-box:trim-both cap alphabetic}}'
- '.btg{display:grid;grid-template-columns:minmax(0,1fr) var(--btc) minmax(0,1fr);grid-template-rows:auto auto auto auto;padding:16px 16px 0}'
+ '.btg{display:grid;grid-template-columns:minmax(0,1fr) var(--btc) minmax(0,1fr);grid-template-rows:auto auto auto auto;padding:var(--btgt,16px) 16px 0}'
+ '.btnd .btg{padding-top:var(--btgtd,16px)}'
+ # PICK rule -> the pick's highest ink (pill top / cap top / NFL logo top), per pick kind
+ '.btg:has(.bpl){--brlb:var(--brlbp,10px)}.btg:has(.bpk>.nfl:first-child){--brlb:var(--brlbn,10px)}'
  '.btx2{grid-column:2;grid-row:1 / 5;position:relative}.btx2::after{content:"";position:absolute;left:50%;top:0;bottom:0;width:1px;margin-left:-.5px;background:var(--row-divider)}'
  '.bcl{min-width:0;display:flex;flex-direction:column}'
  '.bc0{grid-column:1}.bc1{grid-column:3;align-items:flex-end;text-align:right}'
- '.bb1{grid-row:1;align-self:center}.bb2{grid-row:2}.bb3{grid-row:3}.bb4{grid-row:4}'
+ '.bb1{grid-row:1;align-self:start}.bb2{grid-row:2}.bb3{grid-row:3}.bb4{grid-row:4}'
  '.bhd{display:flex;align-items:center;gap:8px;min-width:0;max-width:100%}'
  '.bhd+.bhd{margin-top:8px}'
  '.bc1 .bhd{flex-direction:row-reverse}'
  '.bhd .pav{display:block;flex:none;width:24px;height:24px;border-radius:50%;background-size:cover;background-position:center;background-repeat:no-repeat}'
  '.bhx{display:flex;flex-direction:column;min-width:0;gap:2px}'
- '.bhn{display:block;white-space:nowrap;font:700 16px/20px var(--display);letter-spacing:.02em;color:var(--chalk)}'
- '.bow{font:400 12px/1.2 var(--body);color:var(--text-dim)}'
- '.brl{flex-direction:row;align-items:center;gap:8px;margin:12px 0 10px}'
+ '.bhn{display:block;white-space:nowrap;font:700 14px/18px var(--display);letter-spacing:.02em;color:var(--chalk)}'
+ '.bow{font:400 11.5px/1.2 var(--body);color:var(--text-dim)}'
+ '.brl{flex-direction:row;align-items:center;gap:8px;margin:var(--brlt,12px) 0 var(--brlb,10px)}'
  '.bc1.brl{flex-direction:row-reverse}'
  '.brl i{flex:1;height:1px;background:var(--row-divider)}'
  '.brl em{font:600 11px/1 var(--display);letter-spacing:.14em;text-transform:uppercase;font-style:normal;color:var(--text-dim)}'
  '.bc0.brl em{margin-right:calc(var(--btin,2px) - .14em)}.bc1.brl em{margin-left:var(--btin,2px);margin-right:-.14em}'
  # pick line: the Stats › Vs projection player line (.ppl .pnm: .pz pill + 14px name + NFL logo), mirrored on side B;
  # the WON chip follows the pick, toward the centre on both sides
- '.bpk{display:flex;align-items:center;gap:6px;min-width:0;max-width:100%;min-height:20px}'
+ '.bpk{display:flex;align-items:center;gap:6px;min-width:0;max-width:100%;min-height:22px}'
  '.bc1 .bpk{flex-direction:row-reverse}'
  '.bpk .pz{flex:none;margin:0;position:relative}.btx .btbl{display:inline-block;width:0;height:0;vertical-align:baseline}.btx :is(.btw,.pz)>b{font:inherit;color:inherit;letter-spacing:inherit!important}.btx .pz>b{position:relative;top:var(--bzy,0px)}.bpk .nfl{flex:none}'
  '.bpk .pav{display:block;flex:none;width:20px;height:20px;border-radius:50%;background-size:cover;background-position:center}'
- '.bpn{white-space:nowrap;font:500 14px/20px var(--body);color:var(--chalk)}'
+ '.bpn{white-space:nowrap;font:600 16px/22px var(--body);color:var(--chalk)}'
+ # BT-2: the pick's pill and NFL logo scale with the 16px name (pill 17 -> 19.5px, label 11 -> 12.5px; logo 22x20 -> 24x22)
+ '.bpk .nfl{width:24px!important;height:22px!important}'
  '.btw{flex:none;display:inline-grid;place-items:center;box-sizing:border-box;height:17px;padding:var(--btwp,0 6px);margin-left:2px;border-radius:4px;'
  'font:700 11px/1 var(--display);letter-spacing:.1em;text-transform:uppercase;font-style:normal;white-space:nowrap;background:var(--win);color:var(--ink);text-indent:var(--btwi,.1em);position:relative;top:var(--btwy,0px)}'
  '.bc1 .btw{margin-left:0;margin-right:2px}'
  '@supports (text-box:trim-both cap alphabetic){.btw{text-box:trim-both cap alphabetic}}'
+ # BT-2b chip label ink centring (measured, 402P 3x): the label's line snaps to whole CSS px, so the box sits at a fixed phase past a whole px
+ # (--bwph) and the label moves the last third of a px by transform (not snapped); per-label x nudges
+ '.btx .btw{--bwph:.667}.btx .btw>b{position:relative;left:var(--bwx,0px);transform:translateY(var(--bwy,.333px))}'
+ '.btx .btw[data-k=open],.btx .btw[data-k=triggered]{--bwx:.167px}.btx .btw[data-k=settled]{--bwx:.333px}'
  # figures: the 35.1px total of Stats › Trades, ink 12px from the centre line (side bearings: data-l / data-r tables below)
- '.bfg{align-items:flex-end;margin-top:12px;padding-top:12px;box-shadow:inset 0 1px 0 0 var(--row-divider);text-align:right}'
- '.bc1.bfg{align-items:flex-start;text-align:left}'
- '.bfg>b{position:relative;font:700 35.1px/1 var(--display);font-variant-numeric:tabular-nums;color:var(--chalk);margin-right:calc(12px - var(--btc) / 2);left:calc(var(--br,0) * 1em - .5px - var(--bsx,0px) + var(--bfx,0px))}'
+ # BT-2b: figure 20px and its unit on one baseline, the unit toward the outside (6px), so the figures still meet at the centre
+ '.bfg{flex-direction:row-reverse;justify-content:flex-start;align-items:baseline;gap:6px;margin-top:var(--bfgt,12px);padding-top:var(--bfgp,12px);box-shadow:inset 0 1px 0 0 var(--row-divider);text-align:right}'
+ '.bc1.bfg{flex-direction:row;align-items:baseline;text-align:left}'
+ '.bfg>b{position:relative;font:700 20px/1 var(--display);font-variant-numeric:tabular-nums;color:var(--chalk);margin-right:calc(12px - var(--btc) / 2);left:calc(var(--br,0) * 1em - .5px - var(--bsx,0px) + var(--bfx,0px))}'
  '.bc1.bfg>b{margin-right:0;margin-left:calc(12px - var(--btc) / 2);left:calc(.5px - var(--bl,0) * 1em - var(--bfx,0px))}'
  '.bfg.win>b{color:var(--win)}'
- '.bfu{margin-top:6px;font:400 11.5px/1.2 var(--body);color:var(--text-dim);white-space:nowrap}'
- '.bc0 .bfu{margin-right:var(--btin,2px)}.bc1 .bfu{margin-left:var(--btin,2px)}'
- '.bt-void .bpn{color:var(--text-dim)}'
+ '.bfu{font:400 11.5px/1.2 var(--body);color:var(--text-dim);white-space:nowrap}.bc0 .bfu{margin-right:var(--bful,0px)}.bc1 .bfu{margin-left:var(--bfur,0px)}'
+ # BT-2b: a void bet dims its whole body (title, note, heads, owners, picks, figures, stake, table); pictures at --bdlo. Strip stays full.
+ '.bt-void :is(.btt b,.btt small,.bhn,.bow,.bpn,.bfg>b,.bfu,.bsk p,.bdk){color:var(--text-dim)!important}.bt-void :is(.btg,.bdv) :is(.pav,.nfl){opacity:var(--bdlo,.5)}'
+ # BT-2c: a void bet's position pill takes --text-dim as its fill (ink unchanged): at opacity .5 its label would fall to 2.7-4.2:1
+ '.btx .bt-void .pz{--pc:var(--text-dim)}'
  # division bets (BT-1g): the Playoffs › Final placings list at the bet's own shade; one subgrid so place / logo / name / record
  # 16px of ink from the picks' lowest ink to the head's cap (--bdvt; Classic 14px); record ink on the 16px inset (Plex digits' side bearing .5px).
  # BT-1h: one place column on every table (the hidden sizer row .bdgr holds "T-2", the widest nickname "Commanders" and a 6-character record, so logos, names and,
  # from 1100px, W-L sit on one x on every division table); rows 30px, zebra lighter / darker with 1px dividers (the Stats tables'
  # rule: shading edge to edge of the block, drawn by ::before; the last row closed by the divider); the bet's own WON chip is the
  # only result mark; teams outside the bet dim, their logos at --bdlo opacity.
- '.bdv{margin:var(--bdvt,14px) 16px 0;display:grid;grid-template-columns:auto 10px 22px 8px minmax(0,1fr) 12px auto}'
+ '.bdv{margin:var(--bdvt,12.67px) 16px 0;display:grid;grid-template-columns:auto 10px 22px 8px minmax(0,1fr) 12px auto}'
  '.bdh,.bdr,.bdgr{grid-column:1/-1;display:grid;grid-template-columns:auto 10px 22px 8px minmax(0,1fr) 12px auto;align-items:center}'
  '@supports (grid-template-columns:subgrid){.bdh,.bdr,.bdgr{grid-template-columns:subgrid}}'
  '.bdh{padding-bottom:var(--bdhb,6px)}'
@@ -381,23 +409,32 @@ CSS=('#tab-bt:checked~.pane-bt{display:block}'
  '.bdk{color:var(--chalk)}.bdo{color:var(--text-dim)}'
  '@media(min-width:1100px){.bdv,.bdh,.bdr,.bdgr{grid-template-columns:auto 10px 22px 8px max-content 24px auto minmax(0,1fr)}'
  '@supports (grid-template-columns:subgrid){.bdh,.bdr,.bdgr{grid-template-columns:subgrid}}}'
- '.btr.btdv{padding-bottom:var(--btpdv,16px)}'   # 16px from the closing divider to the block's edge (the other bets' 16px of ink)
- '.brxd{margin:16px 16px 0;padding-top:var(--brxp,12px);box-shadow:inset 0 1px 0 0 var(--row-divider);display:flex;flex-direction:column;gap:8px}'
+   # 16px from the closing divider to the block's edge (the other bets' 16px of ink)
+ '.brxd{margin:var(--brxt,16px) 16px 0;padding-top:var(--brxp,12px);box-shadow:inset 0 1px 0 0 var(--row-divider);display:flex;flex-direction:column;gap:8px}'
  '.brxh{display:flex;align-items:center;justify-content:space-between;gap:12px}'
  '.brxh em{font:600 11px/1 var(--display);letter-spacing:.14em;text-transform:uppercase;font-style:normal;color:var(--text-dim)}'
  '.brxh span{font:600 11px/1 var(--display);letter-spacing:.14em;margin-right:-.14em;text-transform:uppercase;color:var(--text-dim);white-space:nowrap}'
- '.brxt,.brxr{margin:0;font:400 12.5px/1.3 var(--body);text-wrap:pretty}'
+ '.brxt,.brxr{margin:0;font:400 12.5px/1.3 var(--body);text-wrap:pretty}.brxt{font-size:13px}.brxt+.brxr{margin-top:var(--brrg,-4px)}'
+ '.brxh .bsc{margin:0}'
  '.brxt{color:var(--chalk)}.brxr{color:var(--text-dim)}'
  '.brxd-void .brxt{color:var(--text-dim)}'
  '@supports (text-box:trim-both cap alphabetic){.brxh>*,.brxt,.brxr{text-box:trim-both cap alphabetic}}'
  '.btx .nfl{width:22px;height:20px}'
+ # BT-2 stake row (the rider row's build): 1px rule, 16px insets; "STAKE" in the Pick label type, the stake line 13px --chalk on its baseline;
+ # "TBD" and "· Paid" --text-dim. After a division table the table's closing divider is the stake row's rule (.bskt, BT-2c), same ink gaps.
+ '.bsk{margin:var(--bskt,16px) 16px 0;padding-top:var(--bskp,12px);box-shadow:inset 0 1px 0 0 var(--row-divider);display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:12px;align-items:baseline}'
+ '.btf+.bsk{margin-top:var(--bsktf,16px)}'
+ '.bsk.bskt{margin-top:0;padding-top:var(--bsktp,12.66px);box-shadow:none}'
+ '.bsk em{font:600 11px/1 var(--display);letter-spacing:.14em;text-transform:uppercase;font-style:normal;color:var(--text-dim);white-space:nowrap}'
+ '.bsk p{margin:0;font:400 13px/1.3 var(--body);color:var(--chalk);text-wrap:pretty}.bsk .bsk0,.bsk .bskp{color:var(--text-dim)}'
+ '@supports (text-box:trim-both cap alphabetic){.bsk em,.bsk p{text-box:trim-both cap alphabetic}}'
  '@media(min-width:760px){.btx{--btc:46px}}'
  # desktop: one framed card per bet in two independent columns, 16px of page between them (Paper Trail's round panels)
  '@media(min-width:1100px){.btp{display:block;columns:2;column-gap:16px;background:none;border:0!important;border-radius:0;box-shadow:none;overflow:visible}'
  ' .btr,.btr:nth-child(odd of .btr){break-inside:avoid;display:flow-root;margin:0 0 16px;background:var(--deck);border:2px solid var(--frame);border-radius:var(--r-panel);box-shadow:var(--sh-hard);overflow:hidden}'
  ' .btr+.btr{box-shadow:var(--sh-hard)}}')
 # ---------- fitter: team heads full -> approved short form (PSN / _BAB) -> 16..11px; picks full -> "F. Surname" -> LUA
-# surname -> 14..11px. One size per element type per panel (all heads one size, all picks one size). Read all, then write.
+# surname -> 14..11px. Heads: one size per panel. Picks: one form and size per bet (BT-2b, card()).
 SCRIPT=('<script>(function(){'
  'function ov(b){var r=document.createRange();r.selectNodeContents(b);var x=r.getBoundingClientRect(),c=b.closest(".bcl").getBoundingClientRect(),q=[].slice.call(b.parentElement.children).map(function(k){return k===b?x:k.getBoundingClientRect()});'
  'return x.width>b.getBoundingClientRect().width+.05||q.some(function(k){return k.left<c.left-.05||k.right>c.right+.05})}'
@@ -405,11 +442,22 @@ SCRIPT=('<script>(function(){'
  'function grp(L,full,steps,max){L.forEach(function(b){b.textContent=b.dataset.f;b.style.fontSize=""});'
  'for(var k=0;k<steps.length;k++){var o=L.filter(ov);if(!o.length)return;o.forEach(function(b){var v=steps[k](b);if(v)b.textContent=v})}'
  'var s=max;while(s>11&&L.some(ov)){s-=.5;L.forEach(function(b){b.style.fontSize=s+"px"})}}'
+ # BT-2b: both picks of a bet take one form and one size: full 16 -> full 15 -> "F. Surname" 16 .. 11 (.5 steps) -> LUA 16 .. 11
+ 'function card(L){if(!L.length)return;var F=[["f",16],["f",15]],s;for(s=16;s>=11;s-=.5)F.push(["s",s]);for(s=16;s>=11;s-=.5)F.push(["l",s]);'
+ 'for(var i=0;i<F.length;i++){var m=F[i][0],z=F[i][1];L.forEach(function(b){var v=m=="f"?b.dataset.f:(b.dataset.s||b.dataset.f);if(m=="l")v=lua(v);b.textContent=v;b.style.fontSize=z==16?"":z+"px"});if(!L.some(ov))return}}'
  'function f(){var X=document.querySelector(".btx");if(!X||!X.offsetParent)return;'
- 'grp([].slice.call(X.querySelectorAll(".bhn")),0,[function(b){return b.dataset.ab}],16);'
- 'grp([].slice.call(X.querySelectorAll(".bpn")),0,[function(b){return b.dataset.s},function(b){return b.dataset.s&&lua(b.dataset.s)}],14);'
- 'var W=[].slice.call(X.querySelectorAll(".btw,.bpk .pz"));W.forEach(function(w){w.style.top=""});var k=(window.visualViewport&&visualViewport.scale)||1,Y=W.map(function(w){var m=w.querySelector(".btbl");return m?m.getBoundingClientRect().top:w.getBoundingClientRect().top});'
- 'W.forEach(function(w,i){var y=Y[i]+scrollY;w.style.top=(Math.round(y*k)/k-y).toFixed(4)+"px"});'
+ 'grp([].slice.call(X.querySelectorAll(".bhn")),0,[function(b){return b.dataset.ab}],14);'
+ '[].forEach.call(X.querySelectorAll(".btr"),function(r){card([].slice.call(r.querySelectorAll(".bpn")))});'
+ 'var k0=(window.visualViewport&&visualViewport.scale)||1,q0=(window.devicePixelRatio||1)*k0,P=X.querySelector(".btp"),RR=[].slice.call(X.querySelectorAll(".btp>.btr"));'
+ # BT-2b: every bet starts on the device-pixel grid (the panel's top and each row's bottom rounded up), so equal structures render alike
+ # BT-2b: row by row, top to bottom: the stake row's top on a whole CSS px (after a division table: the table moves, so its closing divider lands there) (its text snaps to whole px, so rule and text keep one
+ # phase in every bet), then the row's bottom on the device-pixel grid (phones), so equal structures render alike
+ 'if(P){P.style.marginTop="";RR.forEach(function(r){r.style.paddingBottom=""});[].forEach.call(X.querySelectorAll(".bsk,.bdv"),function(b){b.style.marginTop=""});'
+ 'var ph=RR.length&&innerWidth<1100;if(ph){var t0=RR[0].getBoundingClientRect().top+scrollY,d0=Math.ceil(t0*q0-.01)/q0-t0;if(d0>.001)P.style.marginTop=(parseFloat(getComputedStyle(P).marginTop)+d0)+"px"}'
+ 'RR.forEach(function(r){var b=r.querySelector(".bsk");if(b){var m=b.classList.contains("bskt")?r.querySelector(".bdv"):b,t=b.getBoundingClientRect().top+scrollY,d=Math.ceil(t-.001)-t;if(d>.001)m.style.marginTop=(parseFloat(getComputedStyle(m).marginTop)+d)+"px"}'
+ 'if(ph){var y=r.getBoundingClientRect().bottom+scrollY,e=Math.ceil(y*q0-.01)/q0-y;if(e>.001)r.style.paddingBottom=(parseFloat(getComputedStyle(r).paddingBottom)+e)+"px"}})}'
+ 'var W=[].slice.call(X.querySelectorAll(".btw,.bpk .pz"));W.forEach(function(w){w.style.top=""});var k=(window.visualViewport&&visualViewport.scale)||1,Y=W.map(function(w){var m=w.classList.contains("btw")?null:w.querySelector(".btbl");return m?m.getBoundingClientRect().top:w.getBoundingClientRect().top});'
+ 'W.forEach(function(w,i){var y=Y[i]+scrollY,t;if(w.classList.contains("btw")){var ph=parseFloat(getComputedStyle(w).getPropertyValue("--bwph"))||0;t=Math.round(y-ph)+ph}else t=Math.round(y*k)/k;w.style.top=(t-y).toFixed(4)+"px"});'
  'window.__btFit={heads:[].map.call(X.querySelectorAll(".bhn"),function(b){return [b.dataset.f,b.textContent,getComputedStyle(b).fontSize]}),'
  'picks:[].map.call(X.querySelectorAll(".bpn"),function(b){return [b.dataset.f,b.textContent,getComputedStyle(b).fontSize]})}}'
  'if(!(document.fonts&&document.fonts.status==="loading"))f();document.fonts&&document.fonts.ready.then(f);'
