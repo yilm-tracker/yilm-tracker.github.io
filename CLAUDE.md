@@ -186,7 +186,16 @@ Two sister sites built by the same pipeline. This file is identical in both repo
   it). Card names: `fcfit(sel, nm)` (Matchups, po_build FCFIT, builder `__fcfP`): full -> data-ab -> 11px -> data-cf (`_CARDF`) -> 11px,
   until one line with ink inside its box. po_build `lineup()` runs with MB.W=0 (no live.js hooks); po_cols prints projections with
   `_r1`; Playoffs lineup rows / slate cards at --slm 0 ("MU-15 C" CSS). Past-page identity: radios / #mu CSS use
-  `range(len(games) or N)`.
+  `range(len(games) or N)`. MU-16 / MU-16b (2026-12-15): the live week PW's pairs come from mu_build._ppair, never straight from Sleeper's matchup ids
+  (placeholders until Sleeper sets them): winners-bracket games = finals.bracket(H, win, PW) (the one source; po_build GAMES reads
+  it too, same win() calls in the same order), placement games = Sleeper winners-bracket entries with p != 1 and both teams set,
+  consolation = Sleeper's losers bracket (finals.brackets: po_actual.json, then pull_po.json 'bracket' / 'losers' (sleeper.mjs
+  pullPlayoffs appends them after 'n', each fetch on its own, a failure = one WARNING pullPlayoffs and the key left out; YILM's
+  replay writes them from its capture), then YILM's capture history/raw/<season>/core.json.gz). No losers bracket = no consolation
+  game, unless Sleeper's ids agree with every bracket game: then Sleeper's pairs are used as set (agreeing ids = byte-identical
+  output). A game that agrees with Sleeper keeps its id. Each unused Sleeper pair touching a bracket game or a bye (with a losers
+  bracket: any unused pair) = one `WARNING mu_build: Week N Sleeper matchup ...` (printed twice: two builders import mu_build);
+  never fatal. Finished weeks (POW) keep po_actual.json's ids (real results).
 - **Sim inputs, WP-2** (2026-12-09; DESIGN.md §6 "Season sim inputs"): `psim.py` `MISS` has no Questionable entry
   (Doubtful .7, Out / IR / PUP / Sus / NA 1.0). `fillst(t, live)` (inside `run()`, used by `current_week` and `pregame`)
   replaces a set starter projected 0 (game not started) with his roster's best-projected bench player at his position
