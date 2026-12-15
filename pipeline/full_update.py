@@ -25,6 +25,10 @@ def lineups6():
     mp={r[0]:r[3] for r in X8a['m8'] if len(r)>3}
     INJ={'Questionable','Doubtful','Out','IR','PUP','Sus'}
     home8={h for w_,a_,h in S8 if w_==NOW}
+    if not home8:   # HM-1 (2026-12-15): a pull8.json from before the S8 fix had no playoff weeks; po_write.py's po_home.json has them
+        try:home8=set(json.load(open(P+'po_home.json')).get(str(NOW)) or [])
+        except Exception:home8=set()
+        if not home8:print('WARNING full_update.py: no home-team list for week',NOW,'(pull8.json S8, po_home.json); wk%d.json home = []'%NOW,file=sys.stderr)
     out={}
     for rid,(mid,st) in m8.items():
         r=RO[rid]

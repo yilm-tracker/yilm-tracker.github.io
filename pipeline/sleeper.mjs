@@ -64,7 +64,7 @@ export async function pullWeekly(get, D) {
       e[3] = e[3].slice(0, i) + '1' + e[3].slice(i + 1);
     }
   });
-  // projections (week N), player meta for rostered players, schedule N..14, kickoffs N
+  // projections (week N), player meta for rostered players, schedule N..17 (the playoff weeks too: wk<N>.json `home`, HM-1), kickoffs N
   // rostered now, plus everyone in the week D and week N lineups (a player dropped since keeps his name)
   const ids = new Set([...ro.flatMap(r => r.players || []), ...mD.flatMap(x => x.players || []), ...mN.flatMap(x => x.players || [])]);
   const [pj, players, K8, sN] = await Promise.all([get(projURL(N)), get(`${A}/players/nfl`), kickoffs(get, N),
@@ -88,11 +88,13 @@ export async function pullWeekly(get, D) {
     const p = players[id];
     META[id] = p ? [p.full_name || `${p.first_name} ${p.last_name}`, p.position, (/^\d+$/.test(id) && TN[id]) || p.team || null, p.injury_status || null, p.birth_date || null] : null;
   }
-  const S8 = sch.filter(x => x.week >= N && x.week <= 14).map(x => [x.week, x.away, x.home]);
+  // HM-1 (2026-12-15): through week 17, not 14. roster_files.lineups / full_update.py section 6 take wk<N>.json `home` from
+  // S8, so in the playoffs (N = 15-17) an empty S8 wrote home [] and every lineup row read "at" (Home · Road 0 · 9)
+  const S8 = sch.filter(x => x.week >= N && x.week <= 17).map(x => [x.week, x.away, x.home]);
   const pull8 = { PJ, META, S8, K8 };
   const tr = t => ({ ts: t.status_updated, rids: t.roster_ids, adds: t.adds, picks: t.draft_picks, faab: t.waiver_budget, st: t.status });
   const pull8a = {
-    w: N,  // the week these matchups / lineups are for (PD-3, 2026-12-04: midweek.py checks it; S8 is empty in the playoffs)
+    w: N,  // the week these matchups / lineups are for (PD-3, 2026-12-04: midweek.py checks it; S8 starts at week N)
     state, ss, pos: lg.roster_positions,
     // IR / taxi slot counts (2026-11-14, brief Q2: Matchups / Playoffs IR and Taxi bands); null when Sleeper omits them
     reserve_slots: (lg.settings || {}).reserve_slots ?? null, taxi_slots: (lg.settings || {}).taxi_slots ?? null,
