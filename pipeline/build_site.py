@@ -54,6 +54,27 @@ if LAZY and 'class="pts"' in s and os.path.exists(P+'paper_pt.json') and os.path
     import hashlib as _hl
     for _k,_f,_n in (('h','paper_pt.json','psh'),('s','psheet_stats.json','pss')):
         _b=open(P+_f,'rb').read();_fn=f'p/{_n}.{_hl.sha256(_b).hexdigest()[:10]}.json';_PSX[_fn]=_b.decode('utf-8');_PSF[_k]=_fn
+    # PS-5 (2026-12-16): the matchup builder's names (gzip blocks script#ppz-*) carry no ids; psheet.js keys each one at run time by
+    # full name (title) + position + NFL team (.pq p-<pos> t-<team>) in psheet_stats.json S, and arms only a unique match.
+    # Same rule here over the blocks this page ships: one line, one WARNING per name that would not open. Never fatal.
+    import sys
+    try:
+        import gzip as _gz,base64 as _b64,html as _hm,re as _rb
+        _ix={}
+        for _v in json.loads(_PSX[_PSF['s']])['S'].values():_y=(_v[0],_v[1],_v[2]);_ix[_y]=_ix.get(_y,0)+1
+        _bn=set()
+        for _z in _rb.findall(r'<script type="text/plain" id="ppz-\w+">([^<]*)</script>',s):
+            for _h in json.loads(_gz.decompress(_b64.b64decode(_z))).values():
+                for _c in _rb.split(r'(?=<span class="cn )',_h)[1:]:
+                    _m=_rb.match(r'<span class="cn ([^"]*)"',_c);_q=_rb.search(r'<i class="pq ([^"]*)"',_c);_t=_rb.search(r'<span class="cnm"><b><span title="([^"]*)"',_c)
+                    if 'emp' in _m.group(1).split() or not _t:continue
+                    _r=_rb.search(r'\bp-(\w+) t-(\w+)',_q.group(1)) if _q else None
+                    _bn.add((_hm.unescape(_t.group(1)),_r.group(1).upper() if _r else '',_r.group(2) if _r else ''))
+        if _bn:
+            _un=sorted(k for k in _bn if _ix.get(k,0)!=1)
+            print(f'psheet builder check: {len(_bn)} names, {len(_un)} unresolved')
+            for _y in _un:print(f'WARNING psheet: builder name unresolved: {_y[0]} {_y[1]} {_y[2]}',file=sys.stderr)
+    except Exception as _x:print(f'WARNING psheet: builder check failed ({_x})',file=sys.stderr)
 _LZ=''
 if LAZY:
     import lazy as _lz,re as _rel

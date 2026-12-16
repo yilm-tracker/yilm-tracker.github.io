@@ -16,10 +16,12 @@ const WIDE=window.matchMedia('(min-width:922px)');   // the measured side-by-sid
 const wide=()=>WIDE.matches&&S.classList.contains('pspl');
 function base(){const t=document.querySelector('input[name=tab]:checked');return t&&CANON[t.id]||'standings'}
 function hashOf(kind,id,tab){const b=base(),d=b==='paper-trail'?'h':'s';return '#'+b+'/'+kind+'/'+encodeURIComponent(id)+(kind==='player'&&tab&&tab!==d?(tab==='h'?'/history':'/stats'):'')}
-let OPEN=null,API=null,READY=null,PT0=0,PERR=null;
+let OPEN=null,API=null,READY=null,PT0=0,PERR=null,SDP=null,BX=null,PV=0;
 // data: fetched once; a 404 (a page older than the deploy: its hashed files are gone) reloads the page once, as lazy.js does for panes
-function load(){if(READY)return READY;const F=window.PSF||{},j=u=>fetch(u).then(r=>{if(!r.ok){const e=new Error(r.status);e.st=r.status;throw e}return r.json()});
- READY=Promise.all([window.PT?Promise.resolve(window.PT):F.h?j(F.h):Promise.reject(new Error('no history data')),F.s?j(F.s).catch(e=>{if(e.st===404)throw e;return null}):Promise.resolve(null)])
+const j=u=>fetch(u).then(r=>{if(!r.ok){const e=new Error(r.status);e.st=r.status;throw e}return r.json()});
+const sdl=()=>{const F=window.PSF||{};return SDP||(SDP=F.s?j(F.s).catch(e=>{SDP=null;throw e}):Promise.resolve(null))};
+function load(){if(READY)return READY;const F=window.PSF||{};
+ READY=Promise.all([window.PT?Promise.resolve(window.PT):F.h?j(F.h):Promise.reject(new Error('no history data')),sdl().catch(e=>{if(e.st===404)throw e;return null})])
   .then(([D,SD])=>API=init(D,SD)).catch(e=>{READY=null;if(e.st===404){try{if(!sessionStorage.getItem('dt-ps404')){sessionStorage.setItem('dt-ps404','1');location.reload()}}catch(_){}}throw e});return READY}
 // loading / failure states (PS-4d, the on-demand tabs' pattern): after 300ms without data the sheet opens with its empty panel frames
 // (no spinner); a failed fetch shows "Couldn't load. Tap to retry" (--text-dim); the close button and Esc work in both states
@@ -45,7 +47,14 @@ window.PSH={open(kind,id,o){o=o||{};OPEN=o.from||document.activeElement;const nm
 document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-ps]');if(!b||S.contains(b))return;ev.preventDefault();ev.stopPropagation();PSH.open('player',b.dataset.ps,{push:true,from:b})},true);
 document.addEventListener('keydown',ev=>{if(ev.key!=='Enter'&&ev.key!==' ')return;const b=ev.target.closest&&ev.target.closest('[data-ps]');if(!b||S.contains(b))return;ev.preventDefault();ev.stopPropagation();PSH.open('player',b.dataset.ps,{push:true,from:b})},true);
 function arm(r){const q=r.querySelectorAll?[...r.querySelectorAll('[data-ps]:not([tabindex])')]:[];if(r.matches&&r.matches('[data-ps]:not([tabindex])'))q.push(r);
- q.forEach(e=>{e.setAttribute('role','button');e.tabIndex=0;const l=lab(e);if(l)e.setAttribute('aria-label','Open '+l)})}
+ q.forEach(a1);if(r===document||r.closest&&r.closest('.ppx'))pb()}
+function a1(e){e.setAttribute('role','button');e.tabIndex=0;const l=lab(e);if(l)e.setAttribute('aria-label','Open '+l)}
+// PS-5: builder (.ppx) names get data-ps once in view: one stats-file match on title+pos+NFL team, else no button (build_site.py checks)
+function pb(){const x=document.querySelector('.ppx');if(!x)return;
+ if(!BX){if(!PV){PV=new IntersectionObserver(n=>{if(n.some(i=>i.isIntersecting)){PV.disconnect();sdl().then(d=>{if(!d)return;BX=new Map;
+  for(const k in d.S){const v=d.S[k],y=v[0]+'|'+v[1]+'|'+v[2];BX.set(y,BX.has(y)?0:k)}pb()},()=>{PV=0})}});PV.observe(x)}return}
+ x.querySelectorAll('.cn:not(.emp) .cnm>b>span[title]:not([data-ps])').forEach(e=>{const m=/\bp-(\w+) t-(\w+)/.exec(e.closest('.cn').querySelector('.pq')?.className),
+  id=m&&BX.get(e.title+'|'+m[1].toUpperCase()+'|'+m[2]);if(id){e.dataset.ps=id;a1(e)}})}
 arm(document);new MutationObserver(M=>{for(const m of M)for(const n of m.addedNodes)if(n.nodeType===1)arm(n)}).observe(document.documentElement,{childList:true,subtree:true});
 function onHash(){if(RX.test(location.hash||'')||(API&&!S.hidden))PSH.route()}
 addEventListener('popstate',onHash);addEventListener('hashchange',onHash);
