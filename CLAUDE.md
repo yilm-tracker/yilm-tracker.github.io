@@ -177,7 +177,12 @@ Two sister sites built by the same pipeline. This file is identical in both repo
   any `[data-ps="<sleeper id>"]`: ONE document click handler (capture) + keydown Enter / Space; builders write data-ps + role=button tabindex=0
   aria-label "Open <name>" (mu_build.lcell `_PS` 'f'; Rosters, Players, The Wire, Compare, Stats › Trades, Drafts, Team Hub › Draft, Bets, Shotgun
   `SGT` row [6]); po_build sets `MB._PS[0]='s'` (data-ps only; psheet.js `arm()` adds the rest when a name enters the page) and '' for the
-  matchup builder (its ids would add 131 KB). `psid.sid(year, rd, pk, name, pos)` = Sleeper id for drafts.json rows (Paper Trail draft events,
+  matchup builder: its gzip blocks carry no ids (they would add 131 KB) and stay byte-identical; psheet.js `pb()` (PS-5, 2026-12-16) keys each builder
+  name once `.ppx` is first in view (IntersectionObserver, then every new block) by `title` (full name) + `.pq` `p-<pos>` / `t-<team>` against the
+  stats file's `S[pid][0..2]` (`sdl()`, the same fetch `load()` uses); exactly one match = data-ps + `a1()` attributes, else no button.
+  `build_site.py` prints `psheet builder check: N names, M unresolved` (+ one WARNING per miss, never fatal) over the blocks the page ships; keep the
+  builder row markup (`.cn`, `.pq` classes, `.cnm>b>span[title]`) or update both. `psid.sid(year, rd, pk, name, pos)` = Sleeper id for drafts.json
+  rows (Paper Trail draft events,
   else a unique name + position in a Sleeper players map). Hash `#<tab>/player/<id>[/history|/stats]`. Readers of nfl_wk.json.gz that cover
   the regular season cap inside themselves (sx_data.tdrel, bets_build.metric `min(w1, D)`).
 - **Playoffs lineup beside its card** (2026-12-16, LW-1 .. LW-1c; DESIGN.md §6): readability.css block "LW-1 .. LW-1c" (end of the file, both sites), inside `@supports (width:round(...))` + `@media (min-width:1100px)`: the shown bracket game (`#bk-<id>:checked~.bkx .bkp-<id>`, ids qf1 qf2 sf1 sf2 fin listed in the selector: add a new game id there) and `.ppx>.ppn` are a grid `--lw1w` (680px, or what is left rounded down to 4px) | 28px | `--lw1c` (340.77px, Matchups' card); `.lus` margin-top 4px (= `.mup>.lus`); `.ppk` / `.pwk` follow the block. Markup order stays card, lineup.
