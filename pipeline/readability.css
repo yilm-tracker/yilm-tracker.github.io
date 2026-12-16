@@ -1553,3 +1553,26 @@ html .pts{--ptf1:17px;--ptf2:15px;--ptfh:15px;--ptfi:15px;--ptfc:13.5px;--ptf3:1
 .mcard .ch:not(.pbsd),label.g4 .gsd{background:var(--frame)!important}
 .ch.last:not(.pbsd),.rkb.last{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--loss) 55%,transparent)}
 .pskey .ch.b,.psg .psv .psk2.b{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--loss) 60%,transparent)}
+
+/* 2026-12-16 LW-1 .. LW-1c: Playoffs lineup beside its card on desktop (Matchups arrangement). Nicklaus approved variant C
+   at 680px. From 1100px the opened bracket game (.bkx > .bkp-*) and the matchup builder (.ppx > .ppn) are one grid:
+   lineup column | 28px | card column, centred in the panel; the bracket keeps its full width. Markup order is card, lineup:
+   placed by grid, no markup change. Lineup column = everything in .lus in today's order (Lineups head, switches, Points band,
+   rows, Bench / IR / Taxi, slate cards); the Points band pins inside it as before. Card column = .mcard, top-aligned, not
+   sticky (as Matchups: .mup's card scrolls with the page); .lus margin-top 4px = Matchups' .mup>.lus (mu_build.py), so the
+   Lineups head sits against the card as in Matchups. Card width = Matchups' card: .mup is minmax(0,1.6fr) | 28px |
+   minmax(0,1fr) of its 914px column at 1440 (new_head.html), i.e. (914 - 28) / 2.6 = 340.77px. Lineup width --lw1w =
+   680px, or, where the panel is narrower, what is left rounded down to a multiple of 4px (so the name cells are even and
+   the figures sit on the same pixels as on main); start offset rounded down to a whole px. Builder pickers (.ppk) span the
+   block (right edge = the card's), week switch (.pwk) on its left edge. Slate cards: --slm 0 (already, MU-15 C; Matchups
+   0 from 1100px); Bench / IR / Taxi strips in Position order span the lineup column with no overhang, as Matchups' strips
+   from 1100px. Inside @supports: an engine without CSS round() keeps today's stacked layout. Below 1100px: no change. */
+@supports (width:round(down,10px,4px)){@media (min-width:1100px){
+.pane-po{--lw1:680px;--lw1c:calc((914px - 28px) / 2.6);--lw1b:calc(var(--lw1) + 28px + var(--lw1c));--lw1w:min(var(--lw1),round(down,100% - 28px - var(--lw1c),4px))}
+:is(#bk-qf1:checked~.bkx .bkp-qf1,#bk-qf2:checked~.bkx .bkp-qf2,#bk-sf1:checked~.bkx .bkp-sf1,#bk-sf2:checked~.bkx .bkp-sf2,#bk-fin:checked~.bkx .bkp-fin),.pane-po .ppx>.ppn{display:grid;grid-template-columns:var(--lw1w) var(--lw1c);column-gap:28px;justify-content:start;padding-left:max(0px,round(down,(100% - var(--lw1b)) / 2,1px));align-items:start}
+.pane-po :is(.bkx>.bkp,.ppx>.ppn)>.lus{grid-column:1;grid-row:1;min-width:0;margin-top:4px}
+.pane-po :is(.bkx>.bkp,.ppx>.ppn)>.mcard{grid-column:2;grid-row:1;margin-top:0!important}
+.pane-po :is(.bkx>.bkp,.ppx>.ppn) :is(.lus-a,.lus-o)>.msh.lbh{margin-left:0!important;margin-right:0!important}
+.pane-po .pox>:is(.ppk,.pwk){margin-left:max(0px,round(down,(100% - var(--lw1b)) / 2,1px))}
+.pane-po .pox>.ppk{max-width:calc(var(--lw1w) + 28px + var(--lw1c))}
+}}
