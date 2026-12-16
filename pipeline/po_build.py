@@ -203,7 +203,7 @@ def _wscope(X,f):
     if X is None:return f()
     old={k:getattr(MB,k) for k in _WSK}
     try:
-        MB.W,MB.LW,MB.DONEG,MB.LIVEG,MB._LEFT,MB.HOME=PW,X,set(X.get('done') or []),set(X.get('live') or []),X.get('left') or {},set(X.get('home') or [])
+        MB.W,MB.LW,MB.DONEG,MB.LIVEG,MB._LEFT,MB.HOME=PW,X,set(X.get('done') or []),set(X.get('live') or []),X.get('left') or {},MB.homes(X,PW,'po_build')
         return f()
     finally:
         for k,v in old.items():setattr(MB,k,v)

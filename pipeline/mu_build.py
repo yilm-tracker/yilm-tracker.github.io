@@ -189,7 +189,19 @@ def sched(t):
 import sys as _s;_s.path.insert(0,P)
 from nfl_colors import team_tiles, badge_c as _badge
 from datetime import date as _d
-LW=PLW if PLW else json.load(open(P+f'wk{W}.json'));DONEG=set(LW['done']);LIVEG=set(LW.get('live',[]));HOME=set(LW['home'])
+_HMW=set()
+def homes(X,w,mod='mu_build'):
+    """HM-1b (2026-12-16): the ONE reader of a week file's home-team list (NFL teams at home in week w; vs / @ in the game
+    line). X = the week file (wk<w>.json). Its 'home' when present and not empty; else po_home.json[str(w)] (po_write.py);
+    else [] and one WARNING <mod> per week. Never raises. A week file with its list gives the same set as before."""
+    h=X.get('home') if isinstance(X,dict) else None
+    if h:return set(h)
+    try:h=json.load(open(P+'po_home.json',encoding='utf-8')).get(str(w)) or []
+    except Exception:h=[]
+    if not h and (mod,w) not in _HMW:
+        _HMW.add((mod,w));print(f'WARNING {mod}: no home-team list for week {w} (wk{w}.json, po_home.json); every game line reads @',file=_sy.stderr)
+    return set(h)
+LW=PLW if PLW else json.load(open(P+f'wk{W}.json'));DONEG=set(LW['done']);LIVEG=set(LW.get('live',[]));HOME=homes(LW,W)
 if POM and not PLW and PWK!=DONE+1:W=0   # MU-15: no live week on the page (championship played, or wk<PW>.json unusable): a finished playoff week's rows never carry live.js hooks
 _X=json.load(open(P+'cmp_extra.json',encoding='utf-8'));RID={v:int(k) for k,v in _X['rn'].items()};RN2={int(k):v for k,v in _X['rn'].items()}
 _K=json.load(open(P+'ro_ranks.json'));_K.pop('_bye',None);_PG=json.load(open(P+'ro_pg.json'))
