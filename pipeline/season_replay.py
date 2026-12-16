@@ -116,7 +116,11 @@ elif os.path.exists(os.path.join(WS,'irtx.json')):os.remove(os.path.join(WS,'irt
 # new stats data (brief newstats-data 2026-11-17): nfl_wk.json.gz into the workspace from the capture (no network), the
 # same pull and shape as BBP's (`pull.mjs nfl D`: NFL stat lines of completed weeks 1..DONE, schedule, matchup lists;
 # read by nflx.py); full replays and --build-only alike; never fatal
-subprocess.run(['node',os.path.join(WS,'pull.mjs'),'nfl',str(DONE)],cwd=WS,env=ENV,stdout=subprocess.DEVNULL)
+# PS-4d (2026-12-16): through the finished playoff weeks too (the player sheet's game log; at most REG+3 = 17): readers that cover the
+# regular season only cap inside themselves (sx_data.tdrel, bets_build.metric)
+_NFD=DONE
+while DONE==REG and _NFD<REG+3 and wk_done(_NFD+1):_NFD+=1
+subprocess.run(['node',os.path.join(WS,'pull.mjs'),'nfl',str(_NFD)],cwd=WS,env=ENV,stdout=subprocess.DEVNULL)
 # ---------- seed files
 if BO:
     subprocess.run(['python3',os.path.join(WS,'run.py'),'build'],cwd=WS,env=ENV,check=True);sys.exit()

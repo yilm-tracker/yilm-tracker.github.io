@@ -331,9 +331,14 @@ out.append('<div class="key"><div>'+('<b>Picks</b> each row names the team that 
            +('MyFantasyLeague trades (2021-24) carry the date the commissioner entered them. Rosters carried over to Sleeper in March 2025 are not shown as moves. '
              'A pick that changed hands with no recorded trade shows as a commissioner move.' if PICKS else '')
            +'</div></div></section>')
-out.append('<div class="pts" role="dialog" aria-modal="true" aria-labelledby="ptsT" hidden><div class="ptsh"><button type="button" class="ptsx" aria-label="Close">'
+# the sheet shell (PS-4, 2026-12-16): written to paper_sheet.html with psheet.js, placed by rebuild.py outside the Paper Trail pane
+SHEET=('<div class="pts" role="dialog" aria-modal="true" aria-labelledby="ptsT" hidden><div class="ptsh"><button type="button" class="ptsx" aria-label="Close">'
            '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>'
-           '<div class="ptsi"><h3 id="ptsT" class="ptst"></h3><div class="ptss"></div></div></div><div class="ptsb"></div></div>')
+           '<div class="ptsi"><h3 id="ptsT" class="ptst"></h3><div class="ptss"></div></div></div>'
+       '<input type="radio" name="psv" id="psv-s" class="lr" checked><input type="radio" name="psv" id="psv-h" class="lr">'
+       '<div class="psc" hidden><div class="pseg psvs" role="group" aria-label="View"><label for="psv-s">Stats</label><label for="psv-h">History</label></div></div>'
+       '<div class="psw"><div class="pssb" role="region" aria-label="Season stats"></div><div class="ptsb" role="region" aria-label="History"></div></div></div>')
+SHEET+='<script>'+open(P+'psheet.js',encoding='utf-8').read()+'</script>'
 JS=r'''<script>document.addEventListener('DOMContentLoaded',function(){
 const D=window.PT,X=document.querySelector('.ptx');if(!D||!X)return;
 const T=D.T,MO=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -346,172 +351,8 @@ const refh=r=>{const c=r[0],v=r.slice(1);if(c==='p'){const p=D.P[v];return '<but
  if(c==='k')return '<button type="button" class="ptr" data-k="'+esc(v)+'">'+esc(KN(v))+'</button>';if(c==='$')return '<span class="ptr0">$'+esc(v)+' FAAB</span>';return ''};
 const lst=a=>a.length?a.join(', '):'nothing';
 const dk={s:'Startup draft',r:'Rookie draft',i:'Sleeper import',p:'Supplemental draft',d:'Draft'};
-// Trade step (2026-11-24, brief PT-1e; Nicklaus chose V2): no "Traded to" / "From" lines; the row's logo slot holds the
-// swap badge (.ptswb, Stats › Trades' .txsw: one component); one headed column per team that got something (sides() in
-// the build: [[team, items], ...]; left = the receiving team, right = the From team, any further team under the shorter
-// of the two, placed by tPlace()). Head = 18px logo / face (none when the team has no picture) + team name; a 1px rule
-// under it, 6px of ink above and below (gapFit); items = what THAT team got, no +/- marks. Items: a ref, or
-// [ref, source team] in trades of three or more teams ("from Z" under it; -1 = source unknown, untagged). me = the open
-// sheet's own ref: bold, not a link. Pick = "2029 R1 " + "(original team)" (.pttot never breaks inside; data-ab = the SH
-// short team name, PT.N). trFit() picks the item forms, hdFit() the head forms and sizes.
-const HSF=D.HS||{};  // column-head short forms (heads only), PT.HS from the build
-const SWP='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 5.5h9.5M10 3l2.5 2.5L10 8M13 10.5H3.5M6 8l-2.5 2.5L6 13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';  // Stats › Trades swap glyph (sx_build.py SWP), repeated
-function titem(q,me){const r=typeof q==='string'?q:q[0],o=typeof q==='string'?-1:q[1],c=r[0],v=r.slice(1);let h='';
- if(c==='p'){const p=D.P[v],n=esc(p?p[0]:v);h=r===me?'<b class="pttme" data-n="'+n+'">'+n+'</b>':'<button type="button" class="ptr" data-p="'+esc(v)+'" data-n="'+n+'">'+n+'</button>'}
- else if(c==='k'){const kv=D.K[v],tn=kv?T[kv[2]]:'',ab=tn&&D.N&&D.N[tn],n=kv?kv[0]+' R'+kv[1]+' <span class="pttot"'+(ab?' data-ab="('+esc(ab)+')" data-f="('+esc(tn)+')"':'')+'>('+esc(tn)+')</span>':esc(v);
-  h=r===me?'<b class="pttme">'+n+'</b>':'<button type="button" class="ptr" data-k="'+esc(v)+'"'+(kv?' aria-label="'+esc(KN(v))+'"':'')+'>'+n+'</button>'}
- else if(c==='$')h='<span class="ptr0">$'+esc(v)+' FAAB</span>';
- else if(c==='x'){const m=/^(.*?) (\(.*\))$/.exec(v);h='<span class="ptr0">'+(m?esc(m[1])+' <span class="pttot">'+esc(m[2])+'</span>':esc(v))+'</span>'}
- return '<span class="ptti"><span class="pttx">'+h+(o>=0?'<small class="pttcp">from '+esc(T[o])+'</small>':'')+'</span></span>'}
-function thead(i){const n=i>=0?T[i]:'',r=typeof AVR!=='undefined'?AVR[n]:null;
- return '<span class="ptth">'+(r?'<i class="pav av av-'+r+'" aria-hidden="true"></i>':'')+'<b class="ptthn" data-f="'+esc(n)+'"'+(HSF[n]?' data-ab="'+esc(HSF[n])+'"':'')+'>'+esc(n)+'</b></span>'}
-function tcols(cols,me){cols=cols||[];const col=(c,k)=>'<span class="pttc'+(k>1?' pttc3':'')+'" role="group" aria-label="'+esc(c[0]>=0?T[c[0]]:'')+' received">'+thead(c[0])
-  +'<span class="pttl">'+(c[1].length?c[1].map(q=>titem(q,me)).join(''):'<span class="ptti pttno"><span class="pttx">Nothing</span></span>')+'</span></span>';
- return '<span class="pttr"><span class="pttw">'+(cols[0]?col(cols[0],0):'')+cols.slice(2).map((c,k)=>col(c,k+2)).join('')+'</span><span class="pttw">'+(cols[1]?col(cols[1],1):'')+'</span></span>'}
-function tcount(cols){const s=new Set();(cols||[]).forEach(c=>{s.add(c[0]);c[1].forEach(q=>{if(typeof q!=='string'&&q[1]>=0)s.add(q[1])})});return s.size}
-function line(r,isPick,me){const[y,d,k,a,b,x,w]=r,ta=a>=0?T[a]:'',tb=b>=0?T[b]:'';let l1='',l2='',l3='',who=a;
- if(k==='T'){const m=r[1],n=tcount(x),mm=+m.slice(5,7),dd=+m.slice(8,10),multi=(x||[]).some(c=>c[1].some(q=>typeof q!=='string'));
-  return '<div class="pte ptet'+(multi?' ptet3':'')+'"><span class="ptdt"><i>'+MO[mm-1]+'</i><b>'+dd+'</b></span>'+'<i class="ptswb" role="img" aria-label="Trade">'+SWP+'</i>'
-   +'<span class="ptxt">'+(multi?'<span class="ptt3">'+n+'-team trade</span>':'')+tcols(x,me)+'</span></div>'}
- // move-type hooks (2026-11-24, briefs PT-2 .. PT-2d): waiver claims and free-agent adds only (Nicklaus 20:57 ET: "the only adds become
- // attention drawing"). Those rows carry .ptk-w / .ptk-a and a type tile i.ptkr in a fourth grid column; the tile says the type, so
- // line 2 drops the word; a waiver row is one line (PT-2f): its bid "$N" (span.ptkf, value only; title / aria-label "$N FAAB") sits in
- // its own track left of the tile, on line 1's baseline (kSnap). A free-agent add has no line 2. Every other row is today's markup and text. Emitted
- // only where the page's stylesheet defines the move tokens (KH): elsewhere today's markup, byte for byte (a span boundary splits the
- // text run and Chromium then moves every later glyph of the line by 1/64px, which changed Classic's anti-aliasing). Line 1's team may
- // carry data-ab (PT.HS) for l1Fit (KH only).
- const KL={w:'Waiver',a:'Free agent'};let kk='',am='';
- const bt=n=>KH&&HSF[n]?'<b data-f="'+esc(n)+'" data-ab="'+esc(HSF[n])+'">'+esc(n)+'</b>':'<b>'+esc(n)+'</b>';
- if(k==='W'){kk=KH?'w':'';l1='Claimed by '+bt(ta);l2=KH?'':'Waivers'+(x[0]?' · $'+esc(x[0])+' FAAB':'');
-  if(KH&&x[0])am='<span class="ptkf" data-d="'+String(x[0]).slice(-1)+'" title="$'+esc(x[0])+' FAAB" aria-label="$'+esc(x[0])+' FAAB"><b>$'+esc(x[0])+'</b></span>'}
- else if(k==='A'){kk=KH?'a':'';l1='Added by '+bt(ta);l2=KH?'':'Free agent'}
- else if(k==='CA'){l1='Added by '+bt(ta);l2='Commissioner'}
- else if(k==='D'){l1='Dropped by '+bt(tb);who=b}
- else if(k==='CD'){l1='Removed from '+bt(tb);l2='Commissioner';who=b}
- else if(k==='R'){l1='Drafted by '+bt(ta);l2=(dk[x[1]]||'Draft')+' · '+esc(x[0])+(x[2]&&D.K[x[2]]&&D.K[x[2]][2]!==a?' · '+refh('k'+x[2]):'')}
- else if(k==='U'){l1='Used by '+bt(ta);l2=esc(x[0])+' · '+refh('p'+x[1])}
- else if(k==='M'){l1='Moved to '+bt(ta);l2='From '+esc(tb)+' · commissioner, no trade logged'}
- const m=+d.slice(5,7),dd=+d.slice(8,10),tile=kk?'<i class="ptkr ptkt-'+kk+'">'+KL[kk]+'</i>':'';
- return '<div class="pte'+(kk?' ptk-'+kk:'')+'"><span class="ptdt"><i>'+MO[m-1]+'</i><b>'+dd+'</b></span>'+av(who)+'<span class="ptx1"><span class="pta">'+l1+'</span>'
-   +(l2?'<span class="ptb2">'+l2+'</span>':'')+'</span>'+l3+am+tile+'</div>'}
-function body(rows,isPick,me){let h='',cur=null;
- for(const r of rows){const y=r[0];if(y!==cur){cur=y;h+='<div class="ptsy"><span>'+y+'</span><span>'+esc(D.S[y]==='MFL'?'MyFantasyLeague':'Sleeper')+'</span></div>'}h+=line(r,isPick,me)}
- return h||'<p class="ptnone">No moves yet.</p>'}
-// per-type counts for the header summary (briefs PT-2 .. PT-2e; KH only): own line under the summary, plain text in its style, order
-// of frequency (ties in KT order), plurals; none for a sheet with one move. Items are joined by a space (the break opportunity); each
-// item is one unbreakable .ptkn whose "· " is its own ::before (a box of --ptsep = the dot + a space); the items' wrapper .ptkw sits
-// --ptsep to the left inside .ptkc (overflow hidden), so on every line the first item's dot is cut off and the space before it is the
-// one the line break eats: no line starts or ends with a dot. The block balances its lines. data-d = the item's first glyph (its
-// count's first digit), data-e = its last glyph (brief PT-2g): the site CSS moves each dot inside its box by the two glyphs' side
-// bearings (from the font outlines), so the ink gap before the dot equals the gap after it.
-const KT=[['A','free agent','free agents'],['D','drop','drops'],['W','waiver','waivers'],['T','trade','trades'],['R','draft','drafts'],['C','commissioner move','commissioner moves']];
-function kcount(rows){if(!KH||rows.length<2)return '';const n={};rows.forEach(r=>{const k=/^(CA|CD|M)$/.test(r[2])?'C':r[2];n[k]=(n[k]||0)+1});
- const L=KT.filter(t=>n[t[0]]).sort((a,b)=>n[b[0]]-n[a[0]]);if(!L.length)return '';
- return '<span class="ptkc"><span class="ptkw">'+L.map(t=>{const w=n[t[0]]===1?t[1]:t[2];return '<span class="ptkn" data-d="'+String(n[t[0]])[0]+'" data-e="'+w.slice(-1)+'">'+n[t[0]]+' '+w.replace(/ /g,' ')+'</span>'}).join(' ')+'</span></span>'}
-// move-type hooks on wherever the page's stylesheet defines the move tokens (retro theme.css, YILM readability.css); BBP Classic
-// does not, and keeps today's markup (see line())
-const KH=getComputedStyle(document.documentElement).getPropertyValue('--mv-w').trim()!=='';
-const S=document.querySelector('.pts'),ST=S.querySelector('.ptst'),SS=S.querySelector('.ptss'),SB=S.querySelector('.ptsb');let back=null,pushed=false;
-function show(kind,id,push){let t='',s='',rows=[];
- if(kind==='player'){const p=D.P[id];if(!p)return false;rows=D.H[id]||[];
-   t='<span class="ptsn">'+esc(p[0])+'</span>'+nfl(p[2]);
-   s='<span class="ptsl">'+(p[1]?'<i class="pz p-'+esc(p[1].toLowerCase())+'">'+esc(p[1])+'</i>':'')+(p[3]>=0?av(p[3])+'<span>On <b>'+esc(T[p[3]])+'</b></span>':'<span>Not on a roster</span>')+'</span>'
-     +'<span class="ptsm">'+rows.length+' move'+(rows.length===1?'':'s')+(rows.length?' since '+rows[0][1].slice(0,4):'')+kcount(rows)+'</span>';
-   rows=rows.slice().reverse()}
- else{const v=D.K[id];if(!v)return false;rows=D.C[id]||[];
-   t='<span class="ptsn">'+v[0]+' · Round '+v[1]+'</span>';
-   s='<span class="ptsl">'+av(v[2])+'<span><b>'+esc(T[v[2]])+'</b>’s pick</span></span>'
-     +'<span class="ptsm">'+(!v[4]&&v[6]?'Projected '+esc(v[6])+' · ':'')+(v[4]?'Pick '+esc(v[4])+' · used by '+esc(T[v[3]])+' · '+refh('p'+v[5]):(v[3]===v[2]?'Not traded · ':'')+'Owned by '+esc(T[v[3]]))+'</span>';
-   rows=rows.slice().reverse()}
- ST.innerHTML=t;SS.innerHTML=s;SB.innerHTML=body(rows,kind==='pick',(kind==='pick'?'k':'p')+id);SB.scrollTop=0;
- if(S.hidden){back=document.activeElement;S.hidden=false;document.documentElement.classList.add('ptlock')}
- trFit();
- const h='#paper-trail/'+kind+'/'+id;if(push&&location.hash!==h){history.pushState({pt:1},'',h);pushed=true}
- requestAnimationFrame(()=>{fitT();trFit();S.querySelector('.ptsx').focus({preventScroll:true})});return true}
-function hide(fromPop){if(S.hidden)return;S.hidden=true;document.documentElement.classList.remove('ptlock');
- if(!fromPop){if(pushed&&history.state&&history.state.pt){history.back()}else history.replaceState(null,'','#paper-trail')}pushed=false;
- if(back&&back.focus)back.focus({preventScroll:true})}
-// trFit (2026-11-10), trade columns of the open sheet, per item: one line at full form -> approved short form (pick:
-// the team's SH short name from full_update.py, PT.N; player: generation suffix dropped, then the LUA abbreviation, as
-// slotFit) -> the item wraps inside its own column under its text (the mark column gives the hanging indent; a pick
-// breaks before its "(team)": the full name again when that fits the column on its own line, else the short one, which
-// itself wraps only if it is wider than the column). Never shrinks, clips or ellipsises. Reads, then writes.
-function trFit(){if(S.hidden)return;l1Fit();trFit0();hdFit();tPlace();gapFit();kSnap()}
-// kSnap (2026-11-24, briefs PT-2c / PT-2e; KH only): the move-type tiles (i.ptkr) sit with their centre on line 1's cap centre (as the
-// Picks TIMES TRADED tile sits on the holder name's cap centre), on the device-pixel grid. The tile is laid out centred in its row; on
-// a two-line row (waiver + "$N FAAB") that is between the lines. Line 1's baseline is read from a zero-size marker put at its start
-// (an inline formatting context: .pta is a block), its cap centre = baseline - cap height / 2 (--ptcap, IBM Plex Sans .698em, Martian
-// Mono at size-adjust .875 .70em); the tile's top = cap centre - half its height, rounded to the nearest device pixel (1 / dpr CSS px;
-// the row's text is not on the grid, CSS cannot see where a box meets it), written as a relative `top` (moves nothing else). Runs last
-// in trFit (after every show() and on resize) and when the fonts are ready. The waiver bid (.ptkf, PT-2f) takes line 1's baseline the
-// same way (a relative `top`; 0 on a one-line row, where both are centred in the row). Clears, reads all, then writes.
-function kSnap(){if(!KH||S.hidden)return;const l=[...SB.querySelectorAll('.ptkr')];if(!l.length)return;const u=1/(window.devicePixelRatio||1);
- const cap=parseFloat(getComputedStyle(S).getPropertyValue('--ptcap'))||.698;
- l.forEach(t=>t.style.top='');const mk=l.map(t=>{const a=t.parentElement.querySelector('.pta'),i=document.createElement('i');i.style.cssText='display:inline-block;width:0;height:0;margin:0;padding:0;border:0;vertical-align:baseline';a.insertBefore(i,a.firstChild);return [a,i]});
- const d=l.map((t,k)=>{const[a,i]=mk[k],r=t.getBoundingClientRect(),c=i.getBoundingClientRect().bottom-cap*parseFloat(getComputedStyle(a).fontSize)/2;return Math.round((c-r.height/2)/u)*u-r.top});
- const F=[...SB.querySelectorAll('.ptkf')];F.forEach(f=>f.style.top='');const fm=F.map(f=>{const i=document.createElement('i');i.style.cssText='display:inline-block;width:0;height:0;margin:0;padding:0;border:0;vertical-align:baseline';f.firstChild.appendChild(i);
-  const a=f.parentElement.querySelector('.pta'),j=document.createElement('i');j.style.cssText=i.style.cssText;a.insertBefore(j,a.firstChild);return [i,j]});
- const fd=fm.map(([i,j])=>j.getBoundingClientRect().bottom-i.getBoundingClientRect().bottom);
- mk.forEach(m=>m[1].remove());fm.forEach(([i,j])=>{i.remove();j.remove()});l.forEach((t,i)=>{if(Math.abs(d[i])>.001)t.style.top=d[i].toFixed(4)+'px'});
- F.forEach((f,i)=>{if(Math.abs(fd[i])>.001)f.style.top=fd[i].toFixed(4)+'px'})}
-if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{if(!S.hidden)kSnap()});
-// l1Fit (2026-11-24, briefs PT-2b .. PT-2d; KH only): a line 1 that would wrap takes its team's approved head short form (PT.HS);
-// still too long: it wraps as before. Reads, then writes.
-function l1Fit(){const L=[...SB.querySelectorAll('.pta b[data-ab]')];if(!L.length)return;L.forEach(b=>{b.textContent=b.dataset.f;b.removeAttribute('title')});
- const one=b=>{const a=b.parentElement,lh=parseFloat(getComputedStyle(a).lineHeight);return a.getBoundingClientRect().height<lh*1.5};
- const O=L.filter(b=>!one(b));O.forEach(b=>{b.textContent=b.dataset.ab;b.title=b.dataset.f})}
-function trFit0(){const A=typeof LUA!=='undefined'?LUA:{},N=[...SB.querySelectorAll('.pttx')];if(!N.length)return;
- N.forEach(n=>{n.classList.remove('pttwr','pttwr2');const o=n.querySelector('.pttot[data-f]');if(o)o.textContent=o.dataset.f;const p=n.querySelector('[data-n]');if(p){p.textContent=p.dataset.n;p.removeAttribute('title')}});
- const ov=n=>{const e=n.firstElementChild;return e?e.getBoundingClientRect().width>n.getBoundingClientRect().width+.05:false};
- const O=N.filter(ov);
- O.forEach(n=>{const o=n.querySelector('.pttot[data-ab]'),p=n.querySelector('[data-n]');
-  if(o){o.textContent=o.dataset.ab;if(!ov(n))return}
-  if(p){const full=p.dataset.n;let w=full.split(' ');const set=t=>{p.textContent=t;p.title=full;return !ov(n)};
-   const sx=w.length>2&&/^(Jr\.?|Sr\.?|II|III|IV|V)$/.test(w[w.length-1]);if(sx){w=w.slice(0,-1);if(set(w.join(' ')))return}
-   const j=w.findIndex(x=>A[x]);if(j>=0){w[j]=A[w[j]];if(set(w.join(' ')))return}
-   p.textContent=full;p.removeAttribute('title')}
-  n.classList.add('pttwr');const q=n.querySelector('.pttot'),wd=()=>q.getBoundingClientRect().width>n.getBoundingClientRect().width+.05;
-  if(q&&q.dataset.f){q.textContent=q.dataset.f;if(wd())q.textContent=q.dataset.ab}
-  if(q&&wd())n.classList.add('pttwr2')})}
-// hdFit (2026-11-24): column heads, per head: full name at 12.5px -> the approved head short form (HSF = PT.HS) at 12.5px
-// -> shrink in 0.25px steps to 11px (the text floor). Never ellipsised: a head that still does not fit at 11px overflows.
-function hdFit(){const Hs=[...SB.querySelectorAll('.ptthn')];if(!Hs.length)return;
- Hs.forEach(h=>{h.style.fontSize='';h.textContent=h.dataset.f;h.removeAttribute('title')});
- const ov=h=>{const r=document.createRange();r.selectNodeContents(h);return r.getBoundingClientRect().right>h.parentElement.getBoundingClientRect().right+.05};
- const O=Hs.filter(ov);
- O.forEach(h=>{if(h.dataset.ab){h.textContent=h.dataset.ab;h.title=h.dataset.f;if(!ov(h))return}let s=parseFloat(getComputedStyle(h).fontSize)||12.5;while(ov(h)&&s>11){s-=.25;h.style.fontSize=s+'px'}})}
-// gapFit (2026-11-24): the 1px rule under each column head sits 6px of ink under the head (its picture's lowest ink:
-// the box + --ptak, the ring and hard shadow below it; with no picture, the name's lowest glyph) and 6px of ink over the
-// column's first item (its highest glyph). Glyph ink from the fonts' own outlines (GT: [top, bottom] per character in
-// thousandths of an em above / below the baseline; IBM Plex Sans 400 / 600, and Martian Mono 400 / 600 at wdth 75 with the
-// retro face's 87.5% size-adjust), baselines from zero-size markers; padding-bottom of the head and margin-top of the
-// item list by layout, no transforms. Reads everything, then writes.
-const GT=(()=>{const o={},R={"P400":["!\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~’‘“”–—éèáíóúñçÉ·…",[698,-12,740,460,698,0,780,-82,710,-12,710,-12,740,460,760,-137,760,-137,747,388,548,62,117,-133,347,261,117,-12,740,-151,710,-12,698,0,710,0,710,-12,698,0,698,-12,698,-12,698,0,710,-12,710,0,528,-12,528,-133,566,-12,440,172,566,-12,710,-12,708,-121,698,0,698,0,710,-12,698,0,698,0,698,0,710,-12,698,0,698,0,698,-12,698,0,698,0,698,0,698,0,710,-12,698,0,710,-164,698,0,710,-12,698,0,698,-12,698,0,698,0,698,0,698,0,698,0,760,-138,740,-151,760,-138,698,296,-95,-165,779,585,528,-12,740,-12,528,-12,740,-12,528,-12,740,0,586,-212,740,0,740,0,740,-200,740,0,740,0,528,0,528,0,528,-12,528,-200,528,-200,516,0,528,-12,659,0,516,-12,516,0,516,0,516,0,516,-200,516,0,760,-138,760,-138,760,-138,374,236,750,500,740,490,740,490,750,500,342,266,342,266,779,-12,779,-12,779,-12,779,0,779,-12,779,-12,728,0,528,-207,949,0,369,240,117,-12]],"P600":["!\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~’‘“”–—éèáíóúñçÉ·…",[698,-12,740,428,698,0,780,-82,710,-12,710,-12,740,428,760,-138,760,-138,747,282,549,63,154,-143,368,241,154,-11,740,-151,710,-12,698,0,710,0,710,-12,698,0,698,-12,698,-12,698,0,710,-12,710,0,534,-11,534,-143,593,-5,468,142,593,-5,710,-12,709,-121,698,0,698,0,710,-12,698,0,698,0,698,0,710,-12,698,0,698,0,698,-11,698,0,698,0,698,0,698,0,710,-12,698,0,710,-178,698,0,710,-12,698,0,698,-12,698,0,698,0,698,0,698,0,698,0,760,-138,740,-151,760,-138,698,283,-75,-183,805,581,534,-12,740,-12,534,-12,740,-12,534,-12,740,0,614,-212,740,0,746,0,746,-200,740,0,740,0,534,0,534,0,534,-12,534,-200,534,-200,522,0,534,-12,665,0,522,-12,522,0,522,0,522,0,522,-200,522,0,760,-138,760,-138,760,-138,392,219,750,465,740,455,740,455,750,465,358,250,358,250,805,-12,805,-12,805,-12,805,0,805,-12,805,-12,744,0,534,-211,969,0,386,221,154,-11]],"M400":["!\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~’‘“”–—éèáíóúñçÉ·…",[700,-6,742,401,700,0,788,-88,714,-14,714,-14,742,401,805,-140,805,-140,508,103,516,96,166,-158,350,262,166,-7,742,-149,714,-14,700,0,714,0,714,-14,700,0,700,-14,700,-14,700,0,714,-14,714,0,532,-7,532,-158,552,60,464,149,552,60,714,-6,714,-189,700,0,700,0,714,-14,700,0,700,0,700,0,714,-10,700,0,700,0,700,-14,700,0,700,0,700,0,700,0,714,-14,700,0,714,-189,700,0,714,-14,700,0,700,-14,700,0,700,0,700,0,700,0,700,0,788,-122,742,-149,788,-122,714,472,-44,-131,742,500,539,-12,742,-14,539,-14,742,-14,539,-14,756,0,539,-189,742,0,749,0,749,-189,742,0,742,0,539,0,539,0,539,-14,539,-175,539,-175,539,0,539,-14,662,-14,525,-14,525,0,525,0,525,0,525,-189,525,0,798,-133,752,-52,798,-133,398,214,756,432,742,418,742,418,756,432,350,262,350,262,735,-14,735,-14,735,-12,735,0,735,-14,735,-14,733,0,539,-189,910,0,436,262,166,-7]],"M600":["!\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~’‘“”–—éèáíóúñçÉ·…",[700,-7,742,384,700,0,788,-88,716,-16,716,-14,742,384,830,-166,830,-166,522,86,533,79,203,-162,363,250,203,-9,742,-149,716,-16,700,0,716,0,716,-16,700,0,700,-16,700,-16,700,0,716,-16,716,0,542,-9,542,-162,567,46,476,136,567,46,716,-7,716,-182,700,0,700,0,716,-16,700,0,700,0,700,0,716,-12,700,0,700,0,700,-16,700,0,700,0,700,0,700,0,716,-16,700,0,716,-191,700,0,716,-16,700,0,700,-16,700,0,700,0,700,0,700,0,700,0,806,-141,742,-149,806,-141,716,466,-44,-157,742,472,549,-12,742,-14,549,-16,742,-14,549,-16,758,0,548,-191,742,0,769,0,769,-191,742,0,742,0,549,0,549,0,549,-16,548,-175,548,-175,548,0,549,-16,672,-16,534,-16,534,0,534,0,534,0,534,-191,534,0,823,-158,752,-52,823,-158,409,203,758,393,742,377,742,377,758,393,360,252,360,252,747,-16,747,-16,747,-12,747,0,747,-16,747,-16,744,0,549,-191,913,0,455,244,203,-9]]};for(const k in R){const[c,v]=R[k],m={};[...c].forEach((ch,i)=>m[ch]=[v[2*i]/1000,v[2*i+1]/1000]);o[k]=m}return o})();
-const gTab=el=>{const c=getComputedStyle(el);return GT[(/Martian/.test(c.fontFamily)?'M':'P')+(+c.fontWeight>=550?600:400)]};
-function gInk(t,tab){let a=0,b=0;for(const ch of t){const g=tab[ch];if(g){if(g[0]>a)a=g[0];if(g[1]<b)b=g[1]}else if(ch.trim())a=Math.max(a,.83)}return [a,b]}
-function gapFit(){const C=[...SB.querySelectorAll('.pttc')];if(!C.length)return;
- const Q=C.map(c=>{const h=c.querySelector('.ptth'),l=c.querySelector('.pttl'),x=l.querySelector('.pttx'),f=x.firstElementChild,t=f&&!f.classList.contains('pttcp')?f:x,m=document.createElement('i');
-  m.style.cssText='display:inline-block;width:0;height:0;vertical-align:baseline';x.insertBefore(m,x.firstChild);h.style.paddingBottom='';l.style.marginTop='';return {h,l,t,m}});
- const R=Q.map(q=>{const h=q.h,n=h.querySelector('.ptthn'),a=h.querySelector('.pav'),z=h.currentCSSZoom||1,cs=getComputedStyle(h),fn=parseFloat(getComputedStyle(n).fontSize),ft=parseFloat(getComputedStyle(q.t).fontSize),
-  hb=h.getBoundingClientRect().bottom/z,nb=n.getBoundingClientRect().bottom/z,mb=q.m.getBoundingClientRect().top/z,
-  lo=a?a.getBoundingClientRect().bottom/z+(parseFloat(cs.getPropertyValue('--ptak'))||0):nb-gInk(n.textContent,gTab(n))[1]*fn,
-  hi=mb-gInk((q.t.textContent||'').replace(/\s+/g,' ').trim(),gTab(q.t))[0]*ft;
-  return {pb:parseFloat(cs.paddingBottom),mt:parseFloat(getComputedStyle(q.l).marginTop),rt:hb-1,lo,hi,b:mb}});
- Q.forEach(q=>q.m.remove());
- // the rule's top and the first item's baseline land on device pixels (the engines paint borders and text baselines there)
- const px=window.devicePixelRatio||1,sn=v=>Math.round(v*px)/px;
- Q.forEach((q,i)=>{const r=R[i],dp=sn(r.lo+6)-r.rt,rb=r.rt+dp+1,b=r.hi+dp+(r.b-r.hi),db=sn(rb+6+(r.b-r.hi))-b;
-  q.h.style.paddingBottom=(r.pb+dp).toFixed(3)+'px';q.l.style.marginTop=(r.mt+db).toFixed(3)+'px'})}
-// tPlace (2026-11-24): a third (fourth ...) team's column goes under the shorter of the first two (tie = left)
-function tPlace(){SB.querySelectorAll('.pttr').forEach(R=>{const X3=[...R.querySelectorAll('.pttc3')];if(!X3.length)return;const W=R.querySelectorAll(':scope>.pttw');
- X3.forEach(c=>c.remove());X3.forEach(c=>{const a=W[0].getBoundingClientRect().height,b=W[1].getBoundingClientRect().height;(b<a?W[1]:W[0]).appendChild(c)})})}
-function fitT(){const n=ST.querySelector('.ptsn');if(!n)return;n.style.fontSize='';let s=parseFloat(getComputedStyle(n).fontSize);while(ST.scrollWidth>ST.clientWidth+.5&&s>17){s-=.5;n.style.fontSize=s+'px'}}
-document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-k],[data-p]');
- if(b&&(X.contains(b)||S.contains(b))){if(b.classList.contains('ptb'))return;ev.preventDefault();b.dataset.k?show('pick',b.dataset.k,true):show('player',b.dataset.p,true)}});
-S.querySelector('.ptsx').addEventListener('click',()=>hide(false));
-document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&!S.hidden){ev.preventDefault();hide(false)}});
-function route(){const m=/^#paper-trail\/(pick|player)\/([^/]+)$/i.exec(location.hash||'');if(m){if(!show(m[1].toLowerCase(),decodeURIComponent(m[2]),false))hide(true)}else hide(true)}
-addEventListener('popstate',route);addEventListener('hashchange',route);
+// rows of the lists open the player sheet (psheet.js, outside this chunk since PS-4), on History: the Paper Trail view
+document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-k],[data-p]');if(!b||!X.contains(b)||b.classList.contains('ptb')||!window.PSH)return;ev.preventDefault();b.dataset.k?PSH.open('pick',b.dataset.k,{push:true,from:b}):PSH.open('player',b.dataset.p,{push:true,tab:'h',from:b})});
 // players list
 const L=X.querySelector('.ptlist'),Q=X.querySelector('.ptq'),MORE=X.querySelector('.ptmore');
 const last={};for(const id in D.H){const h=D.H[id];if(h.length)last[id]=h[h.length-1]}
@@ -846,8 +687,7 @@ function pjFit(){const B=[...X.querySelectorAll('.ptv-k .ptpj b')].filter(b=>b.o
 Q&&Q.addEventListener('input',draw);draw();
 X.querySelectorAll('.ptb').forEach(b=>b.addEventListener('click',()=>{X.querySelectorAll('.ptb').forEach(x=>{const on=x===b;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on)});
  X.querySelectorAll('.ptv').forEach(v=>v.hidden=!v.classList.contains('ptv-'+b.dataset.v));fitN()}));
-document.addEventListener('change',()=>requestAnimationFrame(fitN));addEventListener('resize',()=>requestAnimationFrame(()=>{fitN();if(!S.hidden){fitT();trFit()}}));document.fonts&&document.fonts.ready.then(()=>{fitN();route()});
-route();
+document.addEventListener('change',()=>requestAnimationFrame(fitN));addEventListener('resize',()=>requestAnimationFrame(fitN));document.fonts&&document.fonts.ready.then(fitN);
 })</script>'''
 SEC=''.join(out)+f'<script>window.PT={_js};</script>'+JS
 yrs_css=''.join(f'#pty-{y}:checked~.ptyx-{y}{{display:block}}@media(min-width:1100px){{#pty-{y}:checked~.ptyx-{y}{{display:grid}}}}#pty-{y}:checked~.ptyb label[for="pty-{y}"] b{{background:var(--chalk);color:var(--ink)}}#pty-{y}:checked~.ptyb label[for="pty-{y}"] small{{color:var(--steel)}}' for y in sorted({v[0] for v in K.values()}))
@@ -1003,7 +843,75 @@ CSS=('#tab-pt:checked~.tnav .tsub label[for="tab-pt"]{background:var(--chalk);co
  '.ptkf{grid-column:4;align-self:center;position:relative;font:600 var(--ptf1,14px)/1.25 var(--body);color:var(--chalk);font-variant-numeric:tabular-nums;white-space:nowrap;margin-right:calc(-4px - var(--ptrb,0em))}.ptkf b{font-weight:600}'
  '.ptkc{display:block;overflow:hidden}.ptkw{display:block;margin-left:calc(-1 * var(--ptsep,.56em));text-wrap:balance}'
  '.ptkn{white-space:nowrap}.ptkn::before{content:"\\00b7";display:inline-block;width:var(--ptsep,.56em);text-align:left}'
+ # ---- player sheet (PS-4 / PS-4b, 2026-12-16; MOCK): Stats / History switch, Stats body (summary strip + game log), side by side from 922px
+ # (both columns at least 460px: 460 + 2 + 460); from 1100px a 922px side panel (History 458 + rule 2 + Stats 460).
+ # Tokens only: --deck, --row-lt, --row-divider, --frame, --chalk, --ink, --text-dim, --line.
+ # Sizes from existing steps: labels 11px (display 600 caps .06em), figures 14px (display 600) and 15px (display 700), kpi tiles = Team Hub's.
+ '.psw{flex:1 1 auto;min-height:0;display:flex}.psw>.pssb,.psw>.ptsb{flex:1 1 0;min-width:0}'
+ '.pssb{overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding-bottom:max(16px,env(safe-area-inset-bottom))}'
+ '.pts:not(.pspl) .pssb,.pts.pspl #psv-s:checked~.psw>.ptsb,.pts.pspl #psv-h:checked~.psw>.pssb{display:none}'
+ '.pts.pspl .ptsh{border-bottom:0}.psc{padding:0 16px 14px;background:var(--deck);border-bottom:2px solid var(--frame)}.psc[hidden]{display:none}'
+ '.psvs{display:grid;grid-template-columns:1fr 1fr}#psv-s:checked~.psc label[for="psv-s"],#psv-h:checked~.psc label[for="psv-h"]{background:var(--chalk);color:var(--ink)}'
+ '.psvs label{text-align:center}'
+ '.pts [data-ps]:focus-visible,[data-ps]:focus-visible{outline:2px solid var(--chalk);outline-offset:2px;border-radius:2px}[data-ps]{cursor:pointer}'
+  # summary strip (PS-4b): three unframed columns, 1px --row-divider between them (inset shadows: the border rule would paint --frame),
+ # block padding 16.667 / 13.333px: label cap ink and figure ink balanced top / bottom (pixels, 402P: 17.15 / 20.22px at 15 / 15)
+ # label 11px caps over the figure line: figure 700 20px tabular + the position rank chip (.ch, sized by tileFit) / 'of N'
+ # PS-4c framing: panels = the Bets panel recipe (.btp), strips = the Bets strip (.bth / .bst), declarations repeated here (YILM has no Bets CSS)
+'.pssb>.plp{margin:16px;background:var(--deck);border:2px solid var(--frame);border-radius:var(--r-panel);box-shadow:var(--sh-hard);overflow:clip}.pssb>.plp+.plp{margin-top:16px}'
+'@media(min-width:760px) and (max-width:921px){.pssb>.plp{max-width:460px;margin-left:auto;margin-right:auto}}'
+'.plh{display:flex;align-items:center;justify-content:space-between;gap:12px;height:32px;padding:0 16px;background:var(--row-divider)}'
+'.plh>b{position:relative;top:var(--plhy,-.625px);font:700 16px/1 var(--display);letter-spacing:.06em;text-transform:uppercase;color:var(--chalk);white-space:nowrap}'
+'.plq{font:600 11px/1 var(--display);letter-spacing:.14em;margin-right:var(--plqr,calc(-.14em - .33px));text-transform:uppercase;color:var(--text-dim);white-space:nowrap}'
+ # SEASON body: a scoreboard of three wells (one step darker than the panel: --row-divider, RETRO.md wells), 2px frame rules between them and under the strip
+'.plsm{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}'
+'.plsc{display:flex;flex-direction:column;align-items:center;gap:8px;min-width:0;padding:var(--plst,17.667px) 8px var(--plsb,12.333px);background:var(--row-divider);box-shadow:inset 0 2px 0 var(--frame)}'
+'.plsc+.plsc{box-shadow:inset 0 2px 0 var(--frame),inset 2px 0 0 var(--frame)}'
+ '.plsc>*{translate:0 var(--plsy,-.35px)}'   # text lands on the point grid: padding moves it in ~1.2px steps; the last part of the ink balance is a translate
+'html:not(.retro) .plsc .plgc{background:var(--frame)!important}'   # Classic chip fill is --row-divider = the well: --frame on a dark ground (DESIGN §6 CT-1 exception)
+
+'.plsl,.plsf{position:relative;white-space:nowrap}.plsl{font:600 11px/1 var(--display);letter-spacing:.08em;text-transform:uppercase;color:var(--text-dim)}'
+'.plsv{font:700 20px/1 var(--display);color:var(--chalk)}.plsv,.plso{font-variant-numeric:tabular-nums}.plso{font:600 13px/1 var(--display);color:var(--text-dim)}'
+'.plsf .plgc{margin-left:6px}.pts.pspl .ptsl{min-height:24px}'
+ # loading / failure (PS-4d): the empty panel frames (wells holding hidden text, so they keep the filled height in every look; a 240px game-log body), then the retry line
+'.plpw .plsc>*{visibility:hidden}.plgz0{height:240px}'
+'.plpf .plgr{display:block;width:100%;min-height:120px;border:0;background:none;color:var(--text-dim);font:600 15px var(--body);cursor:pointer}'
+ # empty state: body type 13px --text-dim, 16px insets, 16px under the switch's rule
+'.plp .plge{margin:0;padding:16px;text-align:center;font:400 13px/1.35 var(--body);color:var(--text-dim)}'
+ # the moves summary heads the History body (PS-4b; same type and counts line as the header had)
+'.ptsb>.pthm{display:block;padding:14px 16px;background:var(--deck)}'
+ # week-by-week table (Stats tables: zebra from the lighter row, 1px divider, rows edge to edge, header in the label type, tabular figures right-aligned)
+ '.plgw{overflow:visible}.plgx{width:100%;border-collapse:separate;border-spacing:0;font-variant-numeric:tabular-nums}'
+ '.plgx th,.plgx td{padding:0 0 0 10px;white-space:nowrap;text-align:right;font:600 14px/1 var(--display);color:var(--chalk)}.plgx :is(th,td,td>b){font-variant-numeric:tabular-nums}'
+ '.plgx :is(th,td):first-child{padding-left:16px}.plgx :is(th,td):last-child{padding-right:16px}'
+ '.plgw{position:relative}.plgsep{position:absolute;width:1px;pointer-events:none;z-index:1}.plgsr{background:var(--row-divider)}'
+  # head band (PS-4d): sticks under the sheet's header (the top of the Stats scroll area), both rows as one opaque block above the rows and
+  # their rules (z-index 2); its column-group rules are drawn by the band's cells (--sx from stFit), --frame (the band is --row-divider)
+  '.plgx thead th{position:sticky;top:0;z-index:2;background:none}.plgx .plgh th{top:var(--plg1,0px)}'
+  '.plgx thead tr:first-child>th:first-child::after{content:"";position:absolute;left:0;top:0;width:var(--plbw,100%);height:var(--plbz,100%);background:var(--row-divider);z-index:-1;pointer-events:none}'
+  '.plgx thead th.plgs::before{content:"";position:absolute;top:0;bottom:0;left:var(--sx);width:1px;background:var(--frame);pointer-events:none}'
+ '.plgx [data-s]{padding-left:26px}'
+ '.plgx thead th{font:600 11px/1 var(--display);letter-spacing:.06em;text-transform:uppercase;color:var(--text-dim)}'
+ '.plgx .plgh th{padding-top:var(--plbh,8px);padding-bottom:var(--plbb,10.667px)}.plgx .plgg th{padding-top:var(--plbt,9.333px);padding-bottom:4px;text-align:center}.plgx .plgg+.plgh th{padding-top:6px}'
+ '.plgx .plgg th>span{display:block;padding-bottom:5px;box-shadow:inset 0 -1px 0 var(--line)}.plgx .plgg th:first-child,.plgx .plgg th:empty{box-shadow:none}'
+ '.plgx .plgo2{text-align:left}.plgx tbody tr{background:var(--deck)}.plgx tbody td{height:40px;box-shadow:inset 0 1px 0 var(--row-divider)}'
+ '.plgx tbody tr:nth-child(odd){background:var(--row-lt)}.plgx tbody tr:first-child>*{box-shadow:none}'
+ '.plgx td.plgk{color:var(--text-dim)}.plgx td.plgp{font-weight:700;font-size:15px}.plgx td.plgz{color:var(--text-dim)}'
+ # figures' last glyph ink on the cell's right edge: b shifted right by that glyph's right side bearing (em; Barlow Condensed 600 / 700
+ # tabular figures and en dash, read from the font files with fontTools); the retro theme sets its own Martian Mono table
+ '.plgx td>b{position:relative;font-weight:inherit}.plgx td>b[data-e="0"]{left:0.046em}.plgx td>b[data-e="1"]{left:0.132em}.plgx td>b[data-e="2"]{left:0.038em}.plgx td>b[data-e="3"]{left:0.057em}.plgx td>b[data-e="4"]{left:0.022em}.plgx td>b[data-e="5"]{left:0.044em}.plgx td>b[data-e="6"]{left:0.044em}.plgx td>b[data-e="7"]{left:0.043em}.plgx td>b[data-e="8"]{left:0.052em}.plgx td>b[data-e="9"]{left:0.058em}.plgx td>b[data-e="–"]{left:0.026em}.plgx td.plgp>b[data-e="0"]{left:0.046em}.plgx td.plgp>b[data-e="1"]{left:0.129em}.plgx td.plgp>b[data-e="2"]{left:0.038em}.plgx td.plgp>b[data-e="3"]{left:0.054em}.plgx td.plgp>b[data-e="4"]{left:0.019em}.plgx td.plgp>b[data-e="5"]{left:0.043em}.plgx td.plgp>b[data-e="6"]{left:0.043em}.plgx td.plgp>b[data-e="7"]{left:0.043em}.plgx td.plgp>b[data-e="8"]{left:0.051em}.plgx td.plgp>b[data-e="9"]{left:0.055em}.plgx td.plgp>b[data-e="–"]{left:0.023em}'
+  # vs / @ tile and logo on the figures' cap centre (PS-4b; measured from pixels: both sat 1.83-2.00px high in a 40px row)
+ '.plgx .plgo .gp{position:relative;top:1.9px}'
+'.plgx td.plgm{text-align:left;padding-left:var(--plgm,10px)}.plgx .plgt{font:600 13px/1 var(--display);color:var(--text-dim);white-space:nowrap}'
+ '.plgx .plgb{font:600 11px/1 var(--display);letter-spacing:.06em;text-transform:uppercase;color:var(--text-dim)}'
+ '.plgx .plgo small{display:block;margin:0}.plgx .plgo .gp{display:flex;align-items:center;white-space:nowrap}.plgx .plgo .nfl.opp{flex:none}'
+ + ''.join(f'.plgx[data-drop="{k}"] :is({",".join(f"[data-d=\"{i}\"]" for i in range(1,k+1))}){{display:none}}' for k in (1,2,3)) +
+ '@media(min-width:922px){.pts.pspl .psc{display:none}.pts.pspl .ptsh{border-bottom:2px solid var(--frame)}.pts.pspl .psw>:is(.pssb,.ptsb){display:block!important}'
+ '.pts.pspl .psw>.pssb{border-right:2px solid var(--frame)}.pts.pspl .psw>.ptsb{flex:0 0 458px}}'
+ '@media(min-width:1100px){.pts.pspl{width:922px}}'
  +yrs_css)
 if __name__=='__main__':
     open(P+'paper_section.html','w',encoding='utf-8').write(SEC)
     open(P+'paper_css.css','w',encoding='utf-8').write(CSS)
+    open(P+'paper_sheet.html','w',encoding='utf-8').write(SHEET)
+    open(P+'paper_pt.json','w',encoding='utf-8').write(_js)

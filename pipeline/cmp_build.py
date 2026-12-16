@@ -144,6 +144,7 @@ def _slots():  # = mu_build: league reserve_slots / taxi_slots (YILM lg.L; BBP p
     except Exception:return 0,0
 try:XSL=dict(zip(('IR','TX'),(int(x) for x in _slots())))
 except Exception:XSL={'IR':0,'TX':0}
+def _psa(pid,name):return f' data-ps="{e(pid)}" role="button" tabindex="0" aria-label="Open {e(name)}"' if pid and pid not in('0','') else ''   # PS-4: the name opens the player sheet
 def cn(p,side,mode='p'):
     if p is None:return f'<span class="cn {side}"></span>'
     r=rk(p) if mode=='p' else (PG[p[0]][0] if PG.get(p[0]) and PG[p[0]][1]>=3 else None);lab=f'{p[2]}{r}' if r else p[2]
@@ -153,7 +154,7 @@ def cn(p,side,mode='p'):
     sm2=f'<span class="gp">{p[6]} GP</span>' if mode=='g' else agh
     sq=f'<i class="pq p-{p[2].lower()}{" l3" if (r and r>=100) or (p[2]=="DEF" and r and r>=10) else ""}"><span class="pqi"><span>{p[2]}</span><b>{r or "–"}</b></span></i>'
     mk=badge(p[3]).replace('<em class="nfl','<em class="nfl tm',1) if p[3] else ''   # 2026-11-18: the Matchups lineup logo, after the name (no team: nothing, as Matchups)
-    return f'<span class="cn {side}">{sq}<span class="cnm"><b>{ir}<span>{e(pname(p))}</span>{mk}{agh}</b><small><span class="gp">{p[6]} GP</span></small></span></span>'
+    return f'<span class="cn {side}">{sq}<span class="cnm"><b>{ir}<span{_psa(p[0],p[1])}>{e(pname(p))}</span>{mk}{agh}</b><small><span class="gp">{p[6]} GP</span></small></span></span>'
 def cell(p,side,mode,xb=False):
     if p is None:return f'<span class="cn {side}"></span><span class="cv {side}"></span>'
     v=p[4] if mode=='p' else (p[4]/p[6] if p[6] else 0)

@@ -86,6 +86,8 @@ def tile(pl,pos,y,d,on):
     r=pts(pl,pos,y,d)
     if not r:return '<span class="dftl z" title="No points yet">–</span>'
     return f'<span class="dftl" title="{e(r[2])}">{r[0]:,.0f}</span>'
+import psid as _PSI   # PS-4: Sleeper id per pick (Paper Trail draft events, else a unique name + position)
+def _psa(pid,name):return f' data-ps="{e(pid)}" role="button" tabindex="0" aria-label="Open {e(name)}"' if pid and pid not in('0','') else ''   # PS-4: the name opens the player sheet
 def board(y,d,rows,snake,T):
     """desktop draft board: columns = draft slots (round-1 original owner), rows = rounds"""
     T=max([T]+[r[2] or r[1] for r in rows]);rds=sorted({r[0] for r in rows})
@@ -104,7 +106,7 @@ def board(y,d,rows,snake,T):
             _,pk,_,orig,by,pl,pos,nfl=r;nm=str(pl or '').split(' ',1);ro=pts(pl,pos,y,d);c0=col.get(k,'')
             out.append(f'<div class="dfc" style="--pc:{PC.get(pos or "", "var(--line)")}">'
                 +(f'<span class="dfct" title="{e(own(c0))}\'s pick, made by {e(own(by))}"><b>{e(own(by))}</b></span>' if by!=c0 else '<span class="dfct dfce" aria-hidden="true"></span>' if trd else '')
-                +f'<span class="dfcn"><small>{e(nm[0]) if len(nm)>1 else ""}</small><b>{e(nm[-1])}</b></span>'
+                +f'<span class="dfcn"{_psa(_PSI.sid(y,rd,pk,pl,pos),str(pl or ""))}><small>{e(nm[0]) if len(nm)>1 else ""}</small><b>{e(nm[-1])}</b></span>'
                 +(f'<span class="dfcr" title="{e(ro[2])}"><b>{ro[0]:,.0f}</b> {"Pts" if d.get("type")=="startup" else "RPts"}</span>' if ro else '')
                 +f'<span class="dfcs"><b>{rd}.{pk:02d}</b><span>{e(pos or "")}</span>{badge(nfl) if nfl else ""}</span></div>')
     return ''.join(out)+'</div>'
@@ -160,7 +162,7 @@ def year_panel(y,d):
         tw=max([3]+[len(f'{pts(r[5],r[6],y,d)[0]:,.0f}') for r in rr if pts(r[5],r[6],y,d)])
         out.append(f'<div class="dfr" style="--dftw:{tw};--dftv:{tv}"><div class="dfrh" role="row"><span>R{rd}</span><span class="dfhp"><i>Player</i>{"<i class=dfhn>NFL</i>" if NFD else ""}{("<i class=dfhr>"+("Pts" if d.get("type")=="startup" else "RPts")+"</i>") if on else ""}</span><span class="dfhg">GM</span></div>'+''.join(
             f'<div class="dfp" style="--pc:{PC.get(pos or "", "var(--line)")}"><i class="dfn"><b>{rd}.{pk:02d}</b><span>{e(pos or "")}</span></i>'
-            f'<div class="dfpl"><span class="dfpn"><b>{e(pl.replace("FootballTeam","Football Team"))}</b>{badge(nfl) if nfl else ""}</span>{nslot(pl,pos,y) if NFD else ""}{tile(pl,pos,y,d,on)}</div>'
+            f'<div class="dfpl"><span class="dfpn"><b{_psa(_PSI.sid(y,rd_,pk,pl,pos),pl.replace("FootballTeam","Football Team"))}>{e(pl.replace("FootballTeam","Football Team"))}</b>{badge(nfl) if nfl else ""}</span>{nslot(pl,pos,y) if NFD else ""}{tile(pl,pos,y,d,on)}</div>'
             f'<div class="dfby" title="{e(own(by))}{(" via "+e(own(orig))) if orig!=by else ""}"><i class="pav" data-avt="{e(by)}" aria-hidden="true"></i><span><b>{e(own(by))}</b>'+(f'<small class="dfvia"><i>via</i> {e(own(orig))}</small>' if orig!=by else '')+'</span></div></div>'
             for rd_,pk,slot,orig,by,pl,pos,nfl in rr)+'</div>')
     return ''.join(out)+'</div>'

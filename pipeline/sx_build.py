@@ -7,6 +7,7 @@ sys.path.insert(0,P)
 import sx_data as D
 from nfl_colors import badge_c as badge
 e=html.escape
+def _psa(pid,name):return f' data-ps="{e(pid)}" role="button" tabindex="0" aria-label="Open {e(name)}"' if pid and pid not in('0','') else ''   # PS-4: the name opens the player sheet
 T,TEAMS,G,NOW,SHORT,CODE=D.T,D.TEAMS,D.G,D.NOW,D.SHORT,D.CODE
 def rec(t):return f'{T[t][0]}-{T[t][1]}'
 import json as _js
@@ -149,7 +150,7 @@ def m_trades():
         SD=x['sides'];pend=x['eff']>G
         def won(s):return (not pend) and bool(s['pl']) and all(s['tot']>o['tot']+0.05 for o in SD if o is not s)
         def side(s):
-            pl=''.join(f'<div class="txp"><span class="txn">{e(p["name"])}</span><b class="txv{" txq" if pend else ""}">{"–" if pend else f"{p["pts"]:.1f}"}</b><span class="txb tpb">{pz(p["pos"])}{badge(p["nfl"])}</span></div>' for p in s['pl'])
+            pl=''.join(f'<div class="txp"><span class="txn"{_psa(p.get("pid"),p["name"])}>{e(p["name"])}</span><b class="txv{" txq" if pend else ""}">{"–" if pend else f"{p["pts"]:.1f}"}</b><span class="txb tpb">{pz(p["pos"])}{badge(p["nfl"])}</span></div>' for p in s['pl'])
             def pkh(k):
                 y,rd,rest=k.split(' ',2);return f'<div class="txp txk"><span class="txn"><i class="pkc r{rd[0]}">{rd}</i><span class="txkt">{y} <em>{e(rest.strip("()"))}</em></span></span></div>'
             pk=''.join(pkh(k) for k in s['pk'])

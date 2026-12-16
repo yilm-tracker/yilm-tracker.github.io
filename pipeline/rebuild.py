@@ -254,7 +254,11 @@ if _dt_os.path.exists(P+'paper_build.py') and _PTA:
         _t,_l,_c=_PTA
         h=h.replace(f'<input type="radio" name="tab" id="{_t}" class="lr tabr">',f'<input type="radio" name="tab" id="{_t}" class="lr tabr"><input type="radio" name="tab" id="tab-pt" class="lr tabr">',1)
         h=h.replace(f'<label for="{_t}" class="tpo">{_l}</label>',f'<label for="{_t}" class="tpo">{_l}</label><label for="tab-pt" class="tpo">Paper Trail</label>',1)
-        h=h.replace(f'  <div class="pane pane-{_c}">','  <div class="pane pane-pt">\n  '+open(P+'paper_section.html',encoding='utf-8').read()+f'\n  </div>\n  <div class="pane pane-{_c}">',1)
+        # player sheet (PS-4, 2026-12-16): the sheet shell + psheet.js sit OUTSIDE the Paper Trail pane (any tab opens it; lazy.py cuts panes
+        # only); psheet_build.py writes this season's game logs (current season only: a past season's page has History only)
+        _PSH=open(P+'paper_sheet.html',encoding='utf-8').read() if _dt_os.path.exists(P+'paper_sheet.html') else ''
+        if _dt_os.environ.get('DT_PAST')!='1' and _PSH:sp0.run(['python3',P+'psheet_build.py'])
+        h=h.replace(f'  <div class="pane pane-{_c}">','  <div class="pane pane-pt">\n  '+open(P+'paper_section.html',encoding='utf-8').read()+'\n  </div>\n  '+_PSH+f'\n  <div class="pane pane-{_c}">',1)
         _PTCSS=open(P+'paper_css.css',encoding='utf-8').read()+'#tab-pt:checked~.pane-pt{display:block}'
 # Bets tab (brief BT-1, 2026-12-15): Game Day, after Playoffs; bets_build.py writes bets_section.html / bets_css.css only when
 # bets.json exists. new_tail.js's group list and hash maps gain the tab only here, so a page without bets keeps its bytes.

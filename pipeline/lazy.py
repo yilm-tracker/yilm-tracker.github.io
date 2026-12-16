@@ -55,7 +55,8 @@ def _subcut(pid,h,files,styles):
     return h
 
 
-def chunk(s,out,inline=('st',)):
+def chunk(s,out,inline=('st',),extra=None):
+    """extra: {served path under p/: text} written beside the chunks and kept with them by _retain (PS-4: the player sheet's two data files)"""
     """cut the panes of page s; write the chunks under out/p; return (page, manifest)"""
     panes=[]
     for m in re.finditer(r'<div class="pane pane-(\w+)">',s):
@@ -84,6 +85,7 @@ def chunk(s,out,inline=('st',)):
         k=s2.find('<script',e);k=e if k<0 else k
         s2=s2[:k]+''.join(styles)+'\n'+s2[k:]
     pdir=os.path.join(out,'p');shutil.rmtree(pdir,ignore_errors=True);os.makedirs(pdir)
+    if extra:files=dict(files,**extra)
     for fn,h in files.items():open(os.path.join(out,fn),'w',encoding='utf-8').write(h)
     _retain(out,list(files))
     return s2,man

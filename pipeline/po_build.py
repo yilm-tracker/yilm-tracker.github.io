@@ -61,6 +61,7 @@ def cell(q,side):
     return (f'<span class="cn {side}">{sq}<span class="cnm"><b><span>{e(nm)}</span>{ij}</b>'
             f'<small>{badge(q["nfl"])}<span class="gp">{sub}</span></small></span></span><span class="cv {side}">{q["pj"]:.1f}</span>')
 import mu_build as MB
+MB._PS[0]='s'   # PS-4: Playoffs names carry data-ps only (first-load pane in Weeks 15-17; psheet.js adds role / tabindex / label)
 RKROW=('<i aria-hidden="true"></i>','','Rank',MB.RKW)  # Matchups' Stats | Rank row without Stats: Rank keeps its grid cell (row 2, right)
 MB.HATILE=False  # home / road shown by the vs / @ tile in each game line
 RIDN=dict(lg.RID)
@@ -292,7 +293,10 @@ radios=('<input type="radio" name="pview" id="pv-b" class="lr" checked><input ty
 import gzip,base64
 if FINAL:PPX=''
 elif WSP:
+    # PS-4d: the matchup builder's names carry no data-ps: in its gzip blocks the ids cost 131 KB of first-load HTML (BBP; target < 15 KB)
+    MB._PS[0]=''
     _M={f'{i}-{j}-{w}':f'<div class="ppn">{card(H[i],H[j],w,f"Week {w} · {RND[w]}",ab=True)}{lineup(H[i],H[j],w)}</div>' for i in range(lg.N) for j in range(lg.N) if i!=j for w in WEEKS}
+    MB._PS[0]='s'
     open(P+'po_static.html','w',encoding='utf-8').write(''.join(f'<div class="ppn pp-{k}">{v[17:]}' for k,v in _M.items()))
     open(P+'po_static.css','w').write(','.join(f'#pa-{i}:checked~#pb-{j}:checked~#pw-{w}:checked~.pp-{i}-{j}-{w}' for i in range(lg.N) for j in range(lg.N) if i!=j for w in WEEKS)+'{display:block}')
     # one gzip block per first team, unpacked only when that team is picked; the page keeps one block at a time

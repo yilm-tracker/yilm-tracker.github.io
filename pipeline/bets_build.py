@@ -88,7 +88,7 @@ def build():
             xs+=[r[0] for _,r in xw if r and r[1]]
             return (round(sum(xs),2),len(xs),last)
         import nflx
-        ws=[w for w in nflx.weeks() if w0<=w<=w1]
+        ws=[w for w in nflx.weeks() if w0<=w<=min(w1,D)]   # weeks 1..D only (nfl_wk.json.gz runs to 17 since PS-4d; 15+ come from bets_pts.json)
         if not ws and not xw:return None
         t=g=0
         for w in ws:
@@ -222,7 +222,7 @@ def build():
         if b.get('kind')=='pvp' and 'player' in pk:
             pid,nm,pos,nfl=player(pk);nm=nm or pid
             pa=nm.split(' ');sh=(pa[0][0]+'. '+' '.join(pa[1:])) if len(pa)>1 else nm
-            return (f'<div class="bpk bpl"><i class="pz p-{e((pos or "").lower())}"><b>{e(pos or "")}<i class="btbl"></i></b></i><b class="bpn" data-f="{e(nm)}" data-s="{e(sh)}">{e(nm)}</b>'
+            return (f'<div class="bpk bpl"><i class="pz p-{e((pos or "").lower())}"><b>{e(pos or "")}<i class="btbl"></i></b></i><b class="bpn" data-f="{e(nm)}" data-s="{e(sh)}"{f' data-ps="{e(pid)}" role="button" tabindex="0" aria-label="Open {e(nm)}"' if pid and pid!=nm else ""}>{e(nm)}</b>'
                     +(f'<em class="nfl n-{e(nfl)}"><span class="ct">{e(nfl)}</span></em>' if nfl else '')+'</div>')
         if 'nfl' in pk:
             t=pk['nfl'];return f'<div class="bpk"><em class="nfl n-{e(t)}"><span class="ct">{e(t)}</span></em><b class="bpn" data-f="{e(NFLN.get(t,t))}">{e(NFLN.get(t,t))}</b></div>'

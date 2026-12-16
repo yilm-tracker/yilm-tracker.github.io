@@ -14,3 +14,6 @@ pipeline/live.json
 pipeline/psim.json
 pipeline/fp/
 .chunks/
+pipeline/paper_sheet.html
+pipeline/paper_pt.json
+pipeline/psheet_stats.json

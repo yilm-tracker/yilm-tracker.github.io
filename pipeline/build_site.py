@@ -46,16 +46,25 @@ _RZ=('<script>(function(){var Q=[],w=innerWidth,dp=devicePixelRatio,raf=0,ael=wi
      'function all(e){raf=0;Q.slice().forEach(function(f){try{f.call(window,e)}catch(x){setTimeout(function(){throw x})}})}'
      'window.__fitAll=function(){all(new Event("resize"))};'
      'ael.call(window,"resize",function(e){if(innerWidth===w&&devicePixelRatio===dp)return;w=innerWidth;dp=devicePixelRatio;if(!raf)raf=requestAnimationFrame(function(){all(e)})})})()</script>') if LAZY else ''
+# player sheet data (PS-4, 2026-12-16): Paper Trail's history (paper_pt.json) and the season's game logs (psheet_stats.json) as
+# content-hashed files under p/, fetched by psheet.js when a player is first opened; current season only (a past page keeps PT inline).
+# They go through lazy.chunk (extra=) so CI keeps them with the chunks (DT_CHUNKS): a page left open across a deploy still opens a sheet.
+_PSX={};_PSF={}
+if LAZY and 'class="pts"' in s and os.path.exists(P+'paper_pt.json') and os.path.exists(P+'psheet_stats.json'):
+    import hashlib as _hl
+    for _k,_f,_n in (('h','paper_pt.json','psh'),('s','psheet_stats.json','pss')):
+        _b=open(P+_f,'rb').read();_fn=f'p/{_n}.{_hl.sha256(_b).hexdigest()[:10]}.json';_PSX[_fn]=_b.decode('utf-8');_PSF[_k]=_fn
 _LZ=''
 if LAZY:
     import lazy as _lz,re as _rel
     _po=_rel.search(r'class="tnav" data-po="1"',s) is not None;_cw=_rel.search(r'id="mlive"[^>]*data-w="(\d+)"',s)
-    s,_man=_lz.chunk(s,OUT,inline=('st','po') if _po else ('st',))
+    s,_man=_lz.chunk(s,OUT,inline=('st','po') if _po else ('st',),extra=_PSX)
     if _man:
         _man.update(k='dt-radios',po=_po,cw=_cw.group(1) if _cw else None)
         _LZ=('<style>.lzf{box-sizing:border-box;min-height:60vh;background:var(--deck);border:2px solid var(--frame);border-radius:var(--r-panel);box-shadow:var(--sh-hard)}'
              '.lzf .lze{display:block;width:100%;min-height:calc(60vh - 4px);border:0;background:none;color:var(--text-dim);font:600 15px var(--body);cursor:pointer}</style>'
              '<script>window.LZ='+json.dumps(_man,separators=(',',':'))+'</script><script>'+open(P+'lazy.js',encoding='utf-8').read()+'</script>')
+        if _PSF:_LZ+='<script>window.PSF='+json.dumps(_PSF,separators=(',',':'))+'</script>'
 j=s.index('</style>')+len('</style>');s=s[:j]+_HIDE+_RZ+'\n</head>\n<body>'+s[j:]+_LZ+_SHOW+UPD+f'\n<!-- built {stamp} -->\n</body>\n</html>\n'
 s=s.replace('</style>','body{margin:0}</style>',1)
 # small TeamHub link on the eyebrow line (live site only; the download file stays as is). Negative margins keep the

@@ -16,12 +16,13 @@ RN={int(k):v for k,v in json.load(open(P+'cmp_extra.json',encoding='utf-8'))['rn
 SHORT0=dict(lg.SHORT)
 ORD=list(lg.POS);TOP=50
 NAMES={'QB':'Quarterbacks','RB':'Running backs','WR':'Wide receivers','TE':'Tight ends','K':'Kickers','DEF':'Defenses'}
-def nmh(name,pos):
-    parts=name.split(' ',1)
+def _psa(pid,name):return f' data-ps="{e(pid)}" role="button" tabindex="0" aria-label="Open {e(name)}"' if pid and pid not in('0','') else ''   # PS-4: the name opens the player sheet
+def nmh(name,pos,pid=''):
+    parts=name.split(' ',1);ps=_psa(pid,name)
     if pos=='DEF' and len(parts)==2 or pos=='DEF' and name.count(' ')>=1:
-        city,nick=name.rsplit(' ',1);return f'<span class="nmx"><span class="dc">{e(city)} </span>{e(nick)}</span>'
-    if len(parts)<2 or len(name)<14:return f'<span class="nmx">{e(name)}</span>'
-    return f'<span class="nmx lg"><span class="fn">{e(parts[0])} </span><span class="fi">{e(parts[0][0])}. </span>{e(parts[1])}</span>'
+        city,nick=name.rsplit(' ',1);return f'<span class="nmx"{ps}><span class="dc">{e(city)} </span>{e(nick)}</span>'
+    if len(parts)<2 or len(name)<14:return f'<span class="nmx"{ps}>{e(name)}</span>'
+    return f'<span class="nmx lg"{ps}><span class="fn">{e(parts[0])} </span><span class="fi">{e(parts[0][0])}. </span>{e(parts[1])}</span>'
 def age(b):
     if not b:return None
     y,m,d=map(int,b.split('-'));return (date.today()-date(y,m,d)).days/365.25
@@ -79,7 +80,7 @@ def row(o,pos):
     sq=f'<i class="pq p-{pos.lower()} t-{o["nfl"] or "FA"}"><span class="pqi"><span>{pos}</span><b class="ka">{o["ra"]}</b><b class="kb">{o["rb"] or ""}</b></span></i>'
     nb=badge(o['nfl']).replace('<em class="nfl','<em class="nfl tm',1) if o['nfl'] else ''
     return (f'<div class="{cls}" style="--a:{o["ra"]};--b:{o["rb"] or 999}">{sq}'
-            f'<span class="rn"><b>{nmh(o["name"],pos)}{nb}{ag}</b><small><span class="gp">{o["gp"]} GP</span>{byh}{own}</small>'
+            f'<span class="rn"><b>{nmh(o["name"],pos,o["pid"])}{nb}{ag}</b><small><span class="gp">{o["gp"]} GP</span>{byh}{own}</small>'
             f'<span class="pst">{statline(pos,o["t"],o["gp"] or 1)}</span></span>'
             f'<span class="rv">{o["pts"]:.1f}</span><span class="rg2">{o["ppg"]:.1f}</span></div>')
 radios=(''.join(f'<input type="radio" name="plp" id="pl-{p.lower()}" class="lr"{" checked" if p=="QB" else ""}>' for p in ORD)

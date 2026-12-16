@@ -315,6 +315,8 @@ def _when(p,done):
 _KJ=json.load(open(P+'kick.json'))
 def _dif(a,j):
     d=round(a-j,1);return ('+' if d>=0 else '−')+f'{abs(d):.1f}'  # points vs projection, on the FINAL tile
+_PS=['f']   # PS-4: the name opens the player sheet. 'f' = data-ps + role / tabindex / "Open <name>" label at build; 's' = data-ps only
+            # (po_build: the Playoffs pane is the first-load pane in Weeks 15-17), psheet.js adds the rest on the page; '' = none
 def lcell(p,side,es=''):
     """es: the slot label when p is an empty starter slot given as None (future weeks, Playoffs); None without it = a blank side
     (Bench / band rows with one team shorter)"""
@@ -352,13 +354,14 @@ def lcell(p,side,es=''):
     if HATILE and opp and _hax(p) in('vs','@'):  # playoffs: vertical HOME / ROAD strip on the inner edge, next to the points
         wd="HOME" if _hax(p)=="vs" else "ROAD"
         hb=f'<i class="hab {"hab-h" if _hax(p)=="vs" else "hab-r"}" aria-label="{wd.title()}">'+''.join(f'<span>{c}</span>' for c in wd)+'</i>'
+    _psl,_psa=('Open ',f' data-ps="{e(pid)}" role="button" tabindex="0"') if _PS[0]=='f' and pid else ('',f' data-ps={e(pid)}') if _PS[0]=='s' and pid else ('','')
     og=_SGO.get(pid)   # SG-1: a side-game row names the roster the player comes from (its owner's name), quiet, a third line under the game line
     if og:   # SG-1c: the owner line is built as a second game line (hidden home tile and logo set its box, the name sits where the kickoff time
              # does), so the bottom-aligned points figure keeps the real rows' offset from the row's last line with no script
         hid='<span class="gha ht h xgh" aria-hidden="true">vs</span><em class="nfl opp xgh" aria-hidden="true"></em>';nmo=f'<span class="gwhen">{e(og[0])}</span>'
         og=f'<small class="xgo" title="{e(og[1])}" aria-label="from {e(og[1])}"><span class="gp">{nmo+hid if side=="a" else hid+nmo}</span></small>'
     else:og=''
-    return (f'<span class="cn {side}{" hbx" if hb else ""}">{sq}{flg}<span class="cnm"><b><span title="{e(name)}" aria-label="{e(name)}">{e(nm)}</span>{mk}{ij}</b>'
+    return (f'<span class="cn {side}{" hbx" if hb else ""}">{sq}{flg}<span class="cnm"><b><span title="{e(name)}" aria-label="{_psl}{e(name)}"{_psa}>{e(nm)}</span>{mk}{ij}</b>'
             f'<small><span class="gp{" fin" if done else ""}"{dt}>{st}</span></small>{og}</span>{hb}</span>'+
             (f'<span class="cv {side} act"{dp}><span class="fs {"up" if act>=proj else "dn"}" title="Projected {_pjf(proj)}"><em class="fdf">{_dif(act,proj)}</em>{v:.1f}{_pjl(proj)}</span></span>' if done and not _nbx(proj,act) and not _nog(p,proj,act) else
              f'<span class="cv {side} act"><span class="fs lv" title="Projected {_pjf(proj)}"><em class="fdf"></em>{_r1(act):.1f}{_pjl(proj)}</span></span>' if _lvr(p) else   # PD-4b: a rebuild-only panel prints the in-progress cell live.js writes in Matchups (class act, f1 = _r1)

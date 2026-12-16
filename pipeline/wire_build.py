@@ -28,6 +28,7 @@ def n1(v):return f'{v:.1f}'
 def adds(v):
     if not v:return '–'
     return f'+{v/1000:.1f}k' if v>=1000 else f'+{v}'
+def _psa(pid,name):return f' data-ps="{e(pid)}" role="button" tabindex="0" aria-label="Open {e(name)}"' if pid and pid not in('0','') else ''   # PS-4: the name opens the player sheet
 rows=[]
 # per-game rank (row[13], 3+ games, ties share) comes from the pull since 2026-11-14 (brief A6); an older pull_wire.json
 # (local builds before the first CI run) has none: the tile then shows the season rank in both states
@@ -45,7 +46,7 @@ for (pid,name,pos,team,inj,pts,gp,rk,proj,opp,home,ko,ad,*rest) in ROWS:
     else:mu='<span class="wko">Bye</span>'
     rows.append((proj,pts,ppg,ad,f'<div class="wrr" data-p="{pos}" data-n="{e(nm.lower())}" data-s="{proj:.2f},{pts:.2f},{ppg:.3f},{ad}">'
       f'<i class="wpt" style="--pc:{PC[pos]}"><b>{pos}</b><span class="rkt">{rk if rk else "–"}</span><span class="rkg">{rg if rg else "–"}</span></i>'
-      f'<div class="wnm"><b><span class="wn" data-f="{e(nm)}" data-s="{e(short)}">{e(nm)}</span>{badge(team).replace("<em class=\"nfl","<em class=\"nfl tm",1)}'
+      f'<div class="wnm"><b><span class="wn" data-f="{e(nm)}" data-s="{e(short)}"{_psa(pid,nm)}>{e(nm)}</span>{badge(team).replace("<em class=\"nfl","<em class=\"nfl tm",1)}'
       +(f'<i class="winj" title="{e(inj)}">{it}</i>' if it else '')+f'</b><small>{mu}</small></div>'
       f'<span class="wv wpj">{n1(proj)}<small>pts</small></span><span class="wv wpt2">{pts:.0f}</span><span class="wv wpg">{n1(ppg) if gp else "–"}</span><span class="wv wad">{adds(ad)}</span></div>'))
 rows.sort(key=lambda r:(-r[0],-r[1]))

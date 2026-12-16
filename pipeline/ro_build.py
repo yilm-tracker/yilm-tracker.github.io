@@ -33,10 +33,10 @@ import re as _r1
 DONE=int(_r1.search(r'const G=(\d+);',open(P+'data_block.js',encoding='utf-8').read()).group(1))
 NAMES={'QB':'Quarterbacks','RB':'Running backs','WR':'Wide receivers','TE':'Tight ends','K':'Kickers','DEF':'Defense'}
 TXC='<i class="txc">Taxi</i>'
-def nmh(name,pos):
-    parts=name.split(' ',1)
-    if pos=='DEF' or len(parts)<2 or len(name)<14:return f'<span class="nmx">{e(name)}</span>'
-    return f'<span class="nmx lg"><span class="fn">{e(parts[0])} </span><span class="fi">{e(parts[0][0])}. </span>{e(parts[1])}</span>'
+def nmh(name,pos,pid=''):
+    parts=name.split(' ',1);ps=f' data-ps="{e(pid)}" role="button" tabindex="0" aria-label="Open {e(name)}"' if pid else ''   # PS-4: the name opens the player sheet
+    if pos=='DEF' or len(parts)<2 or len(name)<14:return f'<span class="nmx"{ps}>{e(name)}</span>'
+    return f'<span class="nmx lg"{ps}><span class="fn">{e(parts[0])} </span><span class="fi">{e(parts[0][0])}. </span>{e(parts[1])}</span>'
 PG=json.load(open(P+'ro_pg.json'))
 from assess import assess_html as _AS
 from statline import season as _SEA
@@ -52,7 +52,7 @@ def prow(pid,name,pos,nfl,pts,gp,tag='',flat=False,pgm=False):
     sq=f'<i class="pq p-{pos.lower()}{" l3" if big and pts>0 else ""} t-{nfl or "FA"}"><span class="pqi"><span>{pos}</span>{(f"<b>{rk or chr(8211)}</b>" if pts>0 else "") if pgm else f"<b>{rk}</b>" if pts>0 and rk else ""}</span></i>'
     a=age(pid);ag=f'<em class="pag {acl(a)}">{a:.1f}</em>' if a else ''
     return (f'<div class="rr2">{sq}'
-            f'<span class="rn"><b>{nmh(name,pos)}{badge(nfl).replace('<em class="nfl','<em class="nfl tm',1) if nfl else ""}{ag}{IRX if tag=="IR" else ""}{TXC if (tag=="TX" and flat) else ""}</b><small><span class="gp"><u>GP</u><b>{gp}</b></span>{byh}{_SEA(pid,pos,DONE)}</small></span>'
+            f'<span class="rn"><b>{nmh(name,pos,pid)}{badge(nfl).replace('<em class="nfl','<em class="nfl tm',1) if nfl else ""}{ag}{IRX if tag=="IR" else ""}{TXC if (tag=="TX" and flat) else ""}</b><small><span class="gp"><u>GP</u><b>{gp}</b></span>{byh}{_SEA(pid,pos,DONE)}</small></span>'
             f'<span class="rv">{pts:.1f}</span><span class="rg2">{pg}</span></div>')
 def panel(i,t):
     pl=sorted(R[t],key=lambda p:(ORD.index(p[2]),-p[4],p[1]))

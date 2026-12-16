@@ -168,7 +168,7 @@ def trades():
         side={r:dict(pl=[],pk=[],faab=0) for r in rids}
         for pid,to in (x['adds'] or {}).items():
             nm,pos,nfl=X['txp'][pid];wk=X['txw'][pid];pts=since(pid,x['ts'])
-            side[to]['pl'].append(dict(name=nm,pos=pos,nfl=nfl,pts=round(pts,2)))
+            side[to]['pl'].append(dict(name=nm,pos=pos,nfl=nfl,pts=round(pts,2),pid=pid))
         for y,r,o,new,prev in x['picks']:
             side[new]['pk'].append(f'{y} {RD[r]} ({SHORT[RN[o]]})')
         for f in x['faab']:side[f['receiver']]['faab']+=f['amount']
