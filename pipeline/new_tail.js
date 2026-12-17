@@ -763,4 +763,99 @@ addEventListener('resize',go);document.addEventListener('change',go);document.ad
   if(!FL())stFit();(document.fonts&&document.fonts.ready||Promise.resolve()).then(go);
   addEventListener('resize',go);document.addEventListener('change',go);document.addEventListener('panebuilt',go);window.stFit=stFit;
 })();
+// FR-2c (2026-12-17): card foot fitter mfFit, every visible game card (.mcard: Matchups, Playoffs). Nothing in the foot wraps.
+// History lines (.mft>.mprev; Compare's Last meeting tile foot .mtf>.mprev "Also Week n" too), one step per card: full -> the team name's approved short form (b[data-ab]: _BAB, then PSN)
+// -> "Wk" for "Week" -> shrink 0.5px a step to 11px. Bye names (.mbys .mbr>span), one form and size per card: full (data-f) ->
+// first initial + surname (data-s; DEF the team nickname) -> LUA surname form -> shrink to 11px; still over = the two lists stack
+// (.mbys1: left list, then right list under it, right-aligned) and the same steps run again. Read all, then write, per step.
+(function(){
+  const R=document.createRange();
+  const nl=e=>{R.selectNodeContents(e);const t=[...R.getClientRects()].filter(x=>x.width>.5).map(x=>x.top).sort((a,b)=>a-b);let n=t.length?1:0;for(let i=1;i<t.length;i++)if(t[i]-t[i-1]>4)n++;return n};
+  const ovs=s=>{if(nl(s)>1)return true;R.selectNodeContents(s);const a=R.getBoundingClientRect(),b=s.parentElement.getBoundingClientRect();return a.right>b.right+.05||a.left<b.left-.05};
+  const lua=v=>typeof LUA==='undefined'?v:v.split(' ').map(w=>LUA[w]||w).join(' ');
+  const HL=['full','short','Wk'],BL=['full','initial','LUA'];
+  function hset(C,k){C.H.forEach(m=>{const t=m.firstChild;if(t&&t.nodeType===3){if(m.dataset.w0===undefined)m.dataset.w0=t.textContent;t.textContent=k>=2?m.dataset.w0.replace(/\bWeek /,'Wk '):m.dataset.w0}
+    const b=m.querySelector('b[data-ab]');if(b)b.textContent=k>=1?b.dataset.ab:b.dataset.f;m.style.fontSize=k>2?Math.max(11,C.hz-.5*(k-2))+'px':''})}
+  function bset(C,k){const n=BL.length,st=k>=C.bn;C.M.classList.toggle('mbys1',st);const j=st?k-C.bn:k;
+    C.B.forEach(s=>{const f=s.dataset.f||s.textContent,sh=s.dataset.s||f;s.textContent=j===0?f:j===1?sh:lua(sh);s.style.fontSize=j>=n?Math.max(11,C.bz-.5*(j-n+1))+'px':''})}
+  function mfFit(){
+    const C=[...document.querySelectorAll('.mcard,.cmx .mtg')].filter(c=>c.offsetParent).map(c=>{const M=c.querySelector(':scope>.mft>.mbys');
+      return {c,H:[...c.querySelectorAll(':scope>:is(.mft,.mtf)>.mprev')],M,B:M?[...M.querySelectorAll('.mbr:not(.none)>span:last-child')]:[],hk:0,bk:0,hd:false,bd:false}}).filter(x=>x.H.length||x.B.length);
+    C.forEach(x=>{hset(x,0);if(x.M)bset(x,0)});
+    C.forEach(x=>{x.hz=x.H.length?parseFloat(getComputedStyle(x.H[0]).fontSize):11;x.bz=x.B.length?parseFloat(getComputedStyle(x.B[0]).fontSize):11;
+      x.hmax=2+Math.max(0,Math.round((x.hz-11)/.5));x.bn=BL.length+Math.max(0,Math.round((x.bz-11)/.5));x.bmax=2*x.bn-1});
+    for(let g=0;g<200;g++){let w=0;
+      C.forEach(x=>{if(!x.hd){x.hd=!x.H.some(m=>nl(m)>1)||x.hk>=x.hmax}if(!x.bd){x.bd=!x.B.some(ovs)||x.bk>=x.bmax}});
+      C.forEach(x=>{if(!x.hd){hset(x,++x.hk);w=1}if(!x.bd){bset(x,++x.bk);w=1}});if(!w)break}
+    window.__mfFit=C.map(x=>({card:(x.c.querySelector('.mch,.mtl')||x.c).textContent.trim(),
+      hist:x.H.length?[HL[Math.min(x.hk,2)],getComputedStyle(x.H[0]).fontSize,x.H.every(m=>nl(m)===1)?'one line':'STILL WRAPS']:null,
+      bye:x.B.length?[BL[Math.min((x.bk>=x.bn?x.bk-x.bn:x.bk),2)],getComputedStyle(x.B[0]).fontSize,x.M.classList.contains('mbys1')?'stacked':'two columns',x.B.some(ovs)?'STILL OVER':'one line']:null}));
+  }
+  let q=0;const go=()=>{if(!q)q=requestAnimationFrame(()=>{q=0;mfFit()})};
+  if(!FL())mfFit();(document.fonts&&document.fonts.ready||Promise.resolve()).then(go);
+  addEventListener('resize',go);document.addEventListener('change',go);document.addEventListener('panebuilt',go);window.mfFit=mfFit;
+})();
+// FR-2e (2026-12-17): gcFit = retro theme.js item 8 for the CLASSIC look (inert on html.retro, where theme.js does it): (1) one 16px ink edge
+// in the game cards, Compare lists and Results strips: --fx = minus the first glyph's left side bearing (left-aligned) or the last glyph's
+// right side bearing plus the trailing letter-spacing (right-aligned); tabular digits and signs from the Barlow Condensed 600 / 700 tnum
+// table (the slate figures' table, mu_build.py), everything else from the canvas (_cv); (2) VS on the first name's cap centre (--fvs);
+// (3) every card list / Compare block / Results strip on a whole CSS px (--gcsn), a caption row's list too (--gccp), in document order;
+// (4) the rail's left edge on the device-pixel grid (--gcrs). Read, then write. window.__gcFit = elements written.
+(function(){
+  const TN={600:{l:{0:.045,1:.067,2:.046,3:.044,4:.019,5:.053,6:.052,7:.045,8:.05,9:.039,'-':.024,'–':.024,'+':.024,'−':.024},r:{0:.046,1:.129,2:.038,3:.054,4:.019,5:.043,6:.043,7:.043,8:.051,9:.055,'-':.024,'–':.023,'+':.023,'−':.023}},
+            700:{l:{0:.046,1:.066,2:.048,3:.044,4:.023,5:.057,6:.056,7:.046,8:.052,9:.039,'-':.027,'–':.027,'+':.027,'−':.027},r:{0:.046,1:.132,2:.038,3:.057,4:.022,5:.044,6:.044,7:.043,8:.052,9:.058,'-':.027,'–':.026,'+':.026,'−':.026}}};
+  const SEL='.mcard .mus>:is(b,.mrec,.hsc),.mcard>.mch>span,.msch>.msh>span,.mcard>.mcmp>.mcr:not(.mss):not(.xgtm)>span,.cmx .mcmp:not(:has(>:is(.cpk2,.csr,.ctg)))>.mcr>span';
+  const wt=cs=>{const w=+cs.fontWeight;return w>=650?700:600};
+  function sb(cs,ch,last){   // side bearing of ch in px at the element's font (positive = ink inside the advance)
+    const fs=parseFloat(cs.fontSize)||0,w=wt(cs),T=TN[w];
+    if(/Barlow/.test(cs.fontFamily)&&/tabular/.test(cs.fontVariantNumeric)&&T&&T.l[ch]!=null)return (last?T.r[ch]:T.l[ch])*fs;   // the canvas draws proportional figures only
+    _cv.font=cs.fontStyle+' '+cs.fontWeight+' '+(fs*50)+'px '+cs.fontFamily;const m=_cv.measureText(ch);   // at 50x: the canvas rounds bounding boxes to whole px
+    return (last?m.width-m.actualBoundingBoxRight:-m.actualBoundingBoxLeft)/50}
+  const mk=()=>{const m=document.createElement('i');m.style.cssText='display:inline-block;width:0;height:0;padding:0;margin:0;border:0;vertical-align:baseline';return m};
+  const cap=cs=>{_cv.font=cs.fontWeight+' '+(parseFloat(cs.fontSize)*50)+'px '+cs.fontFamily;return _cv.measureText('H').actualBoundingBoxAscent/50};
+  function gcFit(){
+    if(document.documentElement.classList.contains('retro'))return;
+    const E=[...document.querySelectorAll(SEL)].filter(e=>e.offsetParent);
+    const W=E.map(e=>{const cs=getComputedStyle(e);let t=(e.textContent||'').replace(/\s+/g,' ').trim();if(cs.textTransform==='uppercase')t=t.toUpperCase();if(!t)return [e,0];
+      const ls=parseFloat(cs.letterSpacing)||0,right=!!(e.closest('.msr')||(e.parentElement.matches('.mcr')&&e===e.parentElement.lastElementChild));
+      return [e,right?sb(cs,t.charAt(t.length-1),1)+ls:-sb(cs,t.charAt(0),0)]});
+    W.forEach(x=>x[0].style.setProperty('--fx',x[1].toFixed(3)+'px'));
+    const SN=[...document.querySelectorAll('.mcard>.mcmp,.cmx .msh,.msch>.msh')].filter(e=>e.offsetParent&&(!e.matches('.cmx .msh,.msch>.msh')||getComputedStyle(e).borderTopWidth==='2px'));
+    const CP=[...document.querySelectorAll('.cmx .msh>small')].filter(e=>e.offsetParent&&e.parentElement.nextElementSibling&&getComputedStyle(e.parentElement).display==='grid');
+    const A=SN.map(e=>[e,'--gcsn',e]).concat(CP.map(e=>[e,'--gccp',e.parentElement.nextElementSibling]));
+    A.sort((a,b)=>a[2].compareDocumentPosition(b[2])&4?-1:1);A.forEach(a=>a[0].style.setProperty(a[1],'0px'));
+    A.forEach(a=>{const y=a[2].getBoundingClientRect().top+scrollY;a[0].style.setProperty(a[1],(Math.ceil(y-1e-3)-y).toFixed(4)+'px')});
+    const dp=window.devicePixelRatio||1,RL=[...document.querySelectorAll('.mcard>.mcmp,.cmx .mcmp')].filter(l=>l.offsetParent&&l.querySelector(':scope>.mcr>em'));
+    RL.forEach(l=>l.style.setProperty('--gcrs','0px'));
+    const RS=RL.map(l=>{const x=l.querySelector(':scope>.mcr>em').getBoundingClientRect().left*dp;return (Math.round(x)-x)/dp});
+    RL.forEach((l,i)=>l.style.setProperty('--gcrs',RS[i].toFixed(4)+'px'));
+    const V=[...document.querySelectorAll('.mcard .mvs>.mv2')].filter(v=>v.offsetParent);V.forEach(v=>v.style.removeProperty('--fvs'));
+    const M=V.map(v=>{const b=v.parentElement.querySelector('.mus>b');if(!b)return null;const a=mk(),c=mk();b.insertBefore(a,b.firstChild);v.insertBefore(c,v.firstChild);return [v,b,a,c]});
+    const R=M.map(m=>m&&((m[2].getBoundingClientRect().bottom-cap(getComputedStyle(m[1]))/2)-(m[3].getBoundingClientRect().bottom-cap(getComputedStyle(m[0]))/2)));
+    M.forEach((m,i)=>{if(!m)return;m[2].remove();m[3].remove();m[0].style.setProperty('--fvs',R[i].toFixed(3)+'px')});
+    window.__gcFit=E.length}
+  const later=()=>requestAnimationFrame(()=>requestAnimationFrame(gcFit));
+  later();['change','panebuilt','click'].forEach(n=>document.addEventListener(n,later));addEventListener('resize',later);
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{later();setTimeout(gcFit,300)});setTimeout(gcFit,1200);
+})();
+// FR-2g (2026-12-17): the meeting tiles' text-only bottom line (.mtg>.mtw): full text at the tile's size -> 0.5px steps to the 11px floor -> its short
+// form (data-s, "Regular season over") from the tile's size again; its ink stays 16px inside the tile's frame. Read, then write, per step.
+(function(){
+  const R=document.createRange();
+  const over=e=>{const t=e.closest('.mtg').getBoundingClientRect(),bw=parseFloat(getComputedStyle(e.closest('.mtg')).borderLeftWidth)||0;R.selectNodeContents(e);const q=[...R.getClientRects()].filter(x=>x.width>.5);
+    if(!q.length)return false;const tops=new Set(q.map(x=>Math.round(x.top)));return tops.size>1||Math.min(...q.map(x=>x.left))<t.left+bw+16-.05||Math.max(...q.map(x=>x.right))>t.right-bw-16+.05};
+  function mtFit(){
+    const E=[...document.querySelectorAll('.cmx .mtg>.mtw:not(:has(.pav))')].filter(e=>e.offsetParent);   // the text-only lines (the Last meeting winner line with its picture is not fitted)
+    const lt=e=>[...e.childNodes].reverse().find(n=>n.nodeType===3&&n.textContent.trim());
+    E.forEach(e=>{if(e.dataset.f){const t=lt(e);if(t)t.textContent=e.dataset.f;e.removeAttribute('title')}e.style.fontSize='';e.style.whiteSpace='nowrap'});
+    let W=E.filter(over);const Z=W.map(e=>parseFloat(getComputedStyle(e).fontSize));
+    for(let k=0;k<40&&W.length;k++){const n=[];W.forEach((e,i)=>{if(Z[i]>11){Z[i]=Math.max(11,Z[i]-.5);e.style.fontSize=Z[i]+'px';n.push(e)}});W=n.filter(over)}
+    W=E.filter(e=>e.dataset.s&&over(e));W.forEach(e=>{const t=lt(e);if(!t)return;if(!e.dataset.f)e.dataset.f=t.textContent;t.textContent=e.dataset.s;e.title=e.dataset.f;e.style.fontSize=''});
+    const S=W.map(e=>parseFloat(getComputedStyle(e).fontSize));
+    for(let k=0;k<40&&W.length;k++){const n=[];W.forEach((e,i)=>{if(S[i]>11){S[i]=Math.max(11,S[i]-.5);e.style.fontSize=S[i]+'px';n.push(e)}});W=n.filter(over)}
+    window.__mtFit=E.map(e=>[e.textContent.trim(),getComputedStyle(e).fontSize,over(e)?'STILL OVER':'ok'])}
+  const go=()=>requestAnimationFrame(mtFit);
+  if(!FL())mtFit();(document.fonts&&document.fonts.ready||Promise.resolve()).then(go);
+  addEventListener('resize',go);document.addEventListener('change',go);document.addEventListener('panebuilt',go);
+})();
 </script>

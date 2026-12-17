@@ -110,9 +110,9 @@ def card(a,b,w,label,live=False,ab=False,sl=False):
     if live:rows=rows[2:]
     cmp=''.join(f'<div class="mcr"><span class="{"up" if va is not None and va>vb else ""}">{x}</span><em>{l}</em><span class="{"up" if va is not None and vb>va else ""}">{y}</span></div>' for l,x,y,va,vb in rows)
     prev=[x for x in WK[a] if FULL[x[1]]==b]
-    pv=''.join(f'<div class="mprev">Week {x[0]}: <b class="{"w" if x[2]>x[3] else "l"}">{e(a) if x[2]>x[3] else e(b)}</b> won {max(x[2],x[3]):.1f}–\u2060{min(x[2],x[3]):.1f}</div>' for x in prev)
+    pv=''.join(f'<div class="mprev">Week {x[0]}: <b class="{"w" if x[2]>x[3] else "l"}"{MB._hab(a if x[2]>x[3] else b)}>{e(a) if x[2]>x[3] else e(b)}</b> won {max(x[2],x[3]):.1f}–\u2060{min(x[2],x[3]):.1f}</div>' for x in prev)
     return (f'<div class="mcard"><div class="mch"><span>{label}</span></div>'
-            f'<div class="mvs">{side(a,"msl")}<span class="mv2">vs</span>{side(b,"msr")}</div><div class="mcmp">{cmp}</div>{pv}</div>')
+            f'<div class="mvs">{side(a,"msl")}<span class="mv2">vs</span>{side(b,"msr")}</div><div class="mcmp">{cmp}</div>{MB._mft(pv)}</div>')
 # ---------- bracket
 def team_line(t,w,winner,proj_tag=False):
     return (f'<span class="bt{" bw" if t==winner else ""}">{chip(seed(t))}<span class="bn">{e(SHORT[t])}</span>'
@@ -133,10 +133,10 @@ import po_radial
 def fcard(a,b,w,label):
     xa,xb=AW[(a,w)],AW[(b,w)];wa=xa>xb
     side=lambda x,v,cl,won:(f'<div class="mus {cl}"><span class="hres {"w" if won else "l"}">{"WON" if won else "LOST"}</span><b{_fab(x)}>{e(x)}</b>'
-        f'<span class="hsc">{v:.1f}</span><span class="hrk">Seed <i class="ch {tone(seed(x))}"><span class="ct">{seed(x)}</span></i></span></div>')
+        f'<span class="hsc">{v:.1f}</span></div>')
     return (f'<div class="mcard"><div class="mch"><span>{label}</span></div>'
             f'<div class="mvs">{side(a,xa,"msl",wa)}<span class="mv2">vs</span>{side(b,xb,"msr",not wa)}</div>'
-            f'<div class="hmar">Margin <b>{abs(xa-xb):.1f}</b></div></div>')
+            f'{MB._rkrow("Seed",seed(a),seed(b))}{MB._hmar(abs(xa-xb))}</div>')
 if FINAL:MB.W=0  # no current week: never mark a row for the live updater
 if ACT:MB.META.update({k:v for k,v in ACT['m'].items() if k not in MB.META})
 def flineup(a,b,w):

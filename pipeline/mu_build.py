@@ -87,39 +87,8 @@ def _pbyes(w,G):
     if w!=REGW+1:return []
     on={t for a,b,*_ in G for t in (a,b)}
     return [t for t in H[:_POT] if t not in on]
-# Card team names (MU-15 B, approved 2026-12-09; was po_build.py's OC-1 rule, moved here so Matchups and Playoffs read one copy):
-# a name takes its approved short form only when the full name would take two lines (fcfit below). Short forms: _BAB = bracket
-# forms approved for the bracket ("Calves" 01:34 ET, "Boogaloos" 08:57 ET 2026-12-03, "Chop Wood" 17:08 ET 2026-12-05), then
-# PSN in pos/build_pos.py (single source). A name with neither keeps today's behaviour (wraps).
-try:
-    import ast as _ast;_PSN=_ast.literal_eval(re.search(r'^PSN=(\{.*?\})',open(P+'pos/build_pos.py',encoding='utf-8').read(),re.M).group(1))
-except Exception:_PSN={}
-_BAB={'Calves of Destiny':'Calves','Electric Boogaloos':'Boogaloos','Chop Wood, Carry Water':'Chop Wood'}
-# Card forms (MU-15c, approved by Nicklaus 2026-12-09 "go recs, approved, ship"): the second short form, for game CARDS only (Matchups
-# cards, the matchup builder card, opened playoff cards; never the bracket, never PSN). The fitter takes it after the approved form
-# (_BAB / PSN) and the shrink to 11px have failed, at the largest size that fits, then shrinks it to 11px.
-_CARDF={"Bill's Block Party":'Block Party','Cheating is Trying':'Cheating','Reverse Apache Master':'Apache','Your Substitute Teacher':'Sub Teacher'}
-def _fab(t):
-    """a card name's attributes for the fitter: data-f (full name) when it has any short form, data-ab (_BAB, then PSN), data-cf (_CARDF)"""
-    ab=_BAB.get(t) or _PSN.get(t);ab=ab if ab and ab!=t else None;cf=_CARDF.get(t)
-    return (f' data-f="{e(t)}"' if ab or cf else '')+(f' data-ab="{e(ab)}"' if ab else '')+(f' data-cf="{e(cf)}"' if cf else '')
-def fcfit(sel,nm):
-    """the card-name fitter for the cards under sel (po_build's FCFIT, OC-1; MU-15b / MU-15c): full name -> the approved short form
-    (data-ab) -> 0.5px steps down to 11px -> the card form (data-cf) at full size -> its own 0.5px steps to 11px, each name on its own,
-    until it takes one line and its ink ends inside its box (MU-15c: a one-word name such as Mandingoes / TonyNoDimes ran 13-22px past
-    its 85px column at 956L on one line); reads, then writes, per step. window[nm] re-runs it (the matchup builder calls it after drawing a card);
-    window[nm+"R"] = [[full, form, px, still not fitting]]"""
-    return ('<script>(function(){var r=document.createRange();function ml(b){r.selectNodeContents(b);var t={};[].forEach.call(r.getClientRects(),function(x){t[Math.round(x.top)]=1});return Object.keys(t).length>1||r.getBoundingClientRect().right>b.getBoundingClientRect().right+.05}'
-       'function sh(W){var Z=W.map(function(b){return parseFloat(getComputedStyle(b).fontSize)});'
-       'while(W.length){var n=[],m=[];W.forEach(function(b,i){if(Z[i]>11){Z[i]=Math.max(11,Z[i]-.5);b.style.fontSize=Z[i]+"px";n.push(b);m.push(Z[i])}});if(!n.length)break;'
-       'var k=n.map(ml);W=n.filter(function(b,i){return k[i]});Z=m.filter(function(z,i){return k[i]})}return W}'
-       'function f(){var B=[].filter.call(document.querySelectorAll("'+sel+' .mcard .mus>b"),function(b){return b.offsetParent});'
-       'B.forEach(function(b){if(b.dataset.f){b.textContent=b.dataset.f;b.removeAttribute("title")}b.style.fontSize=""});'
-       'var W=B.filter(ml);W.forEach(function(b){if(b.dataset.ab){b.textContent=b.dataset.ab;b.title=b.dataset.f}});W=sh(W.filter(ml));'
-       'W=W.filter(function(b){return b.dataset.cf});W.forEach(function(b){b.textContent=b.dataset.cf;b.title=b.dataset.f;b.style.fontSize=""});sh(W.filter(ml));'
-       'window.'+nm+'R=B.map(function(b){return [b.dataset.f||b.textContent,!b.dataset.f||b.textContent===b.dataset.f?"full":b.textContent===b.dataset.cf?"card":"ab",b.style.fontSize||"",ml(b)]})}window.'+nm+'=f;'
-       'f();["change","panebuilt"].forEach(function(n){document.addEventListener(n,function(){requestAnimationFrame(f)})});'
-       'window.addEventListener("resize",function(){requestAnimationFrame(f)});if(document.fonts&&document.fonts.ready)document.fonts.ready.then(f)})()</script>')
+# Card team names (MU-15 B / MU-15c): _PSN, _BAB, _CARDF, _fab and fcfit live in cardname.py (FR-2d: Compare reads them too)
+from cardname import _PSN,_BAB,_CARDF,_fab,fcfit
 def _bsh(t):
     """the bye note's short form of a team: the bracket's name rule (the league's data-file short name, else _BAB, else PSN)"""
     s0=SHORT0.get(t,t)
@@ -138,6 +107,26 @@ def _pstrip(g,bye=()):
 # retro/theme.css: 3.5px (its lower rule is the 2px black line, 11.5px under the baseline); first strip flush with the picker's top
 _STRIPCSS=('.pane-mu .mpk>.msh.lbh.mpg{grid-column:1/-1;margin:18px 0 4.5px}.pane-mu .mpk>.msh.lbh.mpg:first-child{margin-top:0}'
            '.pane-mu .mpk>.msh.lbh.mpg small.mpb{white-space:nowrap}')
+def _hab(t):
+    """FR-2c: a history line's team name: data-f / data-ab (_BAB, then PSN) when it has an approved short form (the foot fitter mfFit)"""
+    ab=_BAB.get(t) or _PSN.get(t)
+    return f' data-f="{e(t)}" data-ab="{e(ab)}"' if ab and ab!=t else ''
+def _bys(n,pos):
+    """FR-2c: a bye-list name: data-f (full) / data-s (first initial + surname; DEF: the team nickname, The Wire's rule) for mfFit"""
+    q=n.split(' ',1);sh=n.rsplit(' ',1)[-1] if pos=='DEF' else (q[0][0]+'. '+q[1]) if len(q)==2 else n
+    return f'<span data-f="{e(n)}"{f' data-s="{e(sh)}"' if sh!=n else ""}>{e(n)}</span>'
+def _mft(h):
+    """FR-2: one foot wrapper for a card's foot groups (history line(s) .mprev, bye list .mbys with its label .mbh, Margin .hmar); none when empty"""
+    return f'<div class="mft">{h}</div>' if h else ''
+def _hmar(v):
+    """FR-2: the finished cards' Margin line, in the foot wrapper"""
+    return _mft(f'<div class="hmar">Margin <b>{v:.1f}</b></div>')
+def _rkrow(lab,ra,rb):
+    """FR-2: the finished cards' rank / seed as one stat row (figure | label | figure); the lower number is the better one (.up); rank /
+    seed 1 keeps its gold, the league's last its loss tone (classes from tone())"""
+    t=lambda r:tone(r)   # FR-2f: main's chip tone classes (gold / g / b / last) carried onto the figures
+    sp=lambda r,o:f'<span class="{" ".join(x for x in (("up" if r<o else ""),t(r)) if x)}">{r}</span>'
+    return f'<div class="mcmp"><div class="mcr mrk">{sp(ra,rb)}<em>{lab}</em>{sp(rb,ra)}</div></div>'
 def card(a,b,w=None,rn=None):
     """w: a future week (2026-11-13): that week's byes, the season sim's game and the set lineup's home / road count.
     rn (MU-15): the playoff round of the live week PW's game ("Week 16 · Semi Final" in the header); the pre-game rows are the
@@ -145,7 +134,7 @@ def card(a,b,w=None,rn=None):
     wk=w or W
     def side(x,cl):
         bl=byes(x,wk)
-        lst=''.join(f'<div class="mbr"><i class="pp sm p-{p[2].lower()}"><span class="ct">{p[2]}</span></i><span>{e(p[1])}</span></div>' for p in bl) or '<div class="mbr none">None</div>'
+        lst=''.join(f'<div class="mbr"><i class="pp sm p-{p[2].lower()}"><span class="ct">{p[2]}</span></i>{_bys(p[1],p[2])}</div>' for p in bl) or '<div class="mbr none">None</div>'
         return (f'<div class="mus {cl}">{chip(seed(x))}<b{_fab(x)}>{e(x)}</b><span class="mrec">{rec(x)}</span><span class="mform">{form(x)}</span></div>',
                 f'<div class="mbl {cl}">{lst}</div>')
     sa,ba=side(a,'msl');sb,bb=side(b,'msr')
@@ -167,22 +156,22 @@ def card(a,b,w=None,rn=None):
     hd=f'Week {wk}{" · "+rn if rn else ""}'
     lv=w is None   # WP-3c (Nicklaus 2026-12-11): "· Live" while started and not final (as the finished card's "· Final"); live.js keeps it
     prev=[x for x in WK[a] if FULL[x[1]]==b]
-    pv=''.join(f'<div class="mprev">Week {x[0]}: <b class="{"w" if x[2]>x[3] else "l"}">{e(a) if x[2]>x[3] else e(b)}</b> won {max(x[2],x[3]):.1f}–\u2060{min(x[2],x[3]):.1f}</div>' for x in prev)
+    pv=''.join(f'<div class="mprev">Week {x[0]}: <b class="{"w" if x[2]>x[3] else "l"}"{_hab(a if x[2]>x[3] else b)}>{e(a) if x[2]>x[3] else e(b)}</b> won {max(x[2],x[3]):.1f}–\u2060{min(x[2],x[3]):.1f}</div>' for x in prev)
     return (f'<div class="mcard{" mstd" if on else ""}"{f' data-lv="{e(hd)}"' if lv else ""}><div class="mch"><span>{hd}{" · Live" if lv and on and not _mdone(a,b) else ""}</span></div>'
-            f'<div class="mvs">{sa}<span class="mv2">vs</span>{sb}</div><div class="mcmp">{cmp}</div>{pv}{"" if rn else f'<div class="mbys">{ba}{bb}</div>'}</div>')
+            f'<div class="mvs">{sa}<span class="mv2">vs</span>{sb}</div><div class="mcmp">{cmp}</div>{_mft(pv+("" if rn else f'<div class="mbys"><div class="mbh">On bye</div>{ba}{bb}</div>'))}</div>')
 def sched(t):
     o=['<div class="msh"><span>Results</span></div>'];ww=wl=0
     for x in WK[t]:
         won=x[2]>x[3];ww+=won;wl+=not won;op=FULL[x[1]]
         tag='<i class="mt hi" title="Week high score">HI</i>' if x[4]==1 else '<i class="mt lo" title="Week low score">LO</i>' if x[4]==10 else ''
         o.append(f'<div class="mrow"><span class="mwk">Wk {x[0]}</span><i class="mres {"w" if won else "l"}"><span class="ct">{"W" if won else "L"}</span></i>'
-                 f'<span class="mmid"><span class="mop"><span>{e(op)}</span><i class="mrc" title="Record going into Week {x[0]}">{_rw(op,x[0]-1)}</i>{tag}</span><span class="msc">{f"<b>{x[2]:.1f}</b><span>–</span>{x[3]:.1f}" if won else f"{x[2]:.1f}<span>–</span><b>{x[3]:.1f}</b>"}<i class="mdf {"w" if won else "l"}">{"+" if won else "−"}{abs(x[2]-x[3]):.1f}</i></span></span><span class="mrun">{ww}-{wl}</span></div>')
+                 f'<span class="mmid"><span class="mop"><span{_fab(op)}>{e(op)}</span><i class="mrc" title="Record going into Week {x[0]}">{_rw(op,x[0]-1)}</i>{tag}</span><span class="msc">{f"<b>{x[2]:.1f}</b><span>–</span>{x[3]:.1f}" if won else f"{x[2]:.1f}<span>–</span><b>{x[3]:.1f}</b>"}<i class="mdf {"w" if won else "l"}">{"+" if won else "−"}{abs(x[2]-x[3]):.1f}</i></span></span><span class="mrun">{ww}-{wl}</span></div>')
     if FUT[t]:o.append('<div class="msh"><span>Remaining</span></div>')
     for x in FUT[t]:
         op=FULL[x[1]];bl=len(byes(t,x[0]))
         bt=f'<i class="mby">{bl} on bye</i>' if bl else ''
         o.append(f'<div class="mrow fut{" now" if x[0]==W else ""}"><span class="mwk">Wk {x[0]}</span><i class="mres u"></i>'
-                 f'<span class="mmid"><span class="mop">{chip(seed(op))}<span>{e(op)}</span></span><span class="mor">{rec(op)} · {T[op][5]:.1f} PF/wk</span></span>{bt}</div>')
+                 f'<span class="mmid"><span class="mop">{chip(seed(op))}<span{_fab(op)}>{e(op)}</span></span><span class="mor">{rec(op)} · {T[op][5]:.1f} PF/wk</span></span>{bt}</div>')
     return ''.join(o)
 
 # ---------- Lineups (Sleeper starters + projections, league scoring)
@@ -655,7 +644,7 @@ def panel(i,a,b,w=None,rn=None):
     m,k=(f'mup-{i}',f'mt{i}') if w is None else (f'fwp{w}-{i}',f'mt{w}-{i}')
     return (f'<div class="mup {m}">{lineups(a,b,w)}{card(a,b,w,rn)}'
             f'<input type="radio" name="{k}" id="{k}a" class="lr msa" checked><input type="radio" name="{k}" id="{k}b" class="lr msb">'
-            f'<div class="msw"><label for="{k}a">{e(a)}</label><label for="{k}b">{e(b)}</label></div>'
+            f'<div class="msw"><label for="{k}a"{_fab(a)}>{e(a)}</label><label for="{k}b"{_fab(b)}>{e(b)}</label></div>'
             f'<div class="msch msch-a">{sched(a)}</div><div class="msch msch-b">{sched(b)}</div></div>')
 def _ppair(w,mids):
     """MU-16 (2026-12-15): the live playoff week's pairs, as {roster id: game id} for _pgames. Sleeper's matchup ids for a playoff
@@ -1113,18 +1102,18 @@ def pcard(w,a,b,A,B,rn):
     score rank (po_build.fcard's "Seed" line)"""
     wa=A[1]>B[1]
     side=lambda x,X,cl,won:(f'<div class="mus {cl}"><span class="hres {"w" if won else "l"}">{"WON" if won else "LOST"}</span><b{_fab(x)}>{e(x)}</b>'
-        f'<span class="hsc">{X[1]:.1f}</span><span class="hrk">Seed <i class="ch psd {tone(seed(x))}"><span class="ct">{seed(x)}</span></i></span></div>')
+        f'<span class="hsc">{X[1]:.1f}</span></div>')
     return (f'<div class="mcard"><div class="mch"><span>Week {w} · {rn} · Final</span></div>'
             f'<div class="mvs">{side(a,A,"msl",wa)}<span class="mv2">vs</span>{side(b,B,"msr",not wa)}</div>'
-            f'<div class="hmar">Margin <b>{abs(A[1]-B[1]):.1f}</b></div></div>')
+            f'{_rkrow("Seed",seed(a),seed(b))}{_hmar(abs(A[1]-B[1]))}</div>')
 def hcard(w,a,b,A,B):
     xa=WK[a][w-1];xb=WK[b][w-1]
     side=lambda x,X,cl,won:(f'<div class="mus {cl}"><span class="hres {"w" if won else "l"}">{"WON" if won else "LOST"}</span><b{_fab(x)}>{e(x)}</b>'
-        f'<span class="hsc">{X[1]:.1f}</span><span class="hrk">Week rank <i class="ch {tone(xa[4] if x==a else xb[4])}"><span class="ct">{xa[4] if x==a else xb[4]}</span></i></span></div>')
+        f'<span class="hsc">{X[1]:.1f}</span></div>')
     wa=A[1]>B[1]
     return (f'<div class="mcard"><div class="mch"><span>Week {w} · Final</span></div>'
             f'<div class="mvs">{side(a,A,"msl",wa)}<span class="mv2">vs</span>{side(b,B,"msr",not wa)}</div>'
-            f'<div class="hmar">Margin <b>{abs(A[1]-B[1]):.1f}</b></div></div>')
+            f'{_rkrow("Week rank",xa[4],xb[4])}{_hmar(abs(A[1]-B[1]))}</div>')
 _hpj=lambda X:round(sum(float(x.split('|')[2]) for x in X[2].split(',') if x),1)  # projected total of the starters that week
 _hfm=lambda t,w:''.join(f'<i class="fm {"w" if x[2]>x[3] else "l"}"></i>' for x in WK[t][:w][-5:])
 # future weeks (2026-11-13): one block per week, the current week's picker and panels with projections only
@@ -1191,6 +1180,7 @@ sec+=('<script>(function(){function fit(){document.querySelectorAll(".g4 .gn").f
       'if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){document.querySelectorAll(".g4 .gn").forEach(function(el){el.dataset.fw=""});fit()})})()</script>')
 css+=''.join(f'#mw-{w}:checked~.posh .wsv-{w}{{display:inline}}#mw-{w}:checked~.mwx-{w}{{display:block}}@media (min-width:1100px){{#mw-{w}:checked~.mwx-{w}{{display:grid}}}}#mw-{w}:checked~.posh label[for="mw-{w}"]{{background:var(--chalk);color:var(--ink)}}#mw-{w}:checked~.posh label[for="mw-{w}"] i{{color:inherit}}' for w in range(1,WM+1))
 sec+=fcfit('.mux','__fcfM')
+sec+=fcfit('.mux','__fcfR',':is(.msw>label,.msch .mop>span:first-of-type)')   # FR-2d: the Results switch and list names, the card-name rule (full -> data-ab -> 11px -> data-cf)
 # WP-3: the pre-game sim figures leave once a game has started (mstd on the picker label and the card, from the build (_gst) or
 # from live.js on a poll); the SIM SUB row (WP-3b) and its fitter
 css+=('.g4.mstd .g4sim{display:none}.mcard.mstd .msim{display:none}'
@@ -1219,7 +1209,6 @@ if POM:   # MU-15b: round strips in the picker (the Bench strip .msh.lbh, the lo
         'o.forEach(function(x){var s=x.querySelector("small.mpb");s.textContent=s.dataset.ab});window.__mpb=S.map(function(x){var s=x.querySelector("small.mpb");return [s.textContent,x.querySelector("i").getBoundingClientRect().width]})}'
         'f();document.addEventListener("change",function(){requestAnimationFrame(f)});document.addEventListener("panebuilt",function(){requestAnimationFrame(f)});'
         'window.addEventListener("resize",function(){requestAnimationFrame(f)});if(document.fonts&&document.fonts.ready)document.fonts.ready.then(f)})()</script>')
-    css+='.mux .hrk>.ch.psd{margin-left:4px}'   # the finished playoff card's seed tile sits where the Playoffs card's does (global .ch margin; Matchups' .mux .ch zeroes it)
 # Slate figures (SO-1, 2026-12-04; DESIGN.md §6 "Slate view figures"). Side bearings (em, first / last character of a figure; --br includes
 # letter-spacing) of Barlow Condensed 700 / 600 tabular figures (read from the font file's tnum glyphs) and IBM Plex Sans 500 parentheses:
 # position:relative offsets put every figure's ink on its slot edge (layout and row heights unchanged). retro/theme.css restates them for

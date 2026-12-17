@@ -26,6 +26,7 @@ RN={int(k):v for k,v in X['rn'].items()};RID={v:k for k,v in RN.items()}
 e=html.escape;G=len(WK[H[0]]);W=G+1;TODAY=date.today()
 from datetime import datetime as _dtm
 _K=json.load(open(P+'kick.json')).get('1',{})
+from cardname import _fab,fcfit   # FR-2d: the card-name rule on Compare's header card (full -> data-ab -> 11px -> data-cf)
 import sx_data as _SD  # since(): points since a trade, shared with Stats › Trades (2026-11-17)
 OPEN=min((int(_dtm.fromisoformat(v[0]).timestamp()*1000) for v in _K.values() if v and v[0]),default=1788800000000)-86400000
 seed=lambda t:H.index(t)+1
@@ -58,17 +59,19 @@ def overview(a,b):
     SHN={v:k for k,v in FULL.items() if len(k)<len(v)}
     # meetings: last result (scores, winner bright) and the next game, as two tiles
     nxt=[x for x in FUT[a] if FULL[x[1]]==b]
+    # FR-2d C4: the earlier meetings ("Also Week n: a–b") sit in the Last meeting tile's foot (.mtf), not loose under the tiles
+    ft=''.join(f'<div class="mprev">Also Week {x[0]}: {x[2]:.1f}–{x[3]:.1f}</div>' for x in m[:-1]);ft=f'<div class="mtf">{ft}</div>' if ft else ''
     def last(x):
         wa=x[2]>x[3];w=a if wa else b
         return (f'<div class="mtg"><span class="mtl">Last meeting · Wk {x[0]}</span><b class="mts"><i class="{"win" if wa else ""}">{x[2]:.1f}</i><em>–</em><i class="{"" if wa else "win"}">{x[3]:.1f}</i></b>'
-                f'<span class="mtw"><i class="pav" data-avt="{e(w)}" aria-hidden="true"></i>{e(SHN.get(w,w))} by {abs(x[2]-x[3]):.1f}</span></div>')
+                f'<span class="mtw"><i class="pav" data-avt="{e(w)}" aria-hidden="true"></i>{e(SHN.get(w,w))} by {abs(x[2]-x[3]):.1f}</span>{ft}</div>')
     tiles=''.join(last(x) for x in m[-1:]) or '<div class="mtg"><span class="mtl">Last meeting</span><b class="mts mtn">—</b><span class="mtw">Not played yet this season</span></div>'
     if nxt:
         k=nxt[0][0];gap=k-G
         tiles+=(f'<div class="mtg nx"><span class="mtl">Next meeting</span><b class="mts">Week {k}</b><span class="mtw">'
                 +('this week' if gap<=1 else f'in {gap} weeks')+'</span></div>')
-    else:tiles+='<div class="mtg nx"><span class="mtl">Next meeting</span><b class="mts mtn">—</b><span class="mtw">No more regular-season games</span></div>'
-    h2=f'<div class="mtgs">{tiles}</div>'+(''.join(f'<div class="mprev">Also Week {x[0]}: {x[2]:.1f}–{x[3]:.1f}</div>' for x in m[:-1]))
+    else:tiles+='<div class="mtg nx"><span class="mtl">Next meeting</span><b class="mts mtn">—</b><span class="mtw" data-s="Regular season over">No more regular-season games</span></div>'
+    h2=f'<div class="mtgs">{tiles}</div>'
     ew=lambda x,y:(sum(p[2]>q[2] for p,q in zip(WK[x],WK[y])),sum(p[2]<q[2] for p,q in zip(WK[x],WK[y])))
     ea,eb=ew(a,b),ew(b,a)
     body=(row('Record',f'{A[0]}-{A[1]}',f'{B[0]}-{B[1]}',A[0],B[0])+row('Every-week H2H',f'{ea[0]}-{ea[1]}',f'{eb[0]}-{eb[1]}',ea[0],eb[0])+row('PF / wk',f'{A[5]:.1f}',f'{B[5]:.1f}',A[5],B[5])+
@@ -110,6 +113,7 @@ def scoring(a,b):
     leg=f'<div class="cleg"><span><i class="la"></i>{e(a)}</span><span><i class="lb"></i>{e(b)}</span></div>'
     return f'<div class="cs cs-sc"><div class="msh">Weekly scores</div>{chart(a,b)}{leg}{sec("Consistency",body,f"same weeks, Wk 1–{G}")}{sec("Schedule swap",sw,"each team’s scores against the other’s opponents")}</div>'
 # ---------- Positions
+CPG='<div class="cpg pseg" role="group" aria-label="Player points"><label for="cs-p">Pts</label><label for="cs-g">/ Gm</label></div>'   # FR-2d C2: Compare's Pts / Gm switch
 TOPN={'QB':12,'RB':24,'WR':24,'TE':12,'K':12,'DEF':12}
 def positions(a,b):
     ps=''.join(row(ppt(p),f'{PS[a][p]:.1f}',f'{PS[b][p]:.1f}',PS[a][p],PS[b][p]) for p in POS)
@@ -126,9 +130,9 @@ def positions(a,b):
         st=''.join(row(ppt(p,f'{p} ≤{TOPN[p]}'),str(cnt(a,p)),str(cnt(b,p)),cnt(a,p),cnt(b,p)) for p in POS)
         ta,tb=sum(cnt(a,p) for p in POS),sum(cnt(b,p) for p in POS)
         st+=row('Total',str(ta),str(tb),ta,tb)
-        return (f'<div class="cpl cpl-{mode}"><div class="msh">Best player<small>by position rank</small></div><div class="cbpw">{bs}</div>'
+        return (f'<div class="cpl cpl-{mode}"><div class="msh">Best player<small>by position rank</small></div><div class="cbpc">{CPG}</div><div class="cbpw">{bs}</div>'
                 +sec("Startable players",st,"top 12 QB, TE, K, DEF · top 24 RB, WR")+'</div>')
-    return f'<div class="cs cs-po">{sec("Points per start",ps)}<div class="cpg pseg" role="group" aria-label="Player points"><label for="cs-p">Pts</label><label for="cs-g">/ Gm</label></div>{blocks("p")}{blocks("g")}</div>'
+    return f'<div class="cs cs-po">{sec("Points per start",ps)}{blocks("p")}{blocks("g")}</div>'
 # ---------- Players (mirrored, one line each)
 PG=json.load(open(P+'ro_pg.json'))
 XB=(('IR','Injured reserve','not eligible to start'),('TX','Taxi squad','not eligible to start'))   # = mu_build.XB
@@ -268,7 +272,7 @@ SUBS=[('ov','Overview'),('sc','Scoring'),('po','Positions'),('pl','Players'),('d
 if not lg.DYN:SUBS=[x for x in SUBS if x[0]!='dy']  # redraft league: no future picks
 def panel(i,j):
     a,b=H[i],H[j]
-    side=lambda x,cl:f'<div class="mus {cl}">{chip(seed(x))}<b>{e(x)}</b><span class="mrec">{T[x][0]}-{T[x][1]}</span><span class="mform">{form(x)}</span></div>'
+    side=lambda x,cl:f'<div class="mus {cl}">{chip(seed(x))}<b{_fab(x)}>{e(x)}</b><span class="mrec">{T[x][0]}-{T[x][1]}</span><span class="mform">{form(x)}</span></div>'
     return (f'<div class="cpn cp-{i}-{j}"><div class="mcard chead"><div class="mvs">{side(a,"msl")}<span class="mv2">vs</span>{side(b,"msr")}</div></div>'
             +overview(a,b)+scoring(a,b)+positions(a,b)+playersec(a,b)+depth(a,b)+schedule(a,b)+(dynasty(a,b) if lg.DYN else '')+trades(a,b)+'</div>')
 radios=(''.join(f'<input type="radio" name="ca" id="ca-{i}" class="lr"{" checked" if i==0 else ""}>' for i in range(lg.N))+
@@ -285,7 +289,7 @@ html_=('<section class="cmx" aria-labelledby="cmh">'+radios+
      '<div class="posh"><b id="cmh">Compare</b></div>'+
      '<div class="cpk">'+dd('a','A')+dd('b','B')+'</div>'+nav+
      '<div class="csame">Pick two different teams.</div>'+
-     ''.join(panel(i,j) for i in range(lg.N) for j in range(lg.N) if i<j)+'</section>')
+     ''.join(panel(i,j) for i in range(lg.N) for j in range(lg.N) if i<j)+'</section>'+fcfit('.cmx','__fcfC'))
 css=''.join(f'#ca-{i}:checked~.cpk .dd-a .sv-{i},#cb-{i}:checked~.cpk .dd-b .sv-{i}{{display:inline}}#ca-{i}:checked~.cpk .dd-a label[for="ca-{i}"],#cb-{i}:checked~.cpk .dd-b label[for="cb-{i}"]{{background:var(--chalk);color:var(--ink)}}' for i in range(lg.N))
 css+=','.join(f'#ca-{i}:checked~#cb-{j}:checked~.cp-{min(i,j)}-{max(i,j)}' for i in range(lg.N) for j in range(lg.N) if i!=j)+'{display:block}'
 css+=''.join(f'#ca-{i}:checked~#cb-{i}:checked~.csame{{display:block}}' for i in range(lg.N))

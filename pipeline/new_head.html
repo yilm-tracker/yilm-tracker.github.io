@@ -385,7 +385,10 @@ LB_CSS
 .mprev{font-size:12.5px;color:var(--steel);margin-top:8px;text-align:center}
 .mprev b{font-weight:600}
 .mprev b.w,.mprev b.l{color:var(--chalk)}
-.mbys{display:grid;grid-template-columns:1fr 1fr;column-gap:14px;margin-top:8px}
+.mbys{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:12px;margin-top:8px}
+.mbys:has(>.mbl.msl>.mbr.none){grid-template-columns:auto minmax(0,1fr)}.mbys:has(>.mbl.msr>.mbr.none){grid-template-columns:minmax(0,1fr) auto}
+.mbys>.mbh{grid-column:1/-1;margin-bottom:-2px;text-align:center;font-family:var(--display);font-weight:600;font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--text-dim)}
+.mbys.mbys1{grid-template-columns:minmax(0,1fr)}
 .mbl{display:flex;flex-direction:column;gap:5px;min-width:0}
 .mbl.msr{align-items:flex-end}
 .mbt{font-family:var(--display);font-weight:600;font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--sky);display:flex;gap:6px;align-items:baseline}
@@ -695,8 +698,6 @@ CMP_CSS
 .mus.msr .hres{align-self:flex-end}
 .hres.w{background:var(--win-bg);color:var(--win)} .hres.l{background:var(--loss-bg);color:var(--loss)}
 .hsc{font-family:var(--display);font-weight:700;font-size:28px;line-height:1;color:var(--chalk)}
-.hrk{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--steel)}
-.mus.msr .hrk{justify-content:flex-end}
 .hmar{text-align:center;margin-top:10px;font-size:12.5px;color:var(--steel)}
 .hmar b{color:var(--chalk);font-weight:600}
 
@@ -1071,7 +1072,7 @@ RO_CSS
   .mup{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);column-gap:28px;align-items:start}
   .mup>.lus{grid-column:1;grid-row:1 / span 6;min-width:0}
   .mup>:not(.lus){grid-column:2}
-  .mup>.mcard{margin-top:0!important}
+  .mup:not([class*="hwp"])>.mcard{margin-top:0!important}   /* FR-2f: a finished week's card sits UNDER its lineup (the panel is a block): it keeps the 20px gap phones have */
   .mup .cr.lu{margin-inline:0!important}
 }
 @media (min-width:1100px) and (max-width:1419px){.dtt td,.dtt th{padding-left:6px!important;padding-right:6px!important}.dtt td{font-size:14px}.dtt td.dtm{font-size:15px}.dtt th:nth-child(4),.dtt td:nth-child(4),.dtt th:nth-child(14),.dtt td:nth-child(14){display:none}.dtt tr.dtb td{display:table-cell!important}}

@@ -1576,3 +1576,101 @@ html .pts{--ptf1:17px;--ptf2:15px;--ptfh:15px;--ptfi:15px;--ptfc:13.5px;--ptf3:1
 .pane-po .pox>:is(.ppk,.pwk){margin-left:max(0px,round(down,(100% - var(--lw1b)) / 2,1px))}
 .pane-po .pox>.ppk{max-width:calc(var(--lw1w) + 28px + var(--lw1c))}
 }}
+
+/* ================= FR-2 game card framing, the CLASSIC look (FR-2e, 2026-12-17; DESIGN.md §6 "Game card framing"). Shared: identical in
+   both repos' readability.css (YILM's published look; BBP's unpublished Classic page). Every rule is under html:not(.retro), so BBP's
+   themed page (html.retro, retro/theme.css block "Game card framing") is untouched. Same structure and geometry as retro, by role:
+   strip = the player sheet's .plh (32px band + 2px --frame rule, --row-divider, display 700 16px .06em caps --chalk; notes display 600
+   11px .14em caps --text-dim); frames 2px --frame, --r-panel, --sh-hard where retro's block casts its hard shadow (flat where retro's is
+   flat: the Lineups controls hold raised slate cards); rows --row-lt (first) / --deck with a 1px --row-divider; rail, foot, caption,
+   control body and well surfaces = the Classic well --row-divider (the player sheet's .plsc). Ink offsets, rail widths and the Players
+   head height are Classic's own (measured on Barlow Condensed / IBM Plex Sans); new_tail.js gcFit writes --fx / --gcsn / --gccp /
+   --gcrs / --fvs (theme.js item 8 does it on retro). --gcgold = Classic's rank-gold (#f4c451, the .ch.gold ink), a token added here. */
+html:not(.retro){--gcrc:128px;--gcrp:172px;--gcrh:38px;--gcfy:.333px;--gclt:1px;--gclb:0px;--gcty:.5px;--gcgh:33.594px;--gcgold:#f4c451}
+html:not(.retro) .mcard{border:2px solid var(--frame)!important}
+html:not(.retro) .mcard:has(>.mch){overflow:clip;padding:0 16px}
+html:not(.retro) .mcard.chead{padding-left:16px;padding-right:16px}
+html:not(.retro) .mcard .mus>.ch{margin-left:0;margin-right:0}
+html:not(.retro) :is(.mcard .mus>:is(b,.mrec,.hsc),.mcard>.mch>span){translate:var(--fx,0px) 0}
+html:not(.retro) .mcard>.mch{height:34px;box-sizing:border-box;margin:0 -16px;padding:0 16px 2px;justify-content:flex-start;align-items:center;
+  background:var(--row-divider);box-shadow:inset 0 -2px 0 0 var(--frame)}
+html:not(.retro) .mcard>.mch>span{font:700 16px/1 var(--display)!important;letter-spacing:.06em;text-transform:uppercase;color:var(--chalk);white-space:nowrap}
+html:not(.retro) .mcard:has(>.mch)>.mvs{margin-top:12px}
+html:not(.retro) .mcard:has(>.mch)>.mvs:last-child{margin-bottom:12px}
+html:not(.retro) .mcard .mvs>.mv2{translate:0 var(--fvs,0px)}
+html:not(.retro) .mcard>.mcmp{margin:calc(12px + var(--gcsn,0px)) -16px 0;border-top:2px solid var(--frame);container-type:inline-size}
+html:not(.retro) :is(.mcard>.mcmp,.cmx .mcmp:not(:has(>:is(.cpk2,.csr,.ctg))))>.mcr{grid-template-columns:calc((100% - var(--gcrc))/2 + var(--gcrs,0px)) minmax(0,var(--gcrc)) minmax(0,1fr);padding:0 16px;border-bottom:0!important;min-height:var(--gcrh);
+  box-sizing:border-box;background:var(--deck);box-shadow:inset 0 1px 0 0 var(--row-divider)}
+html:not(.retro) .cmx .mcmp:not(:has(>:is(.cpk2,.csr,.ctg)))>.mcr{grid-template-columns:calc((100% - var(--gcrp))/2 + var(--gcrs,0px)) minmax(0,var(--gcrp)) minmax(0,1fr)}
+html:not(.retro) :is(.mcard>.mcmp,.cmx .mcmp:not(:has(>:is(.cpk2,.csr,.ctg))))>.mcr:not(.mss):not(.xgtm){height:var(--gcrh)}
+html:not(.retro) :is(.mcard>.mcmp,.cmx .mcmp:not(:has(>:is(.cpk2,.csr,.ctg))))>.mcr.mss{height:calc(var(--gcrh) + 12px)}
+html:not(.retro) :is(.mcard>.mcmp,.cmx .mcmp:not(:has(>:is(.cpk2,.csr,.ctg))))>.mcr.xgtm{height:72px}
+html:not(.retro) :is(.mcard:not(.mstd)>.mcmp,.cmx .mcmp:not(:has(>:is(.cpk2,.csr,.ctg))))>.mcr:nth-child(odd),html:not(.retro) .mcard.mstd>.mcmp>.mcr:nth-child(odd of :not(.msim)){background-color:var(--row-lt)}
+html:not(.retro) :is(.mcard:not(.mstd)>.mcmp,.cmx .mcmp)>.mcr:first-child,html:not(.retro) .mcard.mstd>.mcmp>.mcr:not(.msim):nth-child(1 of :not(.msim)){box-shadow:none;--gcfy:0px;--gclt:0px;--gclb:0px;--gcty:.5px}
+html:not(.retro) :is(.mcard>.mcmp,.cmx .mcmp:not(:has(>:is(.cpk2,.csr,.ctg))))>.mcr>span{translate:var(--fx,0px) 0}
+html:not(.retro) :is(.mcard>.mcmp,.cmx .mcmp:not(:has(>:is(.cpk2,.csr,.ctg))))>.mcr:not(.mss):not(.xgtm)>span{translate:var(--fx,0px) var(--gcfy)}
+html:not(.retro) .mcard>.mcmp>.mcr.mrk>span.gold{color:var(--gcgold)!important}html:not(.retro) .mcard>.mcmp>.mcr.mrk>span.g{color:var(--win)!important}html:not(.retro) .mcard>.mcmp>.mcr.mrk>span.b{color:var(--fdf-dn,#ffa1ae)!important}html:not(.retro) .msch>.mrow .mdf.l{color:var(--fdf-dn,#ffa1ae)}
+html:not(.retro) :is(.mcard>.mcmp,.cmx .mcmp:not(:has(>:is(.cpk2,.csr,.ctg))))>.mcr>em{align-self:stretch;display:flex;align-items:center;justify-content:center;box-sizing:border-box;margin:0;padding:var(--gclt) 14px var(--gclb);
+  white-space:nowrap;background:var(--row-divider);box-shadow:inset 2px 0 0 0 var(--frame),inset -2px 0 0 0 var(--frame);padding-left:calc(14px + .1em)}
+html:not(.retro) :is(.mcard>.mcmp,.cmx .mcmp:not(:has(>:is(.cpk2,.csr,.ctg))))>.mcr:is(.mss,.xgtm)>em{padding-top:0;padding-bottom:0}
+html:not(.retro) :is(.mcard>.mcmp,.cmx .mcmp:not(:has(>:is(.cpk2,.csr,.ctg))))>.mcr>em:has(.hrt){padding-top:0;padding-bottom:0}html:not(.retro) :is(.mcard>.mcmp,.cmx .mcmp:not(:has(>:is(.cpk2,.csr,.ctg))))>.mcr:not(.mss):not(.xgtm)>em:has(.hrt)>*{translate:0 var(--gcty)}
+@container (max-width:299.98px){html:not(.retro) .mcard>.mcmp>.mcr{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)!important}
+  html:not(.retro) .mcard>.mcmp>.mcr>em{background:none!important;box-shadow:none!important;padding-left:calc(12px + .1em)!important;padding-right:12px!important}}
+html:not(.retro) .mcard>.mft{margin:0 -16px;padding:12px 16px;background:var(--row-divider);border-top:2px solid var(--frame)}
+html:not(.retro) .mcard>.mft>:is(.mprev,.hmar){margin:0}html:not(.retro) .mcard>.mft>.mprev+.mprev{margin-top:8px}
+html:not(.retro) .mcard>.mft>.mbys{margin:0;row-gap:8px;align-items:start}
+html:not(.retro) .mcard>.mft>.mprev+.mbys{margin:12px -16px 0;padding:12px 16px 0;border-top:2px solid var(--frame)}
+html:not(.retro) .mcard>.mft>.mbys .mbr>span:last-child{line-height:15px}
+html:not(.retro) .mcard>.mft>.mbys>.mbh{margin:0;font:600 11px/1 var(--display);letter-spacing:.14em;text-transform:uppercase;color:var(--text-dim);text-align:center;text-box:trim-both cap alphabetic}
+html:not(.retro) .lus>.msh.lsh{height:36px;box-sizing:border-box;padding:0 16px 2px;align-items:center;border:2px solid var(--frame)!important;border-bottom:0!important;
+  border-radius:var(--r-panel) var(--r-panel) 0 0;background:var(--row-divider);box-shadow:inset 0 -2px 0 0 var(--frame);
+  font:700 16px/1 var(--display)!important;letter-spacing:.06em;text-transform:uppercase;color:var(--chalk)}
+html:not(.retro) .lus>.msh.lsh+.lctl{margin-top:0;padding:12px 16px;row-gap:8px!important;border:2px solid var(--frame);border-top:0;
+  border-radius:0 0 var(--r-panel) var(--r-panel);background:var(--row-divider)}
+html:not(.retro) .cmx .msh:is(:has(+.mcmp),:has(+.cch),:has(+.cbpc)):not(:has(+.mcmp>:is(.cpk2,.csr,.ctg))){display:flex;align-items:center;justify-content:space-between;gap:12px;height:36px;box-sizing:border-box;margin:calc(16px + var(--gcsn,0px)) 0 0!important;
+  padding:0 16px 2px!important;border:2px solid var(--frame)!important;border-bottom:0!important;border-radius:var(--r-panel) var(--r-panel) 0 0;background:var(--row-divider);
+  box-shadow:inset 0 -2px 0 0 var(--frame),var(--sh-hard);font:700 16px/1 var(--display)!important;letter-spacing:.06em;text-transform:uppercase;color:var(--chalk)!important;position:relative;z-index:0}
+html:not(.retro) .cmx .msh:is(:has(+.mcmp),:has(+.cch),:has(+.cbpc)):not(:has(+.mcmp>:is(.cpk2,.csr,.ctg)))>small{font:600 11px/1 var(--display)!important;letter-spacing:.14em!important;text-transform:uppercase;color:var(--text-dim)!important;white-space:nowrap;margin:0!important;text-align:right}
+html:not(.retro) .cmx :is(.cs-sc,.cs-po) .msh:is(:has(+.mcmp),:has(+.cch),:has(+.cbpc)):not(:has(+.mcmp>:is(.cpk2,.csr,.ctg))):has(>small){display:grid;grid-template-columns:1fr;grid-template-rows:32px auto;gap:0;height:auto;padding:0 16px!important;box-shadow:var(--sh-hard);align-items:center}
+html:not(.retro) .cmx :is(.cs-sc,.cs-po) .msh:is(:has(+.mcmp),:has(+.cch),:has(+.cbpc)):not(:has(+.mcmp>:is(.cpk2,.csr,.ctg))):has(>small)>small{margin:0 -16px!important;padding:8px 16px calc(10px + var(--gccp,0px))!important;text-align:left;white-space:normal;
+  border-top:2px solid var(--frame);box-shadow:inset 0 -2px 0 0 var(--frame);background:var(--deck);text-box:trim-both cap alphabetic;box-sizing:content-box}
+html:not(.retro) .cmx :is(.cs-sc,.cs-po) .msh:has(>small)+.mcmp>.mcr:first-child{box-shadow:none}
+html:not(.retro) .cmx .msh+.mcmp:not(:has(>:is(.cpk2,.csr,.ctg))){margin:0!important;border:2px solid var(--frame);border-top:0;border-radius:0 0 var(--r-panel) var(--r-panel);overflow:clip;box-shadow:var(--sh-hard);position:relative;z-index:0}
+html:not(.retro) .cmx .msh+.cch{display:block;box-sizing:border-box;margin:0!important;padding:16px 16px 8px;border:2px solid var(--frame);border-top:0;border-bottom:0;
+  background:var(--ink);box-shadow:var(--sh-hard);width:100%;position:relative;z-index:0}
+html:not(.retro) .cmx .cch+.cleg{margin:0!important;padding:0 16px 16px;border:2px solid var(--frame);border-top:0;border-radius:0 0 var(--r-panel) var(--r-panel);background:var(--ink);
+  box-shadow:var(--sh-hard);position:relative;z-index:0}
+html:not(.retro) .msch>.msh{display:flex;align-items:center;height:36px;box-sizing:border-box;margin:calc(12px + var(--gcsn,0px)) 0 0;padding:0 16px 2px;
+  border:2px solid var(--frame)!important;border-bottom:0!important;border-radius:var(--r-panel) var(--r-panel) 0 0;background:var(--row-divider);
+  box-shadow:inset 0 -2px 0 0 var(--frame),var(--sh-hard);font:700 16px/1 var(--display)!important;letter-spacing:.06em;text-transform:uppercase;color:var(--chalk)!important;position:relative;z-index:0}
+html:not(.retro) .msch>.msh>span{translate:var(--fx,0px) 0}
+html:not(.retro) .msch>.mrow+.msh{margin-top:calc(16px + var(--gcsn,0px))}
+html:not(.retro) .msch>.mrow{height:54px;box-sizing:border-box;padding:0 16px;border:2px solid var(--frame);border-top:0!important;border-bottom:0;
+  background:var(--deck);box-shadow:inset 0 1px 0 0 var(--row-divider),var(--sh-hard);position:relative;z-index:0}
+html:not(.retro) .msch>.msh+.mrow{box-shadow:var(--sh-hard)}
+html:not(.retro) .msch>.mrow:nth-child(odd of .mrow:not(.fut)),html:not(.retro) .msch>.mrow.fut:nth-child(odd of .mrow.fut){background-color:var(--row-lt)}
+html:not(.retro) .msch>.mrow:is(:last-child,:has(+.msh)){height:56px;border-bottom:2px solid var(--frame);border-radius:0 0 var(--r-panel) var(--r-panel)}
+html:not(.retro) .msch{container-type:inline-size}
+@container (max-width:299.98px){html:not(.retro) .msch>.mrow{grid-template-columns:34px minmax(0,1fr) auto!important;grid-template-rows:auto auto;row-gap:2px;align-content:center}
+  html:not(.retro) .msch>.mrow>.mmid{display:contents}
+  html:not(.retro) .msch>.mrow>.mwk{grid-area:1/1}html:not(.retro) .msch>.mrow>.mres{grid-area:2/1;justify-self:start}
+  html:not(.retro) .msch>.mrow>.mmid>.mop{grid-area:1/2/2/4}html:not(.retro) .msch>.mrow>.mmid>:is(.msc,.mor){grid-area:2/2}
+  html:not(.retro) .msch>.mrow>:is(.mrun,.mby){grid-area:2/3}}
+html:not(.retro) .cmx .msh+.cbpc{margin:0;padding:12px 16px 0;border:2px solid var(--frame);border-top:0;border-bottom:0;background:var(--row-divider);box-shadow:var(--sh-hard);position:relative;z-index:0}
+html:not(.retro) .cmx .cbpc>.cpg{margin:0}
+html:not(.retro) .cmx .cbpc+.cbpw{margin:0;padding:12px 16px;border:2px solid var(--frame);border-top:0;border-radius:0 0 var(--r-panel) var(--r-panel);background:var(--row-divider);box-shadow:var(--sh-hard);position:relative;z-index:0}
+html:not(.retro) .cmx .cgh{margin:12px 0 0;padding:0 16px;height:var(--gcgh);box-sizing:border-box;background:var(--row-divider);border-bottom:0!important}
+html:not(.retro) .cmx .cgh+.cr{border-top-left-radius:0!important;border-top-right-radius:0!important}
+html:not(.retro) .cmx .mtg:has(>.mtf){overflow:clip}
+html:not(.retro) .cmx .mtg>.mtf{align-self:stretch;margin:4px -8px -10px;padding:10px 8px;background:var(--row-divider);border-top:2px solid var(--frame)}
+html:not(.retro) .cmx .mtgs:has(.mtf)>.mtg:not(:has(>.mtf)){justify-content:center}
+html:not(.retro) .cmx .mtg>.mtf>.mprev{margin:0}html:not(.retro) .cmx .mtg>.mtf>.mprev+.mprev{margin-top:6px}
+@media (min-width:1100px){html:not(.retro) .lus:has(>.msh.lsh:first-child){margin-top:0!important}html:not(.retro) .lus>.msh.lsh:first-child{margin-top:0}}
+/* FR-2g (2026-12-17, blind critique of y1): the label's trailing .1em tracking is balanced on the left (padding-left + .1em), so label
+   ink sits on the rail centre; the Scoring / Positions caption row ends on the strip's 2px --frame rule (with only a 1px divider it read as
+   row 0); Players heads take the strip token and the first player card under a head has square top corners (its 9px corners notched
+   under the strip); Best player: no 5px row margin under the last row (12px above the switch = 12px under the last row); Results /
+   Remaining W / L tiles are opaque --frame with --win / pink glyphs (the translucent tints fell to 2.69-3.78:1 on the rows) */
+html:not(.retro) .cmx .cbpw>.cr:last-child{margin-bottom:0!important}
+html:not(.retro) .msch>.mrow>.mres:is(.w,.l){background:var(--frame);box-shadow:none}
+html:not(.retro) .msch>.mrow>.mres.w{color:var(--win)}html:not(.retro) .msch>.mrow>.mres.l{color:var(--fdf-dn,#ffa1ae)}
