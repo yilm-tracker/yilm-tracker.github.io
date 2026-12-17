@@ -1685,3 +1685,27 @@ html:not(.retro) .cmx .lbc.csub label:not(#_){border-radius:10px;box-shadow:var(
    Beside a Last tile with its foot band, the Next tile's lines stay at the top (M2). */
 html:not(.retro) .cmx .cpk details.dd>summary{box-shadow:var(--sh-hard)}
 html:not(.retro) .cmx .mtgs:has(.mtf)>.mtg:not(:has(>.mtf)):not(#_){justify-content:flex-start}
+/* FR-4 (2026-12-17), raised keys, Classic: FR-3's Compare key recipe on every key row of the .lbc kind (Compare views, Leaderboards
+   stats, the Stats section strip, Players positions, Team Hub › Trends weeks), ONE selector list: each casts --sh-hard (1px 3px
+   --frame), fill --ink (the week keys too, FR-4b), selected --chalk (Players: the position fill), the pickers' 10px corner (the week
+   keys keep 8px). Ink: the trailing .06em tracking balanced (Compare keeps its own rule). Gaps leave each shadow 6px+ of clear ground:
+   Leaderboards / Stats 8px as they were, Players 6 -> 7px; the week strip's grid is in th_build.py (values below). A new key row joins
+   the selector lists, never a copy. */
+html:not(.retro) :is(.cmx .lbc.csub,.pane-lb .lbc,.lbc.sxnav,.plx .lbc.plc,.thx2 .tqwk) label:not(#_){box-shadow:var(--sh-hard)!important}
+html:not(.retro) :is(.pane-lb .lbc,.lbc.sxnav,.plx .lbc.plc) label:not(#_){border-radius:10px}
+html:not(.retro) :is(.pane-lb .lbc,.lbc.sxnav) label:not(#_){padding-left:calc(12px + .03em);padding-right:calc(12px - .03em)}
+html:not(.retro) .plx .lbc.plc label:not(#_){text-indent:.06em}
+html:not(.retro) .plx .lbc.plc:not(#_){gap:7px}
+html:not(.retro) .thx2 .tqwk{--wkk:18px;--wkgx:7px;--wkh:27px;--wkpt:7px;--wkpr:7px;--wkpb:9px;--wkpl:7px;--wkli:24.8px;--wkly:-1px;--wkph:-.05}
+/* FR-4c: below 760px two rows of 7 (th_build.py): keys 35px tall (Compare's), gaps 8px across / 10px down and band padding 7 / 8 / 10 / 7
+   (7px of clear ground beyond the 1px 3px shadow to the next key, the next row and the band edge); --wkly centres the label's cap on the
+   rows (the band's padding is 3px deeper at the foot); --wkph = keySnap's measured phase for the week keys (FR-4d) */
+@media(max-width:759.98px){html:not(.retro) .thx2 .tqwk{--wkgx:8px;--wkrg:10px;--wkh:35px;--wkpr:8px;--wkpb:10px;--wkly:-2.4px;--wkph:.3}}
+html:not(.retro) .thx2 .tqwk label{background:var(--ink)}   /* FR-4b: the key recipe's fill (was --deck); the selected rule (an id) still wins */
+html:not(.retro) .thx2 .tqwk label:not(#_){padding-bottom:1px}   /* digit ink centred top / bottom on the whole-px key (it sat 0.6px low) */
+/* FR-4: keySnap (new_tail.js) puts these key rows' keys on whole CSS px with a relative offset (--ksy, -0.5..0.5px); nothing else moves */
+:is(.pane-lb .lbc,.lbc.sxnav,.plx .lbc.plc,.thx2 .tqwk) label{position:relative;top:var(--ksy,0px)}
+/* FR-4 (2026-12-17), variant G (approved): on the page ground the Classic key shadow (--frame) reads 1.07-1.12:1, so the Stats section
+   strip and the Players key band sit on a band in the panel tone (--deck), edge to edge of the strip, no frame, no shadow, 8px of band
+   above the keys and 8px below their 3px shadow (shadow on the band: 1.63:1 YILM, 1.39:1 BBP) */
+html:not(.retro) :is(.lbc.sxnav,.plx .lbc.plc):not(#_){background:var(--deck)!important;box-shadow:none!important;border:0!important;padding-top:8px!important;padding-bottom:11px!important}

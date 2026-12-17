@@ -524,7 +524,18 @@ css=PKCSS+(''.join(f'#thx-{i}:checked~.tqpk label[for="thx-{i}"]{{background:var
  +'.tqnone{padding:10px 0;font-size:12.5px;color:var(--steel)}'
  # trends
  +'.tqsk{position:sticky;top:var(--navh,0px);z-index:5;background:var(--pg,var(--ink));padding-bottom:8px;margin-bottom:2px}.tqwk{display:grid;grid-template-columns:auto repeat('+str(G)+',minmax(0,1fr));align-items:center;gap:4px;padding:8px 0;margin:0 0 8px;background:var(--ink)}'
- +'.tqwk>span{font-family:var(--display);font-weight:600;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--steel);margin-right:4px}'
+ # FR-4 (2026-12-17; two rows FR-4c): raised week keys. The look sets --wkk (narrowest key), --wkgx (column gap: the shadow's 6px+ of
+ # clear ground), --wkrg (row gap), --wkh (key height below 760px), --wkli (the WEEK label's ink width), --wkly (label cap-centre nudge),
+ # --wkpt/--wkpr/--wkpb/--wkpl (strip padding). The WEEK label sits left of the keys, its ink 12px before the first column, its cap centre
+ # on the keys' vertical centre. From 760px: one row of --wkn keys. Below 760px: rows of --wkr = ceil(weeks / 2) (two rows: 1-7 over
+ # 8-14, DOM and keyboard order unchanged). Keys one whole-px width = max(--wkk, the widest that leaves --wkgx gaps); the gaps share the
+ # rest equally (space-between), first column on the strip's content edge, last on its right edge; row 2 on row 1's x.
+ +'.tqwk{--wkn:'+str(G)+';--wkr:'+str((G+1)//2)+'}@supports (width:round(down,1.5px,1px)){.thx2 .tqwk{--wkc:var(--wkn);--wkw:max(var(--wkk),round(down,calc((100% - (var(--wkc) - 1) * var(--wkgx)) / var(--wkc)),1px));'
+ +'position:relative;grid-template-columns:repeat(var(--wkc),var(--wkw));justify-content:space-between;column-gap:0;row-gap:var(--wkrg,8px);'
+ +'padding:var(--wkpt,8px) var(--wkpr,0px) var(--wkpb,8px) calc(var(--wkpl,0px) + var(--wkli,26px) + 12px)}'
+ +'.thx2 .tqwk>span{position:absolute;left:var(--wkpl,0px);top:50%;translate:0 calc(-50% + var(--wkly,0px));font-size:11px;line-height:11px;margin:0}'
+ +'@media(max-width:759.98px){.thx2 .tqwk{--wkc:var(--wkr)}.thx2 .tqwk label{height:var(--wkh,32px)}}}'
+ +'.tqwk>span{font-family:var(--display);font-weight:600;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--steel);margin-right:4px}'
  +'.tqwk label{display:grid;place-items:center;height:32px;border-radius:8px;border:1px solid var(--line);background:var(--deck);font-family:var(--display);font-weight:700;font-size:15px;color:var(--label);cursor:pointer}'
  +'.trd{margin:0}.trc{display:none;grid-template-columns:auto 26px auto minmax(0,1fr);justify-content:start;justify-items:start;align-items:center;column-gap:10px;padding:10px 12px;border-radius:10px;background:var(--deck);border:1px solid var(--line)}'
  +'.trc span{font-family:var(--display);font-weight:600;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--steel)}.trc b{font-family:var(--display);font-weight:700;font-size:18px;color:var(--chalk);font-variant-numeric:tabular-nums}.trc em{font-style:normal;font-size:12.5px;color:var(--label);text-align:right}'

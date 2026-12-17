@@ -887,4 +887,25 @@ window.__cmHd=function(){
   if(!FL())mtFit();(document.fonts&&document.fonts.ready||Promise.resolve()).then(go);
   addEventListener('resize',go);document.addEventListener('change',go);document.addEventListener('panebuilt',go);
 })();
+// FR-4 (2026-12-17): raised keys on the pixel grid. Chromium and WebKit put text on whole CSS px but a box's edges on device px (2.55 per
+// CSS px on a phone), so a key row starting at a fractional y draws its label 0-1px off the face's centre, by a different amount on every
+// page. keySnap moves the keys by a relative offset (position:relative, --ksy; the layout, the scroll and everything under the row stay
+// where they were): the rows of Leaderboards stats, the Stats section strip and Players positions as a row, onto a whole CSS px; the Team
+// Hub week keys (FR-4d) one by one (two rows below 760px, each its own phase) onto a whole CSS px + --wkph, the look's measured phase
+// that centres the digit ink between the device-pixel edges (read from the strip's style). Compare has its own (__cmHd). The week strip is
+// sticky: snapped where it stands at each run (load, fonts, resize, change, panebuilt), not on scroll. Read all, then write. window.__ksR.
+(()=>{const S='.pane-lb .lbc,.lbc.sxnav,.plx .lbc.plc,.thx2 .tqwk';
+  function keySnap(){const R=[...document.querySelectorAll(S)].filter(e=>e.offsetParent);
+    const top=x=>x.getBoundingClientRect().top+scrollY-(parseFloat(x.style.getPropertyValue('--ksy'))||0);
+    const Y=R.map(e=>{if(e.matches('.thx2 .tqwk')){const f=parseFloat(getComputedStyle(e).getPropertyValue('--wkph'))||0;
+        return [...e.querySelectorAll('label')].map(l=>{const t=top(l);return [l,Math.round(t-f)+f-t]})}
+      const l=e.querySelector('label');return l?l.getBoundingClientRect().top+scrollY-(parseFloat(e.style.getPropertyValue('--ksy'))||0):null});
+    const put=(x,d)=>{const v=Math.abs(d)<1e-3?'':(+d.toFixed(4))+'px';if(x.style.getPropertyValue('--ksy')!==v){if(v)x.style.setProperty('--ksy',v);else x.style.removeProperty('--ksy')}};
+    R.forEach((e,i)=>{const y=Y[i];if(y==null)return;
+      if(Array.isArray(y))y.forEach(([l,d])=>put(l,d));else put(e,Math.round(y)-y)});
+    window.__ksR=R.map((e,i)=>[e.className,Array.isArray(Y[i])?Y[i].map(a=>a[1]):Y[i]])}
+  const go=()=>requestAnimationFrame(()=>requestAnimationFrame(keySnap));window.keySnap=keySnap;
+  if(!FL())keySnap();(document.fonts&&document.fonts.ready||Promise.resolve()).then(go);
+  addEventListener('resize',go);document.addEventListener('change',go);document.addEventListener('panebuilt',go);
+})();
 </script>
