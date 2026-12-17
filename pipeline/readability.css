@@ -1674,3 +1674,14 @@ html:not(.retro) .cmx .mtg>.mtf>.mprev{margin:0}html:not(.retro) .cmx .mtg>.mtf>
 html:not(.retro) .cmx .cbpw>.cr:last-child{margin-bottom:0!important}
 html:not(.retro) .msch>.mrow>.mres:is(.w,.l){background:var(--frame);box-shadow:none}
 html:not(.retro) .msch>.mrow>.mres.w{color:var(--win)}html:not(.retro) .msch>.mrow>.mres.l{color:var(--fdf-dn,#ffa1ae)}
+/* FR-3 (2026-12-17), Compare head, Classic: meeting tiles (.mtg) take the team tile's surface (.mcard.chead: --ink, 2px --frame, --r-panel,
+   --sh-hard; the foot band .mtf keeps its well); section keys raised in the team pickers' recipe (.dd summary: --ink, 1px --frame, 10px
+   corner) + --sh-hard, the selected key keeps --chalk and casts the same shadow; 10px between key rows (7px of clear ground under the 3px
+   shadow), 8px between columns (7px beside the 1px shadow). The 16px gaps and their whole-px rhythm are structure (cmp_build.py, __cmHd). */
+html:not(.retro) .cmx .mtg:not(#_){background:var(--ink)!important;border:2px solid var(--frame)!important;border-radius:var(--r-panel)!important;box-shadow:var(--sh-hard)!important}
+html:not(.retro) .cmx .lbc.csub:not(#_){gap:10px 8px!important}
+html:not(.retro) .cmx .lbc.csub label:not(#_){border-radius:10px;box-shadow:var(--sh-hard)!important;padding-top:7px!important;padding-bottom:8px!important;text-indent:.05em}   /* ink centred on the face: 35px keys, padding 7 / 8px (FR-3b: ink top = ink bottom within 1 device px; text sits on whole px); across, the trailing .05em tracking balanced */
+/* FR-3b: Classic team pickers raised as the keys under them (H2): --sh-hard on the summary, Compare only. The menu (.ddm) opens over it.
+   Beside a Last tile with its foot band, the Next tile's lines stay at the top (M2). */
+html:not(.retro) .cmx .cpk details.dd>summary{box-shadow:var(--sh-hard)}
+html:not(.retro) .cmx .mtgs:has(.mtf)>.mtg:not(:has(>.mtf)):not(#_){justify-content:flex-start}

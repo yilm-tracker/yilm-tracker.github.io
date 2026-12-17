@@ -26,7 +26,7 @@ RN={int(k):v for k,v in X['rn'].items()};RID={v:k for k,v in RN.items()}
 e=html.escape;G=len(WK[H[0]]);W=G+1;TODAY=date.today()
 from datetime import datetime as _dtm
 _K=json.load(open(P+'kick.json')).get('1',{})
-from cardname import _fab,fcfit   # FR-2d: the card-name rule on Compare's header card (full -> data-ab -> 11px -> data-cf)
+from cardname import _fab,fcfit,_BAB,_PSN,_CARDF   # FR-2d: the card-name rule on Compare's header card (full -> data-ab -> 11px -> data-cf)
 import sx_data as _SD  # since(): points since a trade, shared with Stats › Trades (2026-11-17)
 OPEN=min((int(_dtm.fromisoformat(v[0]).timestamp()*1000) for v in _K.values() if v and v[0]),default=1788800000000)-86400000
 seed=lambda t:H.index(t)+1
@@ -61,10 +61,14 @@ def overview(a,b):
     nxt=[x for x in FUT[a] if FULL[x[1]]==b]
     # FR-2d C4: the earlier meetings ("Also Week n: a–b") sit in the Last meeting tile's foot (.mtf), not loose under the tiles
     ft=''.join(f'<div class="mprev">Also Week {x[0]}: {x[2]:.1f}–{x[3]:.1f}</div>' for x in m[:-1]);ft=f'<div class="mtf">{ft}</div>' if ft else ''
+    # FR-3b (L5): the winner line's short form for mtFit (new_tail.js): the first card-name short form shorter than the line's name (_BAB, PSN, _CARDF)
+    def _mts(w,m):
+        cur=SHN.get(w,w);ab=next((x for x in (_BAB.get(w),_PSN.get(w),_CARDF.get(w)) if x and len(x)<len(cur)),None)   # only a form shorter than the line's own
+        return f' data-s="{e(ab)} by {m:.1f}"' if ab else ''
     def last(x):
         wa=x[2]>x[3];w=a if wa else b
         return (f'<div class="mtg"><span class="mtl">Last meeting · Wk {x[0]}</span><b class="mts"><i class="{"win" if wa else ""}">{x[2]:.1f}</i><em>–</em><i class="{"" if wa else "win"}">{x[3]:.1f}</i></b>'
-                f'<span class="mtw"><i class="pav" data-avt="{e(w)}" aria-hidden="true"></i>{e(SHN.get(w,w))} by {abs(x[2]-x[3]):.1f}</span>{ft}</div>')
+                f'<span class="mtw"{_mts(w,abs(x[2]-x[3]))}><i class="pav" data-avt="{e(w)}" aria-hidden="true"></i>{e(SHN.get(w,w))} by {abs(x[2]-x[3]):.1f}</span>{ft}</div>')
     tiles=''.join(last(x) for x in m[-1:]) or '<div class="mtg"><span class="mtl">Last meeting</span><b class="mts mtn">—</b><span class="mtw">Not played yet this season</span></div>'
     if nxt:
         k=nxt[0][0];gap=k-G
@@ -303,6 +307,18 @@ flip={'':'--ca:#f59a52;--cb:#7fa6ff','.mcr,.cgh':'grid-template-areas:"b m a"','
  '.csr>:first-child':'flex-direction:row-reverse;justify-content:flex-start','.csr>:last-child':'flex-direction:row;justify-content:flex-start',
  '.cpk2>:first-child':'justify-content:flex-end','.cpk2>:last-child':'justify-content:flex-start'}
 css+=''.join(f'{FL}{" :is("+k+")" if k else ""}{{{v}}}' for k,v in flip.items())
+# FR-3 / FR-3b (2026-12-17): one gap down the Compare head: pickers -> section keys -> team tile -> meeting tiles -> SEASON (and every view's
+# first block) 16px frame to frame (the page's block gap; the keys' 16px collapses with the pickers' 12px). __cmHd (new_tail.js) puts the
+# picker row on a whole CSS px (--cmpk) and makes the pickers, key grid, team tile and meeting row whole CSS px tall (--cmh), so every block
+# below lands on a whole px and the gaps draw equal device pixels; it also gives the keys one whole-px width (--cmcw; the grid's spare
+# < n px goes to the gutters, space-between) and
+# keeps Players' rows on main's sub-pixel phase (--cmph). Keys: line box 1.4em rounded up to a whole px; from 760px one row of --cmk keys
+# (the views actually built: 8 BBP, 7 YILM). Players opens with its Pts / Gm switch (.cpg): the same 16px. A text-only meeting line takes
+# the picture line's 18px, so both tiles' lines share baselines. Look per site: retro theme.css / Classic block.
+css+=f'.cmx .lbc.csub{{--cmk:{len(SUBS)};--cmn:4;grid-template-columns:repeat(var(--cmn),var(--cmcw,minmax(0,1fr)));justify-content:space-between;margin-top:16px;min-height:var(--cmh,0px)}}@media(min-width:760px){{.cmx .lbc.csub{{--cmn:var(--cmk)}}}}'
+css+='.cmx .cpk{padding-top:var(--cmpk,0px)}.cmx .cpk>details.dd>summary{box-sizing:border-box;min-height:var(--cmh,0px)}'
+css+='.cmx .cpn>.mcard.chead{margin-top:16px;box-sizing:border-box;min-height:var(--cmh,0px)}.cmx .cs-ov>.mtgs{margin:16px 0 0;min-height:var(--cmh,0px)}.cmx .lbc.csub label{line-height:round(up,1.4em,1px)}'
+css+='.cmx .cpn>.cs-pl>.cpg{margin-top:16px}.cmx .cpn>.cs-pl>.cpl{padding-top:var(--cmph,0px)}.cmx .mtg>.mtw:not(:has(.pav)){min-height:18px}'
 css+=NFL_CSS
 open(P+'cmp_section.html','w',encoding='utf-8').write(html_);open(P+'cmp_css.css','w',encoding='utf-8').write(css)
 if __name__=='__main__':

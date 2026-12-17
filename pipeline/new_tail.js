@@ -795,6 +795,32 @@ addEventListener('resize',go);document.addEventListener('change',go);document.ad
   if(!FL())mfFit();(document.fonts&&document.fonts.ready||Promise.resolve()).then(go);
   addEventListener('resize',go);document.addEventListener('change',go);document.addEventListener('panebuilt',go);window.mfFit=mfFit;
 })();
+// FR-3 / FR-3b (2026-12-17): Compare head rhythm (cmp_build.py sets the 16px gaps). (1) The picker row's summaries start on a whole CSS px
+// (--cmpk, the row's top padding) and the summaries, key grid, team tile and meeting row are each a whole CSS px tall (--cmh, a min-height;
+// < 1px extra under the content), so every block below lands on a whole px and the gaps draw the same device pixels. (2) Keys: one whole
+// CSS px column width (--cmcw = floor((grid - gutters) / columns)), the spare < 1px per column spread over the gutters (space-between): every
+// key the same device px wide (equal fractions on both edges snap alike). (3) Players' rows (excluded from FR-2 / FR-3) keep main's sub-pixel phase: --cmph = the fraction main's Pts / Gm switch had
+// (main: pickers + 12px + key grid of 7px row gaps and 8 / 8px padded keys + 2px + team tile + 12px), added above the Players list.
+// Called first by gcFit (Classic) and theme.js item 8 (retro), before their --gcsn pass. Read, then write. window.__cmHdR for QA.
+window.__cmHd=function(){
+  const v=e=>e&&e.offsetParent,X=document.querySelector('.cmx');if(!v(X))return;
+  const P=[...X.querySelectorAll('.cpk')].filter(v),K=[...X.querySelectorAll('.lbc.csub')].filter(v);
+  const H=[...X.querySelectorAll('.cpk>details.dd>summary,.lbc.csub,.cpn>.mcard.chead,.cs-ov>.mtgs')].filter(v);
+  P.forEach(e=>e.style.setProperty('--cmpk','0px'));H.forEach(e=>e.style.setProperty('--cmh','0px'));K.forEach(e=>e.style.removeProperty('--cmcw'));X.style.setProperty('--cmph','0px');
+  // reads (layout as main had it above the key grid)
+  const h=H.map(e=>e.getBoundingClientRect().height),y=P.map(e=>e.getBoundingClientRect().top+scrollY),dp=window.devicePixelRatio||1;
+  const G=K.map(e=>{const cs=getComputedStyle(e),n=cs.gridTemplateColumns.split(' ').length,g=parseFloat(cs.columnGap)||0;
+    return Math.floor((e.getBoundingClientRect().width-(n-1)*g)/n+1e-6)});
+  let ph=0;const pk=P[0],cv=[...X.querySelectorAll('.cpn>.mcard.chead')].find(v),lb=K[0]&&K[0].querySelector('label');
+  if(pk&&cv&&lb){const n=K[0].children.length,c=matchMedia('(min-width:760px)').matches?8:4,r=Math.ceil(n/c),fs=parseFloat(getComputedStyle(lb).fontSize);
+    const m=y[0]+pk.getBoundingClientRect().height+parseFloat(getComputedStyle(pk).marginBottom)+r*(fs*1.4+18)+(r-1)*7+2+cv.getBoundingClientRect().height+12;ph=m-Math.floor(m)}
+  // writes
+  const hs=Math.max(0,...H.map((e,i)=>e.matches('summary')?h[i]:0));   // both pickers one height (a fitted name can make one 1px shorter)
+  H.forEach((e,i)=>e.style.setProperty('--cmh',Math.ceil((e.matches('summary')?hs:h[i])-1e-3)+'px'));
+  const q=x=>(Math.round(x*64)/64).toFixed(6)+'px';   // layout works in 1/64 px: write exact multiples (a 4-decimal value floors 1/64 short)
+  P.forEach((e,i)=>e.style.setProperty('--cmpk',q(Math.ceil(y[i]-1e-3)-y[i])));
+  K.forEach((e,i)=>e.style.setProperty('--cmcw',G[i]+'px'));X.style.setProperty('--cmph',q(ph));
+  window.__cmHdR={pickerTop:y,heights:h,keyWidth:G,phase:ph}};
 // FR-2e (2026-12-17): gcFit = retro theme.js item 8 for the CLASSIC look (inert on html.retro, where theme.js does it): (1) one 16px ink edge
 // in the game cards, Compare lists and Results strips: --fx = minus the first glyph's left side bearing (left-aligned) or the last glyph's
 // right side bearing plus the trailing letter-spacing (right-aligned); tabular digits and signs from the Barlow Condensed 600 / 700 tnum
@@ -815,6 +841,7 @@ addEventListener('resize',go);document.addEventListener('change',go);document.ad
   const cap=cs=>{_cv.font=cs.fontWeight+' '+(parseFloat(cs.fontSize)*50)+'px '+cs.fontFamily;return _cv.measureText('H').actualBoundingBoxAscent/50};
   function gcFit(){
     if(document.documentElement.classList.contains('retro'))return;
+    window.__cmHd();
     const E=[...document.querySelectorAll(SEL)].filter(e=>e.offsetParent);
     const W=E.map(e=>{const cs=getComputedStyle(e);let t=(e.textContent||'').replace(/\s+/g,' ').trim();if(cs.textTransform==='uppercase')t=t.toUpperCase();if(!t)return [e,0];
       const ls=parseFloat(cs.letterSpacing)||0,right=!!(e.closest('.msr')||(e.parentElement.matches('.mcr')&&e===e.parentElement.lastElementChild));
@@ -843,14 +870,16 @@ addEventListener('resize',go);document.addEventListener('change',go);document.ad
 (function(){
   const R=document.createRange();
   const over=e=>{const t=e.closest('.mtg').getBoundingClientRect(),bw=parseFloat(getComputedStyle(e.closest('.mtg')).borderLeftWidth)||0;R.selectNodeContents(e);const q=[...R.getClientRects()].filter(x=>x.width>.5);
-    if(!q.length)return false;const tops=new Set(q.map(x=>Math.round(x.top)));return tops.size>1||Math.min(...q.map(x=>x.left))<t.left+bw+16-.05||Math.max(...q.map(x=>x.right))>t.right-bw-16+.05};
+    if(!q.length)return false;const T=document.createRange(),tx=[...e.childNodes].filter(n=>n.nodeType===3&&n.textContent.trim()).flatMap(n=>{T.selectNodeContents(n);return [...T.getClientRects()]});
+    const tops=new Set(tx.map(x=>Math.round(x.top)));return tops.size>1||Math.min(...q.map(x=>x.left))<t.left+bw+16-.05||Math.max(...q.map(x=>x.right))>t.right-bw-16+.05};
   function mtFit(){
-    const E=[...document.querySelectorAll('.cmx .mtg>.mtw:not(:has(.pav))')].filter(e=>e.offsetParent);   // the text-only lines (the Last meeting winner line with its picture is not fitted)
+    const E=[...document.querySelectorAll('.cmx .mtg>.mtw')].filter(e=>e.offsetParent);   // every bottom line (FR-3b: the winner line with its picture too: full -> steps -> its card short form data-s -> steps)
     const lt=e=>[...e.childNodes].reverse().find(n=>n.nodeType===3&&n.textContent.trim());
     E.forEach(e=>{if(e.dataset.f){const t=lt(e);if(t)t.textContent=e.dataset.f;e.removeAttribute('title')}e.style.fontSize='';e.style.whiteSpace='nowrap'});
     let W=E.filter(over);const Z=W.map(e=>parseFloat(getComputedStyle(e).fontSize));
     for(let k=0;k<40&&W.length;k++){const n=[];W.forEach((e,i)=>{if(Z[i]>11){Z[i]=Math.max(11,Z[i]-.5);e.style.fontSize=Z[i]+'px';n.push(e)}});W=n.filter(over)}
     W=E.filter(e=>e.dataset.s&&over(e));W.forEach(e=>{const t=lt(e);if(!t)return;if(!e.dataset.f)e.dataset.f=t.textContent;t.textContent=e.dataset.s;e.title=e.dataset.f;e.style.fontSize=''});
+    W=W.filter(over);   // FR-3b: the short form is tried at the tile's size first (it used to take one 0.5px step before any check)
     const S=W.map(e=>parseFloat(getComputedStyle(e).fontSize));
     for(let k=0;k<40&&W.length;k++){const n=[];W.forEach((e,i)=>{if(S[i]>11){S[i]=Math.max(11,S[i]-.5);e.style.fontSize=S[i]+'px';n.push(e)}});W=n.filter(over)}
     window.__mtFit=E.map(e=>[e.textContent.trim(),getComputedStyle(e).fontSize,over(e)?'STILL OVER':'ok'])}
