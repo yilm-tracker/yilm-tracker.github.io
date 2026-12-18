@@ -970,7 +970,7 @@ header:has(h1.yh) .clock{grid-row:1!important;align-self:end}header:has(h1.yh) h
 .dvb i.up{border-radius:0 3px 3px 0!important;box-shadow:inset 0 0 0 1px rgba(10,60,40,.55)!important}
 .dvb i.dn{border-radius:3px 0 0 3px!important;box-shadow:inset 0 0 0 1px rgba(90,15,25,.55)!important}
 /* 2026-11-03: panel frames darker than the page (as on the YILM site), not lighter: 2px in --frame */
-.board,.cmx,.lbx,.mux,.posx,.rox,.sxc,.dfr,.dfo,.dfg,.dtp,.tch,.trc,.tqhero,.tqhr,.tqk,.wpb,.wq,.wrt,.thk{border:2px solid var(--frame)!important}
+.board,.cmx,.lbx,.mux,.posx,.rox,.sxc,.dfr,.dfo,.dfg,.dtp,.tch,.trc,.tqhero,.tqhr,.tqk,.wq,.wrt,.thk{border:2px solid var(--frame)!important}
 /* Stats tables: alternating row shade runs edge to edge of the panel (no inset, no rounded ends) */
 .pt>.pr,.sxt>.sxr{margin-left:-12px;margin-right:-12px;padding-left:12px;padding-right:12px;border-radius:0}
 @media (min-width:1100px){.posx .pt>.pr{margin-left:-22px;margin-right:-22px;padding-left:22px;padding-right:22px}}
@@ -983,7 +983,7 @@ header:has(h1.yh) .clock{grid-row:1!important;align-self:end}header:has(h1.yh) h
 :root{--sh-hard:1px 3px 0 0 var(--frame);--r-panel:6px;--sh-slab:0 0 0 2px var(--frame),1px 3px 0 2px var(--frame)}
 /* panels and cards: 6px radius, hard plate shadow, no blur, no top highlight */
 .board,.cmx,.lbx,.mux,.posx,.rox,.sxc,.dfr,.dfo,.dfg,.dtp,.tch,.trc,.tqhero,.tqhr,.tqk,.tqpk,.wpb,.wq,.wrt,.thk,.mcard,.mtg,.ras,.roc,.pbyt,.ddm,.cr.lu,.mcr.ltot,nav.tabs label,.tabs label,label.tpo,label.pbm{box-shadow:var(--sh-hard)!important}
-.board,.cmx,.lbx,.mux,.posx,.rox,.sxc,.dfr,.dfo,.dfg,.dtp,.tch,.trc,.tqhero,.tqk,.tqpk,.wrt,.thk,.mcard,.mtg,.ras,.roc,.ddm{border-radius:var(--r-panel)!important}
+.board,.cmx,.lbx,.mux,.posx,.rox,.sxc,.dfr,.dfo,.dfg,.dtp,.tch,.trc,.tqhero,.tqk,.tqpk,.wrt,.thk,.mcard,.mtg,.ras,.roc,.wpf,.ddm{border-radius:var(--r-panel)!important}
 #list>.tcard:first-child>.r:first-child{border-radius:calc(var(--r-panel) - 2px) calc(var(--r-panel) - 2px) 0 0!important}
 #list>.tcard:last-child>.r:last-child{border-radius:0 0 calc(var(--r-panel) - 2px) calc(var(--r-panel) - 2px)!important}
 /* rows inside panels are not cards: no radius, no border, no shadow */
@@ -1167,9 +1167,13 @@ html:root{--tier-po:var(--accent);--rks:52px}  /* token names aligned with BBP (
 
 /* 2026-11-03 (Nicklaus) The Wire: FLX filter (RB+WR+TE) after TE; the pill row spans the content width on one line,
    pills grow equally with 6px gaps; the fitter in wire_build.py eases side padding (to 6px) if the row would overflow */
-.wpf{flex:1 0 100%;min-width:0;flex-wrap:nowrap!important}
-.wpf .wpb{flex:1 1 auto;padding-left:var(--wpp,12px);padding-right:var(--wpp,12px)}
-@media(max-width:380px){.wpf .wpb{padding-left:var(--wpp,9px);padding-right:var(--wpp,9px)}}
+.wpf{flex:1 0 100%;min-width:0}
+/* WF-1b: one key width per row, as Players (wire_build.py: a grid of --wpn equal columns); the ink is shifted by text-indent (the
+   looks' Players lists), so the keys have no side padding (pl_build.py's .plx .plc label{padding-inline:0}) */
+.wpf .wpb{min-width:0;padding-left:0;padding-right:0}
+/* WF-1 (2026-12-18): the filter keys are raised keys (FR-4 lists; 1px frame, out of the 2px frame list). Height = Players' key
+   (.lbc label: 13.5px x 1.4 line + 2 x 6px padding + 2 x 1px frame = 32.89px); a <button> centres its trimmed cap box */
+.wpf .wpb{box-sizing:border-box;height:calc(13.5px * 1.4 + 14px);padding-top:0;padding-bottom:0}
 .wpb.wflx{color:var(--chalk)}
 .wpb.wflx.on{color:var(--ink)}
 
@@ -1690,21 +1694,25 @@ html:not(.retro) .cmx .mtgs:has(.mtf)>.mtg:not(:has(>.mtf)):not(#_){justify-cont
    keys keep 8px). Ink: the trailing .06em tracking balanced (Compare keeps its own rule). Gaps leave each shadow 6px+ of clear ground:
    Leaderboards / Stats 8px as they were, Players 6 -> 7px; the week strip's grid is in th_build.py (values below). A new key row joins
    the selector lists, never a copy. */
-html:not(.retro) :is(.cmx .lbc.csub,.pane-lb .lbc,.lbc.sxnav,.plx .lbc.plc,.thx2 .tqwk) label:not(#_){box-shadow:var(--sh-hard)!important}
-html:not(.retro) :is(.pane-lb .lbc,.lbc.sxnav,.plx .lbc.plc) label:not(#_){border-radius:10px}
+html:not(.retro) :is(.cmx .lbc.csub,.pane-lb .lbc,.lbc.sxnav,.plx .lbc.plc,.thx2 .tqwk) label:not(#_),html:not(.retro) .wrx .wpf>.wpb:not(#_){box-shadow:var(--sh-hard)!important}
+html:not(.retro) :is(.pane-lb .lbc,.lbc.sxnav,.plx .lbc.plc) label:not(#_),html:not(.retro) .wrx .wpf>.wpb:not(#_){border-radius:10px}
 html:not(.retro) :is(.pane-lb .lbc,.lbc.sxnav) label:not(#_){padding-left:calc(12px + .03em);padding-right:calc(12px - .03em)}
-html:not(.retro) .plx .lbc.plc label:not(#_){text-indent:.06em}
-html:not(.retro) .plx .lbc.plc:not(#_){gap:7px}
+html:not(.retro) .plx .lbc.plc label:not(#_),html:not(.retro) .wrx .wpf>.wpb:not(#_){text-indent:.06em}
+html:not(.retro) .plx .lbc.plc:not(#_),html:not(.retro) .wrx .wpf:not(#_){gap:7px}
 html:not(.retro) .thx2 .tqwk{--wkk:18px;--wkgx:7px;--wkh:27px;--wkpt:7px;--wkpr:7px;--wkpb:9px;--wkpl:7px;--wkli:24.8px;--wkly:-1px;--wkph:-.05}
 /* FR-4c: below 760px two rows of 7 (th_build.py): keys 35px tall (Compare's), gaps 8px across / 10px down and band padding 7 / 8 / 10 / 7
    (7px of clear ground beyond the 1px 3px shadow to the next key, the next row and the band edge); --wkly centres the label's cap on the
    rows (the band's padding is 3px deeper at the foot); --wkph = keySnap's measured phase for the week keys (FR-4d) */
 @media(max-width:759.98px){html:not(.retro) .thx2 .tqwk{--wkgx:8px;--wkrg:10px;--wkh:35px;--wkpr:8px;--wkpb:10px;--wkly:-2.4px;--wkph:.3}}
-html:not(.retro) .thx2 .tqwk label{background:var(--ink)}   /* FR-4b: the key recipe's fill (was --deck); the selected rule (an id) still wins */
+html:not(.retro) .thx2 .tqwk label,html:not(.retro) .wrx .wpf>.wpb:not(.on){background:var(--ink)}   /* FR-4b: the key recipe's fill (was --deck); the selected rule (an id) still wins */
 html:not(.retro) .thx2 .tqwk label:not(#_){padding-bottom:1px}   /* digit ink centred top / bottom on the whole-px key (it sat 0.6px low) */
 /* FR-4: keySnap (new_tail.js) puts these key rows' keys on whole CSS px with a relative offset (--ksy, -0.5..0.5px); nothing else moves */
-:is(.pane-lb .lbc,.lbc.sxnav,.plx .lbc.plc,.thx2 .tqwk) label{position:relative;top:var(--ksy,0px)}
+:is(.pane-lb .lbc,.lbc.sxnav,.plx .lbc.plc,.thx2 .tqwk) label,.wrx .wpf>.wpb{position:relative;top:var(--ksy,0px)}
+.wrx .wpf>.wpb{left:var(--ksx,0px)}   /* WF-1c: the wire's x offset (wire_build.py kfit), whole-CSS-px key edges */
 /* FR-4 (2026-12-17), variant G (approved): on the page ground the Classic key shadow (--frame) reads 1.07-1.12:1, so the Stats section
    strip and the Players key band sit on a band in the panel tone (--deck), edge to edge of the strip, no frame, no shadow, 8px of band
    above the keys and 8px below their 3px shadow (shadow on the band: 1.63:1 YILM, 1.39:1 BBP) */
-html:not(.retro) :is(.lbc.sxnav,.plx .lbc.plc):not(#_){background:var(--deck)!important;box-shadow:none!important;border:0!important;padding-top:8px!important;padding-bottom:11px!important}
+html:not(.retro) :is(.lbc.sxnav,.plx .lbc.plc,.wrx .wpf):not(#_){background:var(--deck)!important;box-shadow:none!important;border:0!important;padding-top:8px!important;padding-bottom:11px!important}
+/* WF-1b: The Wire's band runs 12px past the content each side, as Players' (.lbc's own margin 0 -12px / padding 0 12px; .wpf is not
+   an .lbc), Classic only */
+html:not(.retro) .wrx .wpf:not(#_){margin-left:-12px;margin-right:-12px;padding-left:12px;padding-right:12px}

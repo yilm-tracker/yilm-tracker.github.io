@@ -56,7 +56,7 @@ btn=''.join(f'<button type="button" class="wpb{" on" if p=="ALL" else ""}{" wflx
 srt=lambda k,lab,cls='':f'<button type="button" class="wsb{cls}" data-k="{k}">{lab}<i aria-hidden="true">▾</i></button>'
 html_=(f'<section class="wrx" aria-labelledby="wrh"><div class="posh"><b id="wrh">The Wire</b><span class="wsub">Best available · not on any roster in the league</span></div>'
   '<input type="radio" name="wrk" id="wrk-t" class="lr" checked><input type="radio" name="wrk" id="wrk-g" class="lr">'
-  f'<div class="wrc"><div class="wpf" role="group" aria-label="Position">{btn}</div><input class="wq" type="search" placeholder="Search player…" aria-label="Search player" autocomplete="off">'
+  f'<div class="wrc"><div class="wpf" role="group" aria-label="Position" style="--wpn:{len(_PB)}">{btn}</div><input class="wq" type="search" placeholder="Search player…" aria-label="Search player" autocomplete="off">'
   '<div class="lctl lgrid wrkc"><i class="lt ltr">Rank</i><div class="psrw"><div class="lrw pseg" role="group" aria-label="Position rank by"><label for="wrk-t">Pts</label><label for="wrk-g">/ Gm</label></div>'
   '<div class="pseg psrz" aria-hidden="true"><label>Actual</label><label>Optimal</label></div></div></div></div>'
   f'<div class="wrt"><div class="wrhd"><span class="wh0">Player</span><span class="wh1">Matchup</span>'
@@ -73,19 +73,35 @@ R.forEach(r=>r.hidden=true);v.slice(0,50).forEach((r,i)=>{r.hidden=false;r.style
 // the name is a shrinking flex item (min-width:0): a long name overflows its own box into the team tag while the row never overflows,
 // so the test is the name's own overflow as well as the row's (2026-11-13: Chris Rodriguez Jr. ran 0.88px into his tag at 360P)
 function fit(){X.querySelectorAll('.wrr:not([hidden]) .wn').forEach(n=>{n.textContent=n.dataset.f;n.style.fontSize='';const b=n.parentElement,ov=()=>n.scrollWidth>n.clientWidth+.5||b.scrollWidth>b.clientWidth+.5;if(ov())n.textContent=n.dataset.s;let f=parseFloat(getComputedStyle(n).fontSize);while(ov()&&f>11){f-=.5;n.style.fontSize=f+'px'}})}
-function pf(){const f=X.querySelector('.wpf');if(!f)return;f.style.removeProperty('--wpp');let p=parseFloat(getComputedStyle(X.querySelector('.wpb')).paddingLeft);while(f.scrollWidth>f.clientWidth+.5&&p>6){p-=1;f.style.setProperty('--wpp',p+'px')}}
-pf();addEventListener('resize',()=>requestAnimationFrame(pf));document.addEventListener('change',()=>requestAnimationFrame(pf));document.fonts&&document.fonts.ready.then(pf);
 X.querySelectorAll('.wpb').forEach(b=>b.onclick=()=>{pos=b.dataset.p;X.querySelectorAll('.wpb').forEach(x=>x.classList.toggle('on',x===b));draw()});
 X.querySelectorAll('.wsb').forEach(b=>b.onclick=()=>{k=+b.dataset.k;X.querySelectorAll('.wsb').forEach(x=>x.classList.toggle('on',x===b));draw()});
 X.querySelector('.wq').oninput=ev=>{q=ev.target.value.trim().toLowerCase();draw()};
+// WF-1c: keys on whole CSS px. Every key a whole-px width, every gap the look's own (computed) gap, the leftover whole px one each to
+// the keys nearest the row's centre (alternating right / left of it, so the row stays mirror-balanced), a sub-px remainder at the
+// right end; a fractional row edge is cancelled by a relative x offset (--ksx) so the key edges land on whole CSS px. Read all, then
+// write; on .wpf only. The CSS repeat(--wpn,1fr) is the no-JS fallback. window.__wpfR for QA.
+function kfit(){const f=X.querySelector('.wpf');if(!f||!f.offsetParent)return;const K=f.children.length;if(!K)return;
+ const c=getComputedStyle(f),r=f.getBoundingClientRect(),bl=parseFloat(c.borderLeftWidth)||0,pl=parseFloat(c.paddingLeft)||0,pr=parseFloat(c.paddingRight)||0,
+  br=parseFloat(c.borderRightWidth)||0,g=parseFloat(c.columnGap)||0,W=r.width-bl-br-pl-pr,x0=r.left+scrollX+bl+pl,
+  base=Math.floor((W-(K-1)*g)/K+1e-6),R=Math.max(0,Math.min(K-1,Math.floor(W-(K-1)*g-K*base+1e-6)));
+ const w=Array(K).fill(base),ord=[];
+ if(K%2){const m=(K-1)/2;ord.push(m);for(let i=1;ord.length<K;i++){ord.push(m+i);ord.push(m-i)}}
+ else{const m=K/2;for(let i=0;ord.length<K;i++){ord.push(m+i);ord.push(m-1-i)}}
+ for(let i=0;i<R;i++)w[ord[i]]++;
+ const d=Math.round(x0)-x0,dx=Math.abs(d)<1e-3?'':(+d.toFixed(4))+'px',t=w.map(v=>v+'px').join(' ');
+ if(f.style.gridTemplateColumns!==t)f.style.gridTemplateColumns=t;
+ if(f.style.getPropertyValue('--ksx')!==dx){if(dx)f.style.setProperty('--ksx',dx);else f.style.removeProperty('--ksx')}
+ window.__wpfR={W,g,base,R,w,x0,dx}}
+const kgo=()=>requestAnimationFrame(kfit);kfit();addEventListener('resize',kgo);document.addEventListener('panebuilt',kgo);document.fonts&&document.fonts.ready.then(kgo);
 draw();addEventListener('resize',()=>requestAnimationFrame(fit));document.addEventListener('change',()=>requestAnimationFrame(fit));document.fonts&&document.fonts.ready.then(fit)})()</script>""")
 css="""
 .wrx .posh{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .wrx .wsub{font-size:12.5px;color:var(--steel)}
 .wrc{display:flex;gap:10px;align-items:stretch;margin:14px 0 14px;flex-wrap:wrap}
-.wpf{display:flex;gap:6px;flex-wrap:wrap}
+.wpf{display:grid;grid-template-columns:repeat(var(--wpn,8),minmax(0,1fr));gap:6px}
 .wpb{font:700 13px/1 var(--display);letter-spacing:.06em;padding:9px 12px 8px;border-radius:9px;border:1px solid var(--line);background:var(--deck);color:var(--pc,var(--label));box-shadow:var(--sh-hard);cursor:pointer;text-box:trim-both cap alphabetic}
 .wpb.on{background:var(--pc,var(--chalk));color:var(--ink);border-color:transparent}
+.wpb.on[style*="--pc"]{background:color-mix(in srgb,var(--pc) 82%,#0b0e14);color:#0b0e14}
 .wq{flex:1 1 180px;min-width:0;font:500 15px var(--body);color:var(--chalk);background:var(--deck);border:1px solid var(--line);border-radius:9px;padding:9px 12px;box-shadow:var(--sh-hard);outline:none}
 .wq::placeholder{color:var(--steel)}.wq:focus{border-color:var(--line-strong)}
 .wrt{background:var(--deck);border:1px solid var(--line);border-radius:14px;box-shadow:var(--sh-hard);overflow:hidden}
