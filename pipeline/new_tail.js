@@ -667,12 +667,12 @@ function luGrp(C,cells,lu){if(!cells.length)return;
     r.over=luOver(s);LUR.push(r)}
   LUR.push({lu:lu,nameSize:parseFloat(C.style.getPropertyValue('--lnf'))||nb,base:nb,gameSize:parseFloat(C.style.getPropertyValue('--lgf'))||gb,gbase:gb,rows:cells.length,
     gameOver:G.filter(luOver).map(g=>g.textContent.trim())})}
-function luFit(){LUR.length=0;
+function luFit(){LUR.length=0;if(window.injReset)injReset();   // IJ-1: names are fitted against the tags' stylesheet boxes (as before IJ-1), then injFit sizes the tags
   document.querySelectorAll('.lus-a,.lus-o').forEach(L=>{if(!L.offsetParent)return;
   const cells=[...L.querySelectorAll('.cr.lu:not(.psr) .cnm')].filter(c=>c.offsetParent&&c.querySelector('b>span')&&!c.closest('.emp'));   // an empty slot (brief ES-1): "Empty" never sets the shared sizes and is never abbreviated; it still takes --lnf
   luGrp(L,cells.filter(c=>!c.closest('[data-xb]')),L.className);
   const X=[...L.querySelectorAll('.cr.lu[data-xb]')];if(X.length)luGrp(luT(X),cells.filter(c=>c.closest('[data-xb]')),L.className+' xb')})
-  window.__luReport=LUR.slice()}
+  window.__luReport=LUR.slice();if(window.injFit)injFit()}
 window.luFit=luFit;
 if(!FL())luFit();(document.fonts&&document.fonts.ready||Promise.resolve()).then(luFit);addEventListener('resize',()=>requestAnimationFrame(luFit));document.addEventListener('change',()=>requestAnimationFrame(luFit));document.addEventListener('panebuilt',()=>requestAnimationFrame(luFit));
 // Remaining schedule (Stats matrix and Team Hub, 2026-11-10): the opponents' points-for rank chips are sized by the rank-tile
@@ -908,4 +908,50 @@ window.__cmHd=function(){
   if(!FL())keySnap();(document.fonts&&document.fonts.ready||Promise.resolve()).then(go);
   addEventListener('resize',go);document.addEventListener('change',go);document.addEventListener('panebuilt',go);
 })();
+
+// IJ-1 / IJ-1b / IJ-1c (2026-12-18): lineup injury tags (.cr.lu .cnm .inj: Q / D / O / IR) beside the line they sit on (the name, or the
+// game line when luFit has moved the tag there). Tile height H = halfway between the line's cap height C (font "H" at its fitted size)
+// and the team logo's box height L in that lineup (Nicklaus 2026-12-18), never taller than L, centred on the cap centre (baseline from
+// a zero-size marker inside the text): top and bottom on whole device px with equal overhang above the cap top and below the baseline
+// (an odd leftover device px shrinks H by one, the tile never shifts). Letter: one size per lineup, its cap leaving 22% of H (min 2px)
+// above and below, between 11px and the stylesheet's size; cap centred (Q / O / D share a baseline), ink centred across (bearings).
+// Width per lineup: widest Q / O / D ink + the cap clearance each side; IR its own with the same sides. Corner = min(look radius, 25% H).
+// Vertical place = relative top, reset before every read, so a re-run never stacks. Read all, then write.
+const IJP=['padding','height','width','min-width','font-size','line-height','text-box','box-sizing','top','position','display','align-self','margin-top','margin-bottom','vertical-align','transform','letter-spacing','text-align','text-indent','border-radius'];
+function injReset(){document.querySelectorAll('.cr.lu .cnm .inj[style]').forEach(t=>IJP.forEach(k=>t.style.removeProperty(k)))}
+function injFit(){const T=[...document.querySelectorAll('.cr.lu .cnm .inj')].filter(t=>t.offsetParent);if(!T.length)return;
+  const F=11,vv=window.visualViewport,U=1/((window.devicePixelRatio||1)*(vv?vv.scale:1));   // U = one device px in CSS px
+  injReset();
+  const host=t=>{const c=t.closest('.cnm');return t.parentElement.matches('small')?c.querySelector('small .gp .gwhen'):c.querySelector(':scope>b>span')};   // a tag luFit moved to the game line: its kickoff text (none: the tag keeps the CSS place)
+  const T2=T.filter(t=>host(t));if(!T2.length)return;
+  const met=(f,x,fs)=>{_cv.font=f;const m=_cv.measureText(x),k=fs/100;return {u:m.actualBoundingBoxAscent*k,d:m.actualBoundingBoxDescent*k,l:m.actualBoundingBoxLeft*k,r:m.actualBoundingBoxRight*k,w:m.width*k}};   // at 100px: the canvas rounds small sizes
+  const lus=new Map();   // per lineup: the team logo's box height (one value)
+  const J=T2.map(t=>{const h=host(t),cs=getComputedStyle(h),ts=getComputedStyle(t),lu=t.closest('.lus-a,.lus-o,.lus')||document.body;
+    _cv.font=cs.fontStyle+' '+cs.fontWeight+' 100px '+cs.fontFamily;const cap=_cv.measureText('H').actualBoundingBoxAscent/100*parseFloat(cs.fontSize);
+    if(!lus.has(lu)){const g=[...lu.querySelectorAll('.cr.lu .cnm>b>.nfl.tm')].find(e=>e.offsetParent);lus.set(lu,g?g.getBoundingClientRect().height/(g.currentCSSZoom||1):0)}
+    return {t,h,cap,lu,L:lus.get(lu),f:ts.fontWeight+' 100px '+ts.fontFamily,fs0:parseFloat(ts.fontSize),tx:t.textContent.trim(),rad:parseFloat(ts.borderTopLeftRadius)||0,z:t.currentCSSZoom||1}});
+  // one plan per lineup and line size: H, letter size, one-letter width
+  const plan=new Map();
+  J.forEach(j=>{const k=j.lu,m=plan.get(k)||{};plan.set(k,m);const key=(j.h.matches('.gwhen')?'g':'n')+j.cap.toFixed(3);if(m[key])return j.p=m[key];
+    const L=j.L||j.cap*2,H=Math.min((j.cap+L)/2,L),cr=met(j.f,'H',100).u/100,clr=Math.max(.22*H,2);
+    const fs=Math.max(F,Math.min(j.fs0,Math.floor((H-2*clr)/cr*4)/4)),cL=cr*fs,side=(H-cL)/2;
+    const W1=Math.ceil((Math.max(...['Q','D','O'].map(x=>{const q=met(j.f,x,fs);return q.l+q.r}))+2*side)/U)*U;
+    j.p=m[key]={H,L,fs,cL,side,W1}});
+  J.forEach(j=>{const s=j.t.style,set=(k,v)=>s.setProperty(k,v,'important'),p=j.p,q=met(j.f,j.tx,p.fs);
+    const W=j.tx.length===1?p.W1:Math.ceil((q.l+q.r+2*p.side)/U)*U;
+    set('display','inline-block');set('box-sizing','border-box');set('line-height','1');set('text-box','trim-both cap alphabetic');set('font-size',p.fs+'px');set('letter-spacing','0');
+    set('height',p.H+'px');set('width',W+'px');set('min-width','0');set('padding','0');set('text-align','center');set('align-self','flex-start');
+    set('margin-top','0');set('margin-bottom','0');set('vertical-align','baseline');set('transform','none');set('position','relative');set('top','0');
+    set('border-radius',Math.min(j.rad,.25*p.H).toFixed(3)+'px');
+    set('text-indent',(q.w-q.r+q.l).toFixed(3)+'px');   // a centred line moves by half its indent: advance centre -> ink centre
+    const mk=document.createElement('i');mk.style.cssText='display:inline-block;width:0;height:0;padding:0;margin:0;border:0;vertical-align:baseline';j.h.appendChild(mk);j.mk=mk;const tm=mk.cloneNode();j.t.appendChild(tm);j.tm=tm});
+  J.forEach(j=>{j.base=j.mk.getBoundingClientRect().bottom;j.tr=j.t.getBoundingClientRect();j.tb=j.tm.getBoundingClientRect().bottom});   // reads
+  const sy=scrollY;
+  J.forEach(j=>{j.mk.remove();j.tm.remove();const zc=j.z,p=j.p,c=(j.base+sy-j.cap*zc/2)/(U*zc);   // the cap centre in device px (document)
+    let n0=Math.floor(p.H/U+1e-6),best=null;
+    for(const n of [n0,n0-1]){const t=Math.round(c-n/2),e=Math.abs(t+n/2-c);if(!best||e<best.e-1e-9)best={n,t,e}}   // equal overhang: an odd leftover shrinks H by one device px
+    const H=best.n*U,top=best.t*U*zc-sy,d=(top-j.tr.top)/zc;j.H=H;
+    j.t.style.setProperty('height',H+'px','important');j.t.style.setProperty('top',d.toFixed(3)+'px','important');
+    const bl=(j.tb-j.tr.top)/zc,goal=(H+p.cL)/2;j.t.style.setProperty('padding',(goal-bl).toFixed(3)+'px 0 0','important')})}   // the letter's cap centred: baseline (H + cap) / 2 from the top, read from layout
+window.injFit=injFit;window.injReset=injReset;
 </script>
