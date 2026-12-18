@@ -78,9 +78,10 @@
       });
     });
   }
-  // WP-3 (2026-12-11): once any starter of either team is in progress or finished, that game's pre-game sim figures (the picker's
-  // Sim chip, the card's Sim pts / Sim win or, in a playoff week, Best lineup / Win chance: every .msim) leave for the rest of the
-  // page load: class mstd on the game's picker label and card (the build sets the same class when it already knows, mu_build _gon).
+  // WP-3 (2026-12-11): once any starter of either team is in progress or finished, that game's pre-game sim figures (the card's
+  // Sim pts / Sim win or, in a playoff week, Best lineup / Win chance: every .msim) leave for the rest of the page load: class mstd
+  // on the game's card and picker label (the build sets the same class when it already knows, mu_build _gst). SM-1: the picker tile
+  // has no Sim chip; its bracket figure (.g4o) shows once the label has mstd.
   // Keys only ("week:game"), never element references; never throws
   var SD={};
   function tm(el){var cn=el.previousElementSibling;while(cn&&!cn.classList.contains('cn'))cn=cn.previousElementSibling;var g=cn&&cn.querySelector('.gp[data-t]');return g?g.dataset.t:null}

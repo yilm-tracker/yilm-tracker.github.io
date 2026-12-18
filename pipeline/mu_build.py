@@ -728,32 +728,35 @@ def nmx(t):
 try:
     import lg as _LG;_AVR={t:_LG.RID[t] for t,f in _LG.AV.items() if f}   # manager faces (leagues that have them)
 except Exception:_AVR={}
-SMT0='Pre-game sim: average score over 20,000 simulated games (Sleeper and FantasyPros projections blended)'
-SMTP="Pre-game sim: average score over 20,000 simulated games, each team's best lineup by Sleeper projections (the card's Win chance)"   # WP-3: playoff weeks (psim.h2h)
-SMTF="Season sim: average score over 20,000 simulated seasons, each team's best lineup by Sleeper projections"   # future weeks (psim 'fut')
-def prow_(fr,a,b,ra,rb,ta,tb,va,vb,final=False,ca='',cb='',pa=None,ja=None,jb=None,fa='',fb='',sm=None,oa=None,ob=None,done=False,smt=None,cw=True,sdk=False,st=False):
+def prow_(fr,a,b,ra,rb,ta,tb,va,vb,final=False,ca='',cb='',pa=None,ja=None,jb=None,fa='',fb='',oa=None,ob=None,done=False,cw=True,sdk=False,st=False):
     """MU-15: sdk = the chip is the regular-season seed on a finished playoff week (not the week score rank)"""
     """one game in the picker (about Sleeper's matchup-card height), two mirrored halves:
     1) face (if any); win chance under the pre-game projection (in brackets); live points with the live projection
        (points so far + projection for what's left) under them, or FINAL once the game is over, at the inner edge
     2) a bar: sim win chance this week, the result for a finished week
     3) the full team name   4) record, streak, last 5, seed"""
+    if cw and not final and not st:done=False   # SM-1: a game that has not started is never Final (_mdone is true for two empty lineups)
     fz=final or done;ua,ub=(va>vb,vb>va) if fz else (False,False)
     def half(t,r,tg,v,hi,rc,pj,fm,cl,pw,won,og):
-        og,low=(pj,'Final') if final else (og,'Final' if (done or (cw and _tdone(t))) else '' if pj is None else f'{pj:.1f}')
+        # SM-1: _tdone is true for a side with no set starters (all() of nothing), so "Final" waits for the started test (st); before
+        # kickoff such a side prints the missing-figure dash on line 2 and "(–)" as its bracket figure
+        ns=cw and not final and not st and not any(p and not _emp(p) for p in LW['out'][str(RID[t])]['st'])
+        og,low=(pj,'Final') if final else (og,'Final' if (done or (cw and st and _tdone(t))) else '' if pj is None else f'{pj:.1f}')
+        if ns:low='–'
         if fz:lab,cls,wd=('Won','w',100) if won else ('Lost','l',100)
         else:lab,cls,wd=(f'{pw}% win','w' if pw>50 else 'l' if pw<50 else 'e',pw)
         av=f'<i class="av g4a av-{_AVR[t]}" aria-hidden="true"></i>' if t in _AVR else ''
         return (f'<span class="gs {cl}">'
-                f'<span class="g4t">{av}<i class="gsd {tone(r) if not final or sdk else ""}" title="{"Week score rank" if final and not sdk else "Seed"}">{r}</i><span class="g4o" title="Pre-game projection">{"" if og is None else f"({og:.1f})"}</span>'
+                f'<span class="g4t">{av}<i class="gsd {tone(r) if not final or sdk else ""}" title="{"Week score rank" if final and not sdk else "Seed"}">{r}</i><span class="g4o" title="Pre-game projection">{"" if og is None else "(–)" if ns else f"({og:.1f})"}</span>'
                 f'<span class="sc{" hi" if hi else ""}" data-r="{RID[t]}">{"–" if v is None else f"{v:.1f}"}</span>'
                 f'<span class="gpj{" fz" if low=="Final" else ""}" title="{"" if low=="Final" else "Live projection"}">{low}</span></span>'
                 f'<span class="g4w"><span class="g4p {cls}">{lab}</span><span class="g4b"><i class="{cls}" style="width:{wd}%"></i></span></span>'
                 f'<b class="gn">{e(SHORT[t])}</b>'
                 f'<span class="gb"><span class="grc">{rc}</span><i class="stk {tg[:1].lower()}">{tg}</i><span class="gfm">{fm}</span></span></span>')
-    # WP-3: st = the game has started (_gst: a starter's NFL game in progress or over, the week file's lists = live.js's rule): the
-    # label carries mstd and the Sim chip is not printed; live.js sets the same mstd when a game starts between rebuilds
-    return (f'<label for="{fr}" class="g4{" fin" if fz else ""}{" mstd" if st else ""}">{half(a,ra,ta,va,ua,ca,ja,fa,"gl",pa,ua,oa)}<span class="g4m"><i class="g4vs">vs</i>{f'<span class="g4sim msim" title="{smt or SMT0}"><small>Sim</small><b>{sm[0]:.0f}<i>–</i>{sm[1]:.0f}</b></span>' if sm else ''}</span>'
+    # SM-1 (2026-12-17): no Sim chip in any state (before kickoff it repeated the projection, Nicklaus: "get rid of sim"); the centre
+    # holds "vs" alone, where a started or finished tile already had it. st = the game has started (_gst = live.js's rule): mstd on
+    # the label; before it the bracket figure .g4o is hidden (CSS, its space kept), so each side shows one projection (line 2)
+    return (f'<label for="{fr}" class="g4{" fin" if fz else ""}{" mstd" if st else ""}">{half(a,ra,ta,va,ua,ca,ja,fa,"gl",pa,ua,oa)}<span class="g4m"><i class="g4vs">vs</i></span>'
             f'{half(b,rb,tb,vb,ub,cb,jb,fb,"gr",None if pa is None else 100-pa,ub,ob)}</label>')
 # In-week projection and win chance, the way Sleeper does them: finished players count their points, live players their
 # points plus the projection for the share of their game still to play (game clock), the rest their projection. Each team's
@@ -901,9 +904,6 @@ def _pre2(a,b):
     unusable (fut_lu.setok: one WARNING)"""
     return _PSM.h2h(_FL.setfill(a,W),_FL.setfill(b,W)) if _FL.setok(W) else _PSM.h2h(_blu(a),_blu(b))
 def _pwin(a,b):return _pre2(a,b)[2]
-def _psm(a,b):
-    """WP-3: the playoff week's Sim chip = the card's model before kickoff (_pre2's means)"""
-    x=_pre2(a,b);return x[0],x[1]
 def _plw(a,b):
     """WP-3: the playoff week's picker bar: before kickoff = the card's Win chance (_pwin); once either team has started, the same
     model on the set lineups as they stand (points so far + the rest of each game)"""
@@ -1040,7 +1040,7 @@ def sgcard(A,B,lab):
 def sgtile(i,A,B):
     """the side game's picker tile: prow_'s markup (no picture, seed, record, streak or last 5: a side has none); the owners' names
     on the record line"""
-    on=_sgon(A,B);dn=_sgdone(A,B);pw=_sglw(A,B);sm=None if on else _sgpre(A,B)[:2]
+    on=_sgon(A,B);pw=_sglw(A,B)
     pts=lambda S:sum(p[5] for p in _sgst(S));pre=lambda S:sum(p[4] for p in _sgst(S));llv=lambda S:_llv(_sgst(S))
     va,vb=pts(A),pts(B)
     def half(S,k,cl,w):
@@ -1053,16 +1053,15 @@ def sgtile(i,A,B):
                 f'<span class="gpj{" fz" if low=="Final" else ""}" title="{"" if low=="Final" else "Live projection"}">{low}</span></span>'
                 f'<span class="g4w"><span class="g4p {cls}">{lab}</span><span class="g4b"><i class="{cls}" style="width:{wd}%"></i></span></span>'
                 f'<b class="gn">{e(S["name"])}</b><span class="gb"><span class="xgow">{e(ow)}</span><i class="stk xgph" aria-hidden="true"></i></span></span>')   # xgph: hidden seed / streak boxes, so the tile has the real tiles' rows
-    return (f'<label for="mu-{i}" class="g4 xgt{" mstd" if on else ""}">{half(A,"sga","gl",pw)}<span class="g4m"><i class="g4vs">vs</i>'
-            f'{f"<span class=\"g4sim msim\" title=\"Pre-game sim: average score over 20,000 simulated games of the two lineups (Sleeper projections)\"><small>Sim</small><b>{sm[0]:.0f}<i>–</i>{sm[1]:.0f}</b></span>" if sm else ""}</span>'
+    return (f'<label for="mu-{i}" class="g4 xgt{" mstd" if on else ""}">{half(A,"sga","gl",pw)}<span class="g4m"><i class="g4vs">vs</i></span>'
             f'{half(B,"sgb","gr",100-pw)}</label>')
 try:_OWNM=json.load(open(P+'owners.json',encoding='utf-8'))
 except Exception:_OWNM={}
 if PG is None:
-    chips='<div class="mpk muc2" role="tablist" aria-label="Game">'+''.join(prow_(f'mu-{i}',a,b,seed(a),seed(b),streak(a),streak(b),_cur(a),_cur(b),False,rec(a),rec(b),_rbar(a,b),_pj(a),_pj(b),form(a),form(b),None if _gst(a,b) else _pre(a,b)[:2],_pg(a),_pg(b),_mdone(a,b),st=_gst(a,b)) for i,(a,b) in enumerate(games))+'</div>'
-else:   # MU-15b live playoff week: the regular-season tile in every state (win bar _lwin, Sim chip _pre); streak and last 5 include
+    chips='<div class="mpk muc2" role="tablist" aria-label="Game">'+''.join(prow_(f'mu-{i}',a,b,seed(a),seed(b),streak(a),streak(b),_cur(a),_cur(b),False,rec(a),rec(b),_rbar(a,b),_pj(a),_pj(b),form(a),form(b),_pg(a),_pg(b),_mdone(a,b),st=_gst(a,b)) for i,(a,b) in enumerate(games))+'</div>'
+else:   # MU-15b live playoff week: the regular-season tile in every state (win bar _plw; no Sim chip since SM-1); streak and last 5 include
         # the playoff weeks already played (_pstk / _pfm); a round strip before each round (_gpk)
-    chips='<div class="mpk muc2" role="tablist" aria-label="Game">'+_gpk(PG,lambda i,a,b:prow_(f'mu-{i}',a,b,seed(a),seed(b),_pstk(a,W-1),_pstk(b,W-1),_cur(a),_cur(b),False,rec(a),rec(b),_plw(a,b),_pj(a),_pj(b),_pfm(a,W-1),_pfm(b,W-1),None if _gst(a,b) else _psm(a,b),_pg(a),_pg(b),_mdone(a,b),st=_gst(a,b),smt=SMTP),_pbyes(W,PG))+(_pstrip(SGX['label'])+sgtile(len(games),*SGX['S']) if SGX else '')+'</div>'
+    chips='<div class="mpk muc2" role="tablist" aria-label="Game">'+_gpk(PG,lambda i,a,b:prow_(f'mu-{i}',a,b,seed(a),seed(b),_pstk(a,W-1),_pstk(b,W-1),_cur(a),_cur(b),False,rec(a),rec(b),_plw(a,b),_pj(a),_pj(b),_pfm(a,W-1),_pfm(b,W-1),_pg(a),_pg(b),_mdone(a,b),st=_gst(a,b)),_pbyes(W,PG))+(_pstrip(SGX['label'])+sgtile(len(games),*SGX['S']) if SGX else '')+'</div>'
 if SGX:radios+=f'<input type="radio" name="mus" id="mu-{len(games)}" class="lr">'   # SG-1: the side game's radio, after the real games'
 cur='' if FIN and PG is None else f'<div class="mwx mwx-{W}">'+radios+chips+''.join(panel(i,a,b,None,PG[i][3] if PG else None) for i,(a,b) in enumerate(games))+(f'<div class="mup mup-{len(games)} xgm">{sglineups(*SGX["S"])}{sgcard(*SGX["S"],SGX["label"])}</div>' if SGX else '')+'</div>'
 css=''.join(f'#mu-{i}:checked~.muc2 label[for="mu-{i}"]{{border-color:var(--chalk);box-shadow:inset 0 0 0 1px var(--chalk),var(--sh-hard)}}#mu-{i}:checked~.mup-{i}{{display:block}}' for i in range(len(games)+(1 if SGX else 0) or lg.N//2))   # MU-15b: no games (a past season's page) = main's rules; SG-1: + the side game
@@ -1129,7 +1128,7 @@ for w in FW:
     _fp=lambda t:round(sum(p[4] for p in _fx(t,w)['st'] if p),1)   # projected total of the set lineup
     def _fpw(a,b):
         p=_fsim(a,b,w)[2];return max(1,min(99,round(p*100))) if 0<p<1 else round(p*100)
-    fc=f'<div class="mpk fwc{w}" role="tablist" aria-label="Game">'+''.join(prow_(f'fw{w}-{i}',a,b,seed(a),seed(b),streak(a),streak(b),None,None,False,rec(a),rec(b),_fpw(a,b),_fp(a),_fp(b),form(a),form(b),_fsim(a,b,w)[:2],_fp(a),_fp(b),False,SMTF,False) for i,(a,b) in enumerate(gl))+'</div>'
+    fc=f'<div class="mpk fwc{w}" role="tablist" aria-label="Game">'+''.join(prow_(f'fw{w}-{i}',a,b,seed(a),seed(b),streak(a),streak(b),None,None,False,rec(a),rec(b),_fpw(a,b),_fp(a),_fp(b),form(a),form(b),_fp(a),_fp(b),False,cw=False) for i,(a,b) in enumerate(gl))+'</div>'
     fut=f'<div class="mwx mwx-{w}">'+fr+fc+''.join(panel(i,a,b,w) for i,(a,b) in enumerate(gl))+'</div>'+fut
     css+=''.join(f'#fw{w}-{i}:checked~.fwc{w} label[for="fw{w}-{i}"]{{border-color:var(--chalk);box-shadow:inset 0 0 0 1px var(--chalk),var(--sh-hard)}}#fw{w}-{i}:checked~.fwp{w}-{i}{{display:block}}' for i in range(len(gl)))
 WM=max(FW or [WT])   # top of the week menu (2026-11-13: every remaining regular-season week)
@@ -1181,9 +1180,11 @@ sec+=('<script>(function(){function fit(){document.querySelectorAll(".g4 .gn").f
 css+=''.join(f'#mw-{w}:checked~.posh .wsv-{w}{{display:inline}}#mw-{w}:checked~.mwx-{w}{{display:block}}@media (min-width:1100px){{#mw-{w}:checked~.mwx-{w}{{display:grid}}}}#mw-{w}:checked~.posh label[for="mw-{w}"]{{background:var(--chalk);color:var(--ink)}}#mw-{w}:checked~.posh label[for="mw-{w}"] i{{color:inherit}}' for w in range(1,WM+1))
 sec+=fcfit('.mux','__fcfM')
 sec+=fcfit('.mux','__fcfR',':is(.msw>label,.msch .mop>span:first-of-type)')   # FR-2d: the Results switch and list names, the card-name rule (full -> data-ab -> 11px -> data-cf)
-# WP-3: the pre-game sim figures leave once a game has started (mstd on the picker label and the card, from the build (_gst) or
-# from live.js on a poll); the SIM SUB row (WP-3b) and its fitter
-css+=('.g4.mstd .g4sim{display:none}.mcard.mstd .msim{display:none}'
+# WP-3: the card's pre-game sim rows leave once a game has started (mstd on the card, from the build (_gst) or from live.js on a
+# poll; the picker tile has no Sim chip since SM-1); SM-1: until then (mstd on the picker label) the tile's bracket figure
+# .g4o is hidden, its space kept, so each side shows one projection (line 2, under the score); started and finished tiles
+# unchanged; the SIM SUB row (WP-3b) and its fitter
+css+=('.mcard.mstd .msim{display:none}.g4:not(.mstd):not(.fin) .g4o{visibility:hidden}'
       # SIM SUB row (WP-3b): the on-bye list's .mbl / .mbr declarations (new_head.html), pairs 6px apart, line 2 = .mprev's size and colour
       '.mcmp .mss>span{font-weight:400}.mcmp .mss .mbl{gap:6px}.mcmp .mss .msp{display:flex;flex-direction:column;gap:2px;min-width:0}'
       '.mcmp .mss .mbl.msr .msp{align-items:flex-end}.mcmp .mss .mbr,.mcmp .mss .msf,.mcmp .mss>em{white-space:nowrap}'
@@ -1289,8 +1290,6 @@ css+=('.mpk{grid-template-columns:1fr!important;gap:8px}.mpk label:last-child:nt
       '.g4 .g4m{align-self:stretch;display:flex;flex-direction:column;align-items:center}'
       '.g4 .g4vs{margin:auto 0;width:28px!important;height:28px;font-style:normal;display:grid;place-items:center;width:30px;height:28px;border-radius:7px;background:var(--ink);box-shadow:inset 0 0 0 1px var(--line);'
       'font-family:var(--display);font-weight:700;font-size:12px;letter-spacing:.06em;color:var(--text-dim)}'
-      '.g4 .g4sim{display:flex;flex-direction:column;align-items:center;gap:2px;line-height:1;font-family:var(--display);font-weight:700;font-size:11.5px;color:var(--label);font-variant-numeric:tabular-nums;white-space:nowrap}'
-      '.g4 .g4sim small{font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--text-dim)}.g4 .g4sim b{font-weight:700;white-space:nowrap}.g4 .g4sim i{font-style:normal;margin:0 1px;color:var(--text-dim)}'
       '.g4 .gs{display:flex;flex-direction:column;min-width:0}'
       '.g4 .g4t{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;grid-template-areas:"av . o sc" "av sd sd pj";column-gap:4px;row-gap:2px;align-items:baseline;min-height:34px;line-height:1}'
       '.g4 .gr .g4t{grid-template-areas:"sc o . av" "pj sd sd av";grid-template-columns:auto auto minmax(0,1fr) auto}'
