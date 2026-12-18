@@ -344,14 +344,11 @@ def lcell(p,side,es=''):
         wd="HOME" if _hax(p)=="vs" else "ROAD"
         hb=f'<i class="hab {"hab-h" if _hax(p)=="vs" else "hab-r"}" aria-label="{wd.title()}">'+''.join(f'<span>{c}</span>' for c in wd)+'</i>'
     _psl,_psa=('Open ',f' data-ps="{e(pid)}" role="button" tabindex="0"') if _PS[0]=='f' and pid else ('',f' data-ps={e(pid)}') if _PS[0]=='s' and pid else ('','')
-    og=_SGO.get(pid)   # SG-1: a side-game row names the roster the player comes from (its owner's name), quiet, a third line under the game line
-    if og:   # SG-1c: the owner line is built as a second game line (hidden home tile and logo set its box, the name sits where the kickoff time
-             # does), so the bottom-aligned points figure keeps the real rows' offset from the row's last line with no script
-        hid='<span class="gha ht h xgh" aria-hidden="true">vs</span><em class="nfl opp xgh" aria-hidden="true"></em>';nmo=f'<span class="gwhen">{e(og[0])}</span>'
-        og=f'<small class="xgo" title="{e(og[1])}" aria-label="from {e(og[1])}"><span class="gp">{nmo+hid if side=="a" else hid+nmo}</span></small>'
-    else:og=''
-    return (f'<span class="cn {side}{" hbx" if hb else ""}">{sq}{flg}<span class="cnm"><b><span title="{e(name)}" aria-label="{_psl}{e(name)}"{_psa}>{e(nm)}</span>{mk}{ij}</b>'
-            f'<small><span class="gp{" fin" if done else ""}"{dt}>{st}</span></small>{og}</span>{hb}</span>'+
+    og=_SGO.get(pid)   # XG-1 (2026-12-18): a side-game row prints no owner line (it made the row taller than a real row); the roster the
+    # player comes from stays in the name's tooltip and in the cell's group label, so the row keeps a real row's boxes exactly
+    tt,cg=(f'{e(name)} · from {e(og[1])} ({e(og[0])})',f' role="group" aria-label="from {e(og[1])} ({e(og[0])})"') if og else (e(name),'')
+    return (f'<span class="cn {side}{" hbx" if hb else ""}"{cg}>{sq}{flg}<span class="cnm"><b><span title="{tt}" aria-label="{_psl}{e(name)}"{_psa}>{e(nm)}</span>{mk}{ij}</b>'
+            f'<small><span class="gp{" fin" if done else ""}"{dt}>{st}</span></small></span>{hb}</span>'+
             (f'<span class="cv {side} act"{dp}><span class="fs {"up" if act>=proj else "dn"}" title="Projected {_pjf(proj)}"><em class="fdf">{_dif(act,proj)}</em>{v:.1f}{_pjl(proj)}</span></span>' if done and not _nbx(proj,act) and not _nog(p,proj,act) else
              f'<span class="cv {side} act"><span class="fs lv" title="Projected {_pjf(proj)}"><em class="fdf"></em>{_r1(act):.1f}{_pjl(proj)}</span></span>' if _lvr(p) else   # PD-4b: a rebuild-only panel prints the in-progress cell live.js writes in Matchups (class act, f1 = _r1)
              f'<span class="cv {side} pjc"{dp}><span class="fs pj"><em class="fdf"></em>&nbsp;{_pjl(proj,_nog(p,proj,act))}</span></span>'))
@@ -1318,13 +1315,8 @@ css+=('.mpk{grid-template-columns:1fr!important;gap:8px}.mpk label:last-child:nt
       'font-style:normal;font-family:var(--display);font-weight:600;font-size:11px;font-variant-numeric:tabular-nums;background:var(--line);color:var(--steel)}'
       '.g4 .gsd.gold{color:#e8c15a;background:rgba(232,193,90,.14)}.g4 .gsd.g{color:var(--win);background:rgba(63,214,155,.12)}.g4 .gsd.b{color:#ff8a9a;background:rgba(255,93,115,.12)}'
       '@media(max-width:384px){.mpk label.g4{padding:10px 8px 9px;column-gap:5px}.g4 .g4vs{width:26px}.g4 .gn{font-size:15px}.g4 .sc{font-size:17.5px}.g4 .g4a{width:26px;height:26px}.g4 .g4t{column-gap:3px}.g4 .g4o{font-size:10.5px}.g4 .g4p{font-size:11.5px}.g4 .gfm{display:none}}')
-if SGX:   # SG-1 side game: lineup stays Actual (no Optimal), the owner label (third line of a row), the tile's owners line
+if SGX:   # SG-1 side game: lineup stays Actual (no Optimal), the tile's owners line (XG-1: no owner line in the rows)
     css+=('#lo-o:checked~.mwx .xgm .lus-a{display:block}'
-          # SG-1c: the owner line = a second game line, 2px nearer (19px block: 4px column gap - 2px + 17px line); each points cell is a real
-          # cell's height at the row's foot (margin-top 19px), so its figures keep the real rows' places and offset from the last line
-          '.xgm .cr.lu .cnm>small.xgo{flex:none;white-space:nowrap;margin-top:-2px}.xgm .cr.lu .cnm>small.xgo .xgh{visibility:hidden}'
-          '.xgm .cr.lu .cv>.fs{margin-top:19px}'
-          '.xgm .cr.lu .cnm>small.xgo .gwhen{color:var(--text-dim)!important}'
           '.g4.xgt .xgow{min-width:0;white-space:nowrap}'
           # SG-1b: tile = the real tile's rows (hidden seed and streak boxes); the avatar slot holds the side's three pictures
           '.xgm .lctl>.lgx{visibility:hidden}'   # SG-1b: the Lineup switch's slot kept empty (a hidden copy holds the column's width, as on a real lineup)
