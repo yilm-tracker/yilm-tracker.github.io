@@ -76,23 +76,8 @@ function fit(){X.querySelectorAll('.wrr:not([hidden]) .wn').forEach(n=>{n.textCo
 X.querySelectorAll('.wpb').forEach(b=>b.onclick=()=>{pos=b.dataset.p;X.querySelectorAll('.wpb').forEach(x=>x.classList.toggle('on',x===b));draw()});
 X.querySelectorAll('.wsb').forEach(b=>b.onclick=()=>{k=+b.dataset.k;X.querySelectorAll('.wsb').forEach(x=>x.classList.toggle('on',x===b));draw()});
 X.querySelector('.wq').oninput=ev=>{q=ev.target.value.trim().toLowerCase();draw()};
-// WF-1c: keys on whole CSS px. Every key a whole-px width, every gap the look's own (computed) gap, the leftover whole px one each to
-// the keys nearest the row's centre (alternating right / left of it, so the row stays mirror-balanced), a sub-px remainder at the
-// right end; a fractional row edge is cancelled by a relative x offset (--ksx) so the key edges land on whole CSS px. Read all, then
-// write; on .wpf only. The CSS repeat(--wpn,1fr) is the no-JS fallback. window.__wpfR for QA.
-function kfit(){const f=X.querySelector('.wpf');if(!f||!f.offsetParent)return;const K=f.children.length;if(!K)return;
- const c=getComputedStyle(f),r=f.getBoundingClientRect(),bl=parseFloat(c.borderLeftWidth)||0,pl=parseFloat(c.paddingLeft)||0,pr=parseFloat(c.paddingRight)||0,
-  br=parseFloat(c.borderRightWidth)||0,g=parseFloat(c.columnGap)||0,W=r.width-bl-br-pl-pr,x0=r.left+scrollX+bl+pl,
-  base=Math.floor((W-(K-1)*g)/K+1e-6),R=Math.max(0,Math.min(K-1,Math.floor(W-(K-1)*g-K*base+1e-6)));
- const w=Array(K).fill(base),ord=[];
- if(K%2){const m=(K-1)/2;ord.push(m);for(let i=1;ord.length<K;i++){ord.push(m+i);ord.push(m-i)}}
- else{const m=K/2;for(let i=0;ord.length<K;i++){ord.push(m+i);ord.push(m-1-i)}}
- for(let i=0;i<R;i++)w[ord[i]]++;
- const d=Math.round(x0)-x0,dx=Math.abs(d)<1e-3?'':(+d.toFixed(4))+'px',t=w.map(v=>v+'px').join(' ');
- if(f.style.gridTemplateColumns!==t)f.style.gridTemplateColumns=t;
- if(f.style.getPropertyValue('--ksx')!==dx){if(dx)f.style.setProperty('--ksx',dx);else f.style.removeProperty('--ksx')}
- window.__wpfR={W,g,base,R,w,x0,dx}}
-const kgo=()=>requestAnimationFrame(kfit);kfit();addEventListener('resize',kgo);document.addEventListener('panebuilt',kgo);document.fonts&&document.fonts.ready.then(kgo);
+// KI-1: Wire whole-px tracks, --ksx, --ksy and window.__wpfR are owned by shared keySnap() in new_tail.js
+if(window.keySnap)window.keySnap();
 draw();addEventListener('resize',()=>requestAnimationFrame(fit));document.addEventListener('change',()=>requestAnimationFrame(fit));document.fonts&&document.fonts.ready.then(fit)})()</script>""")
 css="""
 .wrx .posh{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap}

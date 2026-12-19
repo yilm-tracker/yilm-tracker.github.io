@@ -806,11 +806,9 @@ window.__cmHd=function(){
   const v=e=>e&&e.offsetParent,X=document.querySelector('.cmx');if(!v(X))return;
   const P=[...X.querySelectorAll('.cpk')].filter(v),K=[...X.querySelectorAll('.lbc.csub')].filter(v);
   const H=[...X.querySelectorAll('.cpk>details.dd>summary,.lbc.csub,.cpn>.mcard.chead,.cs-ov>.mtgs')].filter(v);
-  P.forEach(e=>e.style.setProperty('--cmpk','0px'));H.forEach(e=>e.style.setProperty('--cmh','0px'));K.forEach(e=>e.style.removeProperty('--cmcw'));X.style.setProperty('--cmph','0px');
+  P.forEach(e=>e.style.setProperty('--cmpk','0px'));H.forEach(e=>e.style.setProperty('--cmh','0px'));X.style.setProperty('--cmph','0px');
   // reads (layout as main had it above the key grid)
-  const h=H.map(e=>e.getBoundingClientRect().height),y=P.map(e=>e.getBoundingClientRect().top+scrollY),dp=window.devicePixelRatio||1;
-  const G=K.map(e=>{const cs=getComputedStyle(e),n=cs.gridTemplateColumns.split(' ').length,g=parseFloat(cs.columnGap)||0;
-    return Math.floor((e.getBoundingClientRect().width-(n-1)*g)/n+1e-6)});
+  const h=H.map(e=>e.getBoundingClientRect().height),y=P.map(e=>e.getBoundingClientRect().top+scrollY);
   let ph=0;const pk=P[0],cv=[...X.querySelectorAll('.cpn>.mcard.chead')].find(v),lb=K[0]&&K[0].querySelector('label');
   if(pk&&cv&&lb){const n=K[0].children.length,c=matchMedia('(min-width:760px)').matches?8:4,r=Math.ceil(n/c),fs=parseFloat(getComputedStyle(lb).fontSize);
     const m=y[0]+pk.getBoundingClientRect().height+parseFloat(getComputedStyle(pk).marginBottom)+r*(fs*1.4+18)+(r-1)*7+2+cv.getBoundingClientRect().height+12;ph=m-Math.floor(m)}
@@ -819,8 +817,8 @@ window.__cmHd=function(){
   H.forEach((e,i)=>e.style.setProperty('--cmh',Math.ceil((e.matches('summary')?hs:h[i])-1e-3)+'px'));
   const q=x=>(Math.round(x*64)/64).toFixed(6)+'px';   // layout works in 1/64 px: write exact multiples (a 4-decimal value floors 1/64 short)
   P.forEach((e,i)=>e.style.setProperty('--cmpk',q(Math.ceil(y[i]-1e-3)-y[i])));
-  K.forEach((e,i)=>e.style.setProperty('--cmcw',G[i]+'px'));X.style.setProperty('--cmph',q(ph));
-  window.__cmHdR={pickerTop:y,heights:h,keyWidth:G,phase:ph}};
+  X.style.setProperty('--cmph',q(ph));
+  window.__cmHdR={pickerTop:y,heights:h,phase:ph}};
 // FR-2e (2026-12-17): gcFit = retro theme.js item 8 for the CLASSIC look (inert on html.retro, where theme.js does it): (1) one 16px ink edge
 // in the game cards, Compare lists and Results strips: --fx = minus the first glyph's left side bearing (left-aligned) or the last glyph's
 // right side bearing plus the trailing letter-spacing (right-aligned); tabular digits and signs from the Barlow Condensed 600 / 700 tnum
@@ -887,26 +885,90 @@ window.__cmHd=function(){
   if(!FL())mtFit();(document.fonts&&document.fonts.ready||Promise.resolve()).then(go);
   addEventListener('resize',go);document.addEventListener('change',go);document.addEventListener('panebuilt',go);
 })();
-// FR-4 (2026-12-17): raised keys on the pixel grid. Chromium and WebKit put text on whole CSS px but a box's edges on device px (2.55 per
-// CSS px on a phone), so a key row starting at a fractional y draws its label 0-1px off the face's centre, by a different amount on every
-// page. keySnap moves the keys by a relative offset (position:relative, --ksy; the layout, the scroll and everything under the row stay
-// where they were): the rows of Leaderboards stats, the Stats section strip, Players positions and The Wire filter (.wpf, its .wpb
-// buttons; WF-1) as a row, onto a whole CSS px; the Team Hub week keys (FR-4d) one by one (two rows below 760px, each its own phase) onto a whole CSS px + --wkph, the look's measured phase
-// that centres the digit ink between the device-pixel edges (read from the strip's style). Compare has its own (__cmHd). The week strip is
-// sticky: snapped where it stands at each run (load, fonts, resize, change, panebuilt), not on scroll. Read all, then write. window.__ksR.
-(()=>{const S='.pane-lb .lbc,.lbc.sxnav,.plx .lbc.plc,.thx2 .tqwk,.wrx .wpf';
-  function keySnap(){const R=[...document.querySelectorAll(S)].filter(e=>e.offsetParent);
-    const top=x=>x.getBoundingClientRect().top+scrollY-(parseFloat(x.style.getPropertyValue('--ksy'))||0);
-    const Y=R.map(e=>{if(e.matches('.thx2 .tqwk')){const f=parseFloat(getComputedStyle(e).getPropertyValue('--wkph'))||0;
+// FR-4 / KI-1 (2026-12-19): raised keys measured-ink & whole-CSS-px fitter for all 6 raised-key rows (Compare views, Leaderboards stats,
+// Stats section strip, Players positions, Team Hub › Trends weeks, The Wire filter). (1) Classic only (skipped on html.retro, where
+// theme.js item 4 owns --ix): Barlow Condensed 700 glyph side-bearing compensation + trailing letter-spacing (--kix, fontTools outlines;
+// never canvas measureText). (2) Grid rows (Compare, Players, Team Hub weeks, Wire): centre-out whole-CSS-px column tracks, justify-content:
+// start, and exact 1/64px --ksx so every key edge lands on a whole CSS px (keeps window.__wpfR for Wire QA). (3) Auto-width scrolling rows
+// (Leaderboards, Stats): whole-CSS-px label widths (ceil natural width, text-align:center) + exact 1/64px --ksx. (4) Vertical snap: exact
+// 1/64px --ksy for the 5 non-Compare rows (Compare's y is owned by __cmHd); closes WF-1d(d) resize round-trip drift. Read all, then write.
+// Triggers: load, fonts.ready, resize, change, panebuilt, hashchange, click (rAF-guarded). window.__ksR for QA.
+(()=>{
+  const GR='.cmx .lbc.csub,.plx .lbc.plc,.thx2 .tqwk,.wrx .wpf',SC='.pane-lb .lbc,.lbc.sxnav',ALL=GR+','+SC;
+  const KSEL=':is(.cmx .lbc.csub,.pane-lb .lbc,.lbc.sxnav,.plx .lbc.plc,.thx2 .tqwk) label,.wrx .wpf>.wpb';
+  const BC7C="ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/-+.&#%()'";
+  const BC7B=[13,13,44,24,34,31,44,38,44,27,44,11,34,34,44,44,44,45,14,44,44,15,44,14,41,41,44,44,34,34,43,20,34,34,44,20,27,24,24,24,41,41,22,22,20,21,25,25,24,24,20,24,30,30,9,36,24,17,23,32,14,14,31,23,31,23,13,10,30,30,18,32,17,37,24,24,24,23,33,32,27,33,34,34,44,44,1,59,59,1,15,15];
+  const q=x=>(Math.round(x*64)/64).toFixed(6)+'px';
+  const put=(x,k,d)=>{const v=Math.abs(d)<1/128?'':q(d);if(x.style.getPropertyValue(k)!==v){if(v)x.style.setProperty(k,v);else x.style.removeProperty(k)}};
+  function keySnap(){
+    const retro=document.documentElement.classList.contains('retro');
+    const R=[...document.querySelectorAll(ALL)].filter(e=>e.offsetParent);
+    if(!R.length){window.__ksR=[];return}
+    if(!retro){
+      const K=[...document.querySelectorAll(KSEL)].filter(e=>e.offsetParent);
+      const KW=K.map(e=>{
+        const cs=getComputedStyle(e);let t=(e.textContent||'').trim();
+        if(cs.textTransform==='uppercase')t=t.toUpperCase();
+        const fs=parseFloat(cs.fontSize)||0,ls=parseFloat(cs.letterSpacing)||0;
+        const a=t?BC7C.indexOf(t[0]):-1,b=t?BC7C.indexOf(t[t.length-1]):-1;
+        const kix=(a>=0&&b>=0?(BC7B[2*b+1]-BC7B[2*a])/1000*fs:0)+ls;
+        return [e,Math.abs(kix)<1e-4?'':kix.toFixed(4)+'px']});
+      KW.forEach(([e,v])=>{if(e.style.getPropertyValue('--kix')!==v){if(v)e.style.setProperty('--kix',v);else e.style.removeProperty('--kix')}});
+    }
+    const G=R.filter(e=>e.matches(GR)),S=R.filter(e=>e.matches(SC));
+    S.forEach(e=>e.querySelectorAll('label').forEach(l=>{if(l.style.width)l.style.width='';l.style.removeProperty('--kp')}));
+    G.forEach(e=>{if(e.style.gridTemplateColumns)e.style.gridTemplateColumns='';if(e.style.justifyContent)e.style.justifyContent=''});
+    const sx=window.scrollX||0,sy=window.scrollY||0;
+    const GM=G.map(e=>{
+      const cs=getComputedStyle(e),r=e.getBoundingClientRect();
+      const bl=parseFloat(cs.borderLeftWidth)||0,br=parseFloat(cs.borderRightWidth)||0,pl=parseFloat(cs.paddingLeft)||0,pr=parseFloat(cs.paddingRight)||0;
+      const g=parseFloat(cs.columnGap)||(e.matches('.thx2 .tqwk')?parseFloat(cs.getPropertyValue('--wkgx'))||0:0);
+      let K=0;
+      if(e.matches('.cmx .lbc.csub'))K=parseInt(cs.getPropertyValue('--cmn'),10)||(matchMedia('(min-width:760px)').matches?(parseInt(cs.getPropertyValue('--cmk'),10)||e.children.length):4);
+      else if(e.matches('.thx2 .tqwk'))K=parseInt(cs.getPropertyValue('--wkc'),10)||e.querySelectorAll('label').length;
+      else if(e.matches('.plx .lbc.plc'))K=cs.gridTemplateColumns.trim().split(/\s+/).length||e.children.length;
+      else K=e.children.length;
+      const minW=e.matches('.thx2 .tqwk')?(parseFloat(cs.getPropertyValue('--wkk'))||0):0;
+      return {e,W:r.width-bl-br-pl-pr,x0:r.left+sx+bl+pl,g,K,minW}});
+    const SM=S.map(e=>{
+      const cs=getComputedStyle(e),r=e.getBoundingClientRect();
+      const bl=parseFloat(cs.borderLeftWidth)||0,pl=parseFloat(cs.paddingLeft)||0;
+      const labs=[...e.querySelectorAll('label')];
+      return {e,x0:r.left+sx+bl+pl,labs:labs.map(l=>[l,Math.round(l.getBoundingClientRect().width)])}});
+    const top=x=>x.getBoundingClientRect().top+sy-(parseFloat(x.style.getPropertyValue('--ksy'))||0);
+    const YM=R.map(e=>{
+      if(e.matches('.cmx .lbc.csub'))return null;
+      if(e.matches('.thx2 .tqwk')){const f=parseFloat(getComputedStyle(e).getPropertyValue('--wkph'))||0;
         return [...e.querySelectorAll('label')].map(l=>{const t=top(l);return [l,Math.round(t-f)+f-t]})}
-      const l=e.querySelector('label,.wpb');return l?l.getBoundingClientRect().top+scrollY-(parseFloat(e.style.getPropertyValue('--ksy'))||0):null});
-    const put=(x,d)=>{const v=Math.abs(d)<1e-3?'':(+d.toFixed(4))+'px';if(x.style.getPropertyValue('--ksy')!==v){if(v)x.style.setProperty('--ksy',v);else x.style.removeProperty('--ksy')}};
-    R.forEach((e,i)=>{const y=Y[i];if(y==null)return;
-      if(Array.isArray(y))y.forEach(([l,d])=>put(l,d));else put(e,Math.round(y)-y)});
-    window.__ksR=R.map((e,i)=>[e.className,Array.isArray(Y[i])?Y[i].map(a=>a[1]):Y[i]])}
-  const go=()=>requestAnimationFrame(()=>requestAnimationFrame(keySnap));window.keySnap=keySnap;
+      const l=e.querySelector('label,.wpb');return l?l.getBoundingClientRect().top+sy-(parseFloat(e.style.getPropertyValue('--ksy'))||0):null});
+    GM.forEach(({e,W,x0,g,K,minW})=>{
+      if(!K||W<=0)return;
+      let base=Math.floor((W-(K-1)*g)/K+1e-6),rem=Math.max(0,Math.min(K-1,Math.floor(W-(K-1)*g-K*base+1e-6)));
+      if(minW&&base<minW){base=minW;rem=0}
+      const w=Array(K).fill(base),ord=[];
+      if(K%2){const m=(K-1)/2;ord.push(m);for(let i=1;ord.length<K;i++){ord.push(m+i);ord.push(m-i)}}
+      else{const m=K/2;for(let i=0;ord.length<K;i++){ord.push(m+i);ord.push(m-1-i)}}
+      for(let i=0;i<rem;i++)w[ord[i]]++;
+      const t=w.map(v=>v+'px').join(' ');
+      if(e.style.gridTemplateColumns!==t)e.style.gridTemplateColumns=t;
+      if(e.style.justifyContent!=='start')e.style.justifyContent='start';
+      const d=Math.round(x0)-x0;
+      put(e,'--ksx',d);
+      if(e.matches('.wrx .wpf'))window.__wpfR={W,g,base,R:rem,w,x0,dx:Math.abs(d)<1/128?'':q(d)};
+    });
+    SM.forEach(({e,x0,labs})=>{
+      labs.forEach(([l,w])=>{const v=w+'px';if(l.style.width!==v)l.style.width=v;if(l.style.getPropertyValue('--kp')!=='11px')l.style.setProperty('--kp','11px')});
+      put(e,'--ksx',Math.round(x0)-x0);
+    });
+    R.forEach((e,i)=>{const y=YM[i];if(y==null)return;
+      if(Array.isArray(y))y.forEach(([l,d])=>put(l,'--ksy',d));else put(e,'--ksy',Math.round(y)-y)});
+    window.__ksR=R.map((e,i)=>[e.className,Array.isArray(YM[i])?YM[i].map(a=>a[1]):YM[i]]);
+  }
+  let qid=0;const go=()=>{if(qid)return;qid=requestAnimationFrame(()=>requestAnimationFrame(()=>{qid=0;keySnap()}))};
+  window.keySnap=keySnap;
   if(!FL())keySnap();(document.fonts&&document.fonts.ready||Promise.resolve()).then(go);
-  addEventListener('resize',go);document.addEventListener('change',go);document.addEventListener('panebuilt',go);
+  addEventListener('load',go);addEventListener('resize',go);addEventListener('hashchange',go);
+  document.addEventListener('change',go);document.addEventListener('panebuilt',go);document.addEventListener('click',go);
 })();
 
 // IJ-1 / IJ-1b / IJ-1c (2026-12-18): lineup injury tags (.cr.lu .cnm .inj: Q / D / O / IR) beside the line they sit on (the name, or the

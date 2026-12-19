@@ -315,7 +315,7 @@ css+=''.join(f'{FL}{" :is("+k+")" if k else ""}{{{v}}}' for k,v in flip.items())
 # keeps Players' rows on main's sub-pixel phase (--cmph). Keys: line box 1.4em rounded up to a whole px; from 760px one row of --cmk keys
 # (the views actually built: 8 BBP, 7 YILM). Players opens with its Pts / Gm switch (.cpg): the same 16px. A text-only meeting line takes
 # the picture line's 18px, so both tiles' lines share baselines. Look per site: retro theme.css / Classic block.
-css+=f'.cmx .lbc.csub{{--cmk:{len(SUBS)};--cmn:4;grid-template-columns:repeat(var(--cmn),var(--cmcw,minmax(0,1fr)));justify-content:space-between;margin-top:16px;min-height:var(--cmh,0px)}}@media(min-width:760px){{.cmx .lbc.csub{{--cmn:var(--cmk)}}}}'
+css+=f'.cmx .lbc.csub{{--cmk:{len(SUBS)};--cmn:4;grid-template-columns:repeat(var(--cmn),minmax(0,1fr));margin-top:16px;min-height:var(--cmh,0px)}}@media(min-width:760px){{.cmx .lbc.csub{{--cmn:var(--cmk)}}}}'
 css+='.cmx .cpk{padding-top:var(--cmpk,0px)}.cmx .cpk>details.dd>summary{box-sizing:border-box;min-height:var(--cmh,0px)}'
 css+='.cmx .cpn>.mcard.chead{margin-top:16px;box-sizing:border-box;min-height:var(--cmh,0px)}.cmx .cs-ov>.mtgs{margin:16px 0 0;min-height:var(--cmh,0px)}.cmx .lbc.csub label{line-height:round(up,1.4em,1px)}'
 css+='.cmx .cpn>.cs-pl>.cpg{margin-top:16px}.cmx .cpn>.cs-pl>.cpl{padding-top:var(--cmph,0px)}.cmx .mtg>.mtw:not(:has(.pav)){min-height:18px}'

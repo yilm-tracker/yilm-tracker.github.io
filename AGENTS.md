@@ -117,5 +117,5 @@ Where `DESIGN.md` (or `retro/RETRO.md` for Retro) conflicts with `CLAUDE.md` abo
   - Every handoff doc opens with a **`Working model`** section repeating the standing model (translator/builder model policy, parallel only on separate files, ships one at a time), so it never depends on Nicklaus restating it.
   - The opening message only needs to name the handoff doc.
 - **Keep the chat light:** Builders put their report in their final message (never write handoffs, briefs or results into the two public tracker repos); check-in replies stay to a few lines.
-- **Always end with `On your plate`:** End every update with an **`On your plate`** section covering open questions, checks, and what is coming next.
+- **Always end with `at-bat` and `on deck`:** End every update with two sections: `### at-bat` (only items actionable right now requiring Nicklaus's direct response, decision, approval, or sign-off; write `None` if nothing needs a response yet) and `### on deck` (upcoming pipeline items, work in flight, or lightweight heads-ups that do not need a response yet).
 - **Copyable blocks:** Put anything Nicklaus needs to copy (messages, prompts) in a fenced code block. When changing part of a prompt, give the **full updated text** in one code block.
