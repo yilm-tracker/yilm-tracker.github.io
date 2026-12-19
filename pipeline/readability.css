@@ -970,7 +970,7 @@ header:has(h1.yh) .clock{grid-row:1!important;align-self:end}header:has(h1.yh) h
 .dvb i.up{border-radius:0 3px 3px 0!important;box-shadow:inset 0 0 0 1px rgba(10,60,40,.55)!important}
 .dvb i.dn{border-radius:3px 0 0 3px!important;box-shadow:inset 0 0 0 1px rgba(90,15,25,.55)!important}
 /* 2026-11-03: panel frames darker than the page (as on the YILM site), not lighter: 2px in --frame */
-.board,.cmx,.lbx,.mux,.posx,.rox,.sxc,.dfr,.dfo,.dfg,.dtp,.tch,.trc,.tqhero,.tqhr,.tqk,.ptq,.wrt,.thk{border:2px solid var(--frame)!important}
+.board,.cmx,.lbx,.mux,.posx,.rox,.sxc,.dfr,.dfo,.dfg,.dtp,.tch,.trc,.tqhero,.tqhr,.tqk,.wrt,.thk{border:2px solid var(--frame)!important}
 /* Stats tables: alternating row shade runs edge to edge of the panel (no inset, no rounded ends) */
 .pt>.pr,.sxt>.sxr{margin-left:-12px;margin-right:-12px;padding-left:12px;padding-right:12px;border-radius:0}
 @media (min-width:1100px){.posx .pt>.pr{margin-left:-22px;margin-right:-22px;padding-left:22px;padding-right:22px}}
@@ -1695,12 +1695,14 @@ html:not(.retro) .cmx .mtgs:has(.mtf)>.mtg:not(:has(>.mtf)):not(#_){justify-cont
    Gaps leave each shadow 6px+ of clear ground: Leaderboards / Stats 8px as they were, Players 6 -> 7px; the week strip's grid is in
    th_build.py (values below). A new key row joins the selector lists, never a copy. */
 html:not(.retro) :is(.cmx .lbc.csub,.pane-lb .lbc,.lbc.sxnav,.plx .lbc.plc,.thx2 .tqwk) label:not(#_),html:not(.retro) .wrx .wpf>.wpb:not(#_){box-shadow:var(--sh-hard)!important}
-html:not(.retro) :is(.pane-lb .lbc,.lbc.sxnav,.plx .lbc.plc) label:not(#_),html:not(.retro) .wrx .wpf>.wpb:not(#_),html:not(.retro) .wrx .wq:not(#_){border-radius:10px}
-/* WQ-1 (2026-12-18): The Wire's search box .wq left the 2px frame list (Paper Trail's .ptq stays in it), so wire_build.py's 1px frame
-   in the keys' frame colour; the 10px corner above. Its outer top / bottom = the RANK switch track's: no vertical padding, so the
-   box's own height is under the track's and the row (.wrc, align-items:stretch) takes the track's height; 3px under the text centres
-   IBM Plex Sans ink in WebKit (retro: 2px, theme.css). No focus indicator (Nicklaus, 2026-12-18). */
-.wrx .wq:not(#_){padding:0 13px 3px;align-self:stretch}
+html:not(.retro) :is(.pane-lb .lbc,.lbc.sxnav,.plx .lbc.plc) label:not(#_),html:not(.retro) .wrx .wpf>.wpb:not(#_),html:not(.retro) .wq:not(#_){border-radius:10px}
+/* WQ-1 (2026-12-18) / PTQ-1 (2026-12-19): search boxes (.wrx .wq and Paper Trail's .wq.ptq) left the 2px frame list, so wire_build.py's 1px frame
+   in the keys' frame colour; the 10px Classic corner above. On The Wire, outer top / bottom = the RANK switch track's (align-self:stretch
+   in .wrc); on Paper Trail, .ptq is 34px (whole-CSS-px match to 34.375px). Shared 0 13px 3px padding centres IBM Plex Sans ink in WebKit
+   (retro: 2px on .wrx .wq, 1.25px on .ptq in theme.css). No focus indicator (Nicklaus, 2026-12-18). */
+.wq:not(#_){padding:0 13px 3px}
+.wrx .wq:not(#_){align-self:stretch}
+.ptq:not(#_){height:34px}
 html:not(.retro) :is(.pane-lb .lbc,.lbc.sxnav,.plx .lbc.plc) label:not(#_),html:not(.retro) .wrx .wpf>.wpb:not(#_){display:block;text-align:center;align-content:center;box-sizing:border-box;height:33px;padding-top:0;padding-bottom:0;line-height:1;text-box:trim-both cap alphabetic}
 html:not(.retro) :is(.pane-lb .lbc,.lbc.sxnav) label:not(#_){padding-left:calc(var(--kp,12px) + var(--kix,.06em) / 2);padding-right:calc(var(--kp,12px) - var(--kix,.06em) / 2)}
 html:not(.retro) .plx .lbc.plc label:not(#_),html:not(.retro) .wrx .wpf>.wpb:not(#_){text-indent:var(--kix,.06em)}
