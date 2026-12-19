@@ -69,7 +69,7 @@ html_=(f'<section class="wrx" aria-labelledby="wrh"><div class="posh"><b id="wrh
   """<script>(function(){const X=document.querySelector('.wrx');if(!X)return;const L=X.querySelector('.wrl'),R=[...L.children],M=X.querySelector('.wmore');let pos='ALL',k=0,q='';const FLX=['RB','WR','TE'];
 const sv=r=>r._s||(r._s=r.dataset.s.split(',').map(Number));
 function draw(){const v=R.filter(r=>(pos==='ALL'||r.dataset.p===pos||(pos==='FLX'&&FLX.includes(r.dataset.p)))&&(!q||r.dataset.n.includes(q))).sort((a,b)=>sv(b)[k]-sv(a)[k]||sv(b)[0]-sv(a)[0]);
-R.forEach(r=>r.hidden=true);v.slice(0,50).forEach((r,i)=>{r.hidden=false;r.style.order=i});M.textContent=v.length?(v.length>50?'Top 50 of '+v.length:v.length+' players'):'No players';X.classList.toggle('wk3',k===3);fit()}
+R.forEach(r=>r.hidden=true);v.slice(0,50).forEach((r,i)=>{r.hidden=false;r.style.order=i});M.textContent=v.length?(v.length>50?'Top 50 of '+v.length:v.length+(v.length===1?' player':' players')):'No players';X.classList.toggle('wk3',k===3);fit()}
 // the name is a shrinking flex item (min-width:0): a long name overflows its own box into the team tag while the row never overflows,
 // so the test is the name's own overflow as well as the row's (2026-11-13: Chris Rodriguez Jr. ran 0.88px into his tag at 360P)
 function fit(){X.querySelectorAll('.wrr:not([hidden]) .wn').forEach(n=>{n.textContent=n.dataset.f;n.style.fontSize='';const b=n.parentElement,ov=()=>n.scrollWidth>n.clientWidth+.5||b.scrollWidth>b.clientWidth+.5;if(ov())n.textContent=n.dataset.s;let f=parseFloat(getComputedStyle(n).fontSize);while(ov()&&f>11){f-=.5;n.style.fontSize=f+'px'}})}
@@ -103,7 +103,7 @@ css="""
 .wpb.on{background:var(--pc,var(--chalk));color:var(--ink);border-color:transparent}
 .wpb.on[style*="--pc"]{background:color-mix(in srgb,var(--pc) 82%,#0b0e14);color:#0b0e14}
 .wq{flex:1 1 180px;min-width:0;font:500 15px var(--body);color:var(--chalk);background:var(--deck);border:1px solid var(--line);border-radius:9px;padding:9px 12px;box-shadow:var(--sh-hard);outline:none}
-.wq::placeholder{color:var(--steel)}.wq:focus{border-color:var(--line-strong)}
+.wq::placeholder{color:var(--steel)}
 .wrt{background:var(--deck);border:1px solid var(--line);border-radius:14px;box-shadow:var(--sh-hard);overflow:hidden}
 .wrhd,.wrr{display:grid;grid-template-columns:44px minmax(0,1fr) 54px 42px 40px;column-gap:8px;align-items:center;padding-right:12px}
 .wrhd{align-items:end;padding-top:10px;padding-bottom:8px;border-bottom:1px solid var(--line-strong);font:700 11px/1 var(--display);letter-spacing:.08em;text-transform:uppercase;color:var(--label)}
