@@ -27,9 +27,9 @@ def build(S,GAMES,win,winp,PT,SHORT,seed,e,tone,final=None,av=lambda t:'',live=N
     def team(t,w,won,pct=None,bye=False,played=True,fin=None):
         fin=final if fin is None else fin   # PD-2: a played game is drawn as in the final state (no projection, no %)
         a=av(t);lg=f'<i class="av pba {a}" aria-hidden="true"></i>' if a else ''
-        if bye:sc,pj='',''
+        pts,prj,started=live(t,w) if live else (PT[(t,w)],None,True)
+        if bye and fin and not started:sc,pj='',''
         else:
-            pts,prj,started=live(t,w) if live else (PT[(t,w)],None,True)
             sc=f'<b class="pbs{"" if (started or fin) else " pbz"}">{pts:.1f}</b>'
             pj=('' if fin else f'<span class="pbp" title="{"Live projection" if started else "Projected"}">{_r1(prj):.1f}</span>') if prj is not None else ''
         wp=f'<span class="pbwp {"w" if pct>50 else "l" if pct<50 else ""}">{pct}%</span>' if pct is not None else ''
@@ -46,8 +46,9 @@ def build(S,GAMES,win,winp,PT,SHORT,seed,e,tone,final=None,av=lambda t:'',live=N
                    f'{team(a,w,(a==wn or not dec) and known(k,a),pa,played=dec,fin=dec)}<i class="pbd"></i>{team(b,w,(b==wn or not dec) and known(k,b),None if pa is None else 100-pa,played=dec,fin=dec)}</label>')
         return wn
     def bye(t,top):
+        bfin=bool(final) or done(t,t,15)
         box.append(f'<div class="pby" style="left:{X[0]};top:{top:.1f}px;width:{CW};height:{MH}px">'
-                   f'<div class="pbyt">{team(t,15,True,bye=True)}</div><span class="pbt pbe">Bye</span></div>')
+                   f'<div class="pbyt">{team(t,15,True,bye=True,fin=bfin)}</div><span class="pbt pbe">Bye</span></div>')
     def elbow(col,ya,yb,on_a,on_b,yn):
         """Sleeper-style: from the right edge of each feeder game across to the middle of the next column, then
         down (or up) into the top (or bottom) of the next game; the winner's line is lit"""
@@ -132,7 +133,7 @@ def build(S,GAMES,win,winp,PT,SHORT,seed,e,tone,final=None,av=lambda t:'',live=N
          '.pbc.up{border-top-width:2px;border-right-width:2px;border-top-right-radius:10px}.pbc.hz{border-top-width:2px}'
          '.pbc.dn{border-bottom-width:2px;border-right-width:2px;border-bottom-right-radius:10px}'
          '.rkey{display:flex;justify-content:center;flex-wrap:wrap;gap:4px 14px;margin-top:10px;font-size:11.5px;color:var(--steel)}.rkey span{display:inline-flex;align-items:center;white-space:nowrap}.rk-l{display:inline-block;width:16px;height:2px;border-radius:1px;background:var(--chalk);margin-right:6px}'
-         '.pbc.on{border-color:var(--chalk)}.pbm .pbs.pbz{color:var(--text-dim);font-weight:600}'
+         '.pbc.on{border-color:var(--chalk)}:is(.pbm,.pbyt) .pbs.pbz{color:var(--text-dim);font-weight:600}'
          # BK-1 (2026-12-03): readability.css's 2026-11-03 border cleanup (body *:not(.ch)...{border-color:var(--frame)!important},
          # specificity 0,7,1) painted every connector --frame (1.12:1 on YILM's ground) and never lit the path. The elbows are data
          # graphics drawn with borders, not borders (DESIGN.md §2.15 broken on purpose): unlit --bk-line, lit --chalk (the key's line).

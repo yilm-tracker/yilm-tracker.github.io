@@ -127,7 +127,7 @@ def _rkrow(lab,ra,rb):
     t=lambda r:tone(r)   # FR-2f: main's chip tone classes (gold / g / b / last) carried onto the figures
     sp=lambda r,o:f'<span class="{" ".join(x for x in (("up" if r<o else ""),t(r)) if x)}">{r}</span>'
     return f'<div class="mcmp"><div class="mcr mrk">{sp(ra,rb)}<em>{lab}</em>{sp(rb,ra)}</div></div>'
-def card(a,b,w=None,rn=None):
+def card(a,b,w=None,rn=None,bye=False):
     """w: a future week (2026-11-13): that week's byes, the season sim's game and the set lineup's home / road count.
     rn (MU-15): the playoff round of the live week PW's game ("Week 16 · Semi Final" in the header); the pre-game rows are the
     bracket card's (Best lineup / Win chance, _pwin), dropped once either team has started (OC-1 / PD-4b-b)"""
@@ -141,24 +141,25 @@ def card(a,b,w=None,rn=None):
     on=w is None and _gst(a,b)   # WP-3: the live week's game has started (_gst, live.js's rule)
     if rn is None and not on:ma,mb,pw=_pre(a,b) if w is None else _fsim(a,b,w);pa=round(pw*100);pb=100-pa
     rows=(([] if on else [('Sim pts',f'{ma:.1f}',f'{mb:.1f}',ma,mb),('Sim win',f'{pa}%',f'{pb}%',pa,pb)]) if rn is None else
-          [] if _gst(a,b) else [('Best lineup',f'{_bpt(a):.1f}',f'{_bpt(b):.1f}',_bpt(a),_bpt(b)),('Win chance',f'{_pwin(a,b)}%',f'{100-_pwin(a,b)}%',_pwin(a,b),100-_pwin(a,b))])+[
+          [] if _gst(a,b) else [('Best lineup',f'{_bpt(a):.1f}',f'{_bpt(b):.1f}',_bpt(a),_bpt(b))]+([] if bye else [('Win chance',f'{_pwin(a,b)}%',f'{100-_pwin(a,b)}%',_pwin(a,b),100-_pwin(a,b))]))+[
           ('PF / wk',f'{T[a][5]:.1f}',f'{T[b][5]:.1f}',T[a][5],T[b][5]),
           ('PF rank',f'#{T[a][4]}',f'#{T[b][4]}',-T[a][4],-T[b][4]),
           ('All-play',f'{T[a][10]}-{T[a][11]}',f'{T[b][10]}-{T[b][11]}',T[a][10],T[b][10]),
-          ('Every-week H2H',*(lambda w,l:(f'{w}-{l}',f'{l}-{w}',w,l))(sum(p[2]>q[2] for p,q in zip(WK[a],WK[b])),sum(p[2]<q[2] for p,q in zip(WK[a],WK[b])))),
+          *([] if bye else [('Every-week H2H',*(lambda w,l:(f'{w}-{l}',f'{l}-{w}',w,l))(sum(p[2]>q[2] for p,q in zip(WK[a],WK[b])),sum(p[2]<q[2] for p,q in zip(WK[a],WK[b]))))]),
           ('Luck',f'{T[a][12]:+.2f}',f'{T[b][12]:+.2f}',None,None),
           *([] if rn else [('On bye',str(len(byes(a,wk))),str(len(byes(b,wk))),-len(byes(a,wk)),-len(byes(b,wk)))]),   # MU-15: no NFL byes in Weeks 15-17
           (HRLAB,*[hrval(hr_count(X['st']),hr_count(optimal(_rpool(X)))) for X in (_lux(a,w),_lux(b,w))],None,None)]
+    if bye:rows=[(l,x,y,None,None) for l,x,y,_,_ in rows]
     cmp=''.join(f'<div class="mcr{" msim" if w is None and l in _SIML else ""}"><span class="{"up" if va is not None and va>vb else ""}">{x}</span><em>{l}</em><span class="{"up" if va is not None and vb>va else ""}">{y}</span></div>' for l,x,y,va,vb in rows)
     if w is None and rn is None and not on:   # WP-3b: the SIM SUB row under Sim win (a starter projected 0 that the sim filled)
         sr=_ssub(a,b)
         if sr:i=cmp.index('<em>Sim win</em>');j=cmp.index('</div>',i)+6;cmp=cmp[:j]+sr+cmp[j:]
     hd=f'Week {wk}{" · "+rn if rn else ""}'
     lv=w is None   # WP-3c (Nicklaus 2026-12-11): "· Live" while started and not final (as the finished card's "· Final"); live.js keeps it
-    prev=[x for x in WK[a] if FULL[x[1]]==b]
+    prev=[] if bye else [x for x in WK[a] if FULL[x[1]]==b]
     pv=''.join(f'<div class="mprev">Week {x[0]}: <b class="{"w" if x[2]>x[3] else "l"}"{_hab(a if x[2]>x[3] else b)}>{e(a) if x[2]>x[3] else e(b)}</b> won {max(x[2],x[3]):.1f}–\u2060{min(x[2],x[3]):.1f}</div>' for x in prev)
-    return (f'<div class="mcard{" mstd" if on else ""}"{f' data-lv="{e(hd)}"' if lv else ""}><div class="mch"><span>{hd}{" · Live" if lv and on and not _mdone(a,b) else ""}</span></div>'
-            f'<div class="mvs">{sa}<span class="mv2">vs</span>{sb}</div><div class="mcmp">{cmp}</div>{_mft(pv+("" if rn else f'<div class="mbys"><div class="mbh">On bye</div>{ba}{bb}</div>'))}</div>')
+    return (f'<div class="mcard{" byec" if bye else ""}{" mstd" if on else ""}"{f' data-lv="{e(hd)}"' if lv else ""}><div class="mch"><span>{hd}{" · Live" if lv and on and not _mdone(a,b) else ""}</span></div>'
+            f'<div class="mvs">{sa}<span class="mv2">{"bye" if bye else "vs"}</span>{sb}</div><div class="mcmp">{cmp}</div>{_mft(pv+("" if rn else f'<div class="mbys"><div class="mbh">On bye</div>{ba}{bb}</div>'))}</div>')
 def sched(t):
     o=['<div class="msh"><span>Results</span></div>'];ww=wl=0
     for x in WK[t]:
@@ -350,7 +351,7 @@ def lcell(p,side,es=''):
     return (f'<span class="cn {side}{" hbx" if hb else ""}"{cg}>{sq}{flg}<span class="cnm"><b><span title="{tt}" aria-label="{_psl}{e(name)}"{_psa}>{e(nm)}</span>{mk}{ij}</b>'
             f'<small><span class="gp{" fin" if done else ""}"{dt}>{st}</span></small></span>{hb}</span>'+
             (f'<span class="cv {side} act"{dp}><span class="fs {"up" if act>=proj else "dn"}" title="Projected {_pjf(proj)}"><em class="fdf">{_dif(act,proj)}</em>{v:.1f}{_pjl(proj)}</span></span>' if done and not _nbx(proj,act) and not _nog(p,proj,act) else
-             f'<span class="cv {side} act"><span class="fs lv" title="Projected {_pjf(proj)}"><em class="fdf"></em>{_r1(act):.1f}{_pjl(proj)}</span></span>' if _lvr(p) else   # PD-4b: a rebuild-only panel prints the in-progress cell live.js writes in Matchups (class act, f1 = _r1)
+             f'<span class="cv {side} act"{dp}><span class="fs lv" title="Projected {_pjf(proj)}"><em class="fdf"></em>{_r1(act):.1f}{_pjl(proj)}</span></span>' if _lvr(p) else   # in-progress cell with live points at build time (carries dp hooks in Matchups so live.js still patches it)
              f'<span class="cv {side} pjc"{dp}><span class="fs pj"><em class="fdf"></em>&nbsp;{_pjl(proj,_nog(p,proj,act))}</span></span>'))
 def _stc(lab,st,na,nb):
     """A slate strip chip. FL-1b: a time with a short form ("8:20 PM" -> "8:20p", the lineup game line's luShort string) carries
@@ -365,9 +366,8 @@ def _nbx(proj,act):
     colour), not "+0.0" in the green box; with points it keeps the final box. live.js apply() writes the same."""
     return _XB[0] and not proj and not act
 def _lvr(p):
-    """PD-4b: a row of a rebuild-only Playoffs panel (_NH) whose game is in progress now (the week file's live list): shown with
-    its points so far, as live.js shows it in Matchups (in Matchups the build prints the not-started cell and live.js patches it)"""
-    return _NH[0] and bool(p[6]) and not lval(p)[1] and p[3] in LIVEG and _pw(p)==W
+    """In-progress player row (the week file's live list): renders its live points so far at build time in both Matchups and Playoffs."""
+    return bool(p[6]) and not lval(p)[1] and p[3] in LIVEG and _pw(p)==W
 def _nog(p,proj,act):
     """MU-15c (approved 2026-12-09): a row with no game this week (no opponent), no projection and 0 points = the not-started cell with "–" (FL-1's
     _nbx rule for band rows, extended to starters). live.js never sees it: the cell carries no data-p (no game), so apply() skips it"""
@@ -391,9 +391,13 @@ def lrow(pa,pb,slot,es=('','')):
     if pa and pb:
         va,vb=lval(pa)[0],lval(pb)[0];w=' wa' if va>vb+1e-9 else ' wb' if vb>va+1e-9 else ''
     def sl(p,side):
-        if _emp(p):return ''
-        if p and not lval(p)[1] and (p[10] if len(p)>10 else W)==W and p[6] and not _NH[0]:return f'<span class="slz sl{side}" data-sp="{p[0]}" data-pos="{p[1]}"></span>'
-        if not p or not (lval(p)[1] or _lvr(p)):return ''   # PD-4b: an in-progress row of a rebuild-only panel takes its stat line so far (live.js fills Matchups')
+        if _emp(p) or not p:return ''
+        if not lval(p)[1] and (p[10] if len(p)>10 else W)==W and p[6] and not _NH[0]:
+            if _lvr(p):
+                t=_sl(W,p[0],p[1])
+                if t:return f'<span class="sln sl{side}" data-sp="{p[0]}" data-pos="{p[1]}">{t}</span>'
+            return f'<span class="slz sl{side}" data-sp="{p[0]}" data-pos="{p[1]}"></span>'
+        if not (lval(p)[1] or _lvr(p)):return ''
         t=_sl(p[10] if len(p)>10 else W,p[0],p[1])
         return f'<span class="sln sl{side}">{t}</span>' if t else ''
     def dx(p,side):
@@ -448,7 +452,7 @@ def _slcard(S,R):
     sw=max(map(len,P[0]|P[1]))>=5 and max(map(len,J))>=7 and C and max(map(len,C))>=5   # widest figures (e.g. 171.2 / (118.2) / +52.9): narrow-screen fallback b
     gh=grp('a','','','',1)   # the Running total group's slots, empty: the Needs row's grid copy
     return out,f'<b class="slw" aria-hidden="true">{gh}</b>'*2,(' data-sw' if sw else '')
-def sview(sa,sb,sid_a=None,sid_b=None,fut=False):
+def sview(sa,sb,sid_a=None,sid_b=None,fut=False,bye=False):
     """Starters grouped by slate. sa/sb: player lists (None allowed). Shows per-slate actual (projected) and running totals."""
     groups={}
     for side,L in (('a',sa),('b',sb)):
@@ -469,7 +473,7 @@ def sview(sa,sb,sid_a=None,sid_b=None,fut=False):
         g=groups[k]
         if g['lab']=='No game':return 'Bye'
         dn=[lval(p)[1] for p in g['a']+g['b']]
-        return 'Final' if all(dn) else ('Live' if any(dn) or any(_lvr(p) for p in g['a']+g['b']) else 'Upcoming')   # _lvr: PD-4b panels only
+        return 'Final' if all(dn) else ('Live' if any(dn) or any(_lvr(p) for p in g['a']+g['b']) else 'Upcoming')
     STS={k:_st(k) for k in KS}
     CUR=next((k for k in KS if STS[k] not in('Final','Bye')),None)   # None: every slate finished
     if fut:CUR=()   # a projected week (Matchups future weeks 2026-11-13, Playoffs 2026-11-14): no current slate, every slate is later (no need line, running total "– (proj)")
@@ -480,6 +484,7 @@ def sview(sa,sb,sid_a=None,sid_b=None,fut=False):
     def _after(L,k):   # a starter with a game in a slate after k (as things stood when k ended: fixed once k is finished)
         return any(p and p[6] and _slk(p)>k and STS[_slk(p)]!='Bye' for p in L)
     def need_row(k,gh=''):
+        if bye:return ''
         cell=['','']
         st=STS[k]
         if st=='Bye' or (CUR is not None and k>CUR):d=None              # later slates and No game: empty line
@@ -494,7 +499,7 @@ def sview(sa,sb,sid_a=None,sid_b=None,fut=False):
         g=groups[k]
         for sd in 'ab':g[sd].sort(key=lambda p:(_PO.get(p[1],9),-p[4]))
         st=STS[k]
-        xa=sum(p[5] for p in g['a'] if lval(p)[1] or _lvr(p));xb=sum(p[5] for p in g['b'] if lval(p)[1] or _lvr(p))   # _lvr: points so far, PD-4b panels only
+        xa=sum(p[5] for p in g['a'] if lval(p)[1] or _lvr(p));xb=sum(p[5] for p in g['b'] if lval(p)[1] or _lvr(p))
         ja=sum(p[4] for p in g['a']);jb=sum(p[4] for p in g['b'])
         ca+=xa;cb+=xb;pa+=ja;pb+=jb
         da=[p for p in g['a'] if lval(p)[1]];db=[p for p in g['b'] if lval(p)[1]]
@@ -510,7 +515,7 @@ def sview(sa,sb,sid_a=None,sid_b=None,fut=False):
         _lt=CUR is not None and (st=='Bye' or k>CUR)   # later slate, and No game until every slate is Final: no actual, no margin (as the SLATE row of an upcoming slate)
         ((h1a,h1b),(h2a,h2b)),gh,sw=_slcard([(f"{xa:.1f}" if started else "–",f"{ja:.1f}",dl(sda)),(f"{xb:.1f}" if started else "–",f"{jb:.1f}",dl(sdb))],
             [("–",f"{pa:.1f}",""),("–",f"{pb:.1f}","")] if _lt else [(f"{ca:.1f}",f"{pa:.1f}",dl(rda[0] if rda[1] else None)),(f"{cb:.1f}",f"{pb:.1f}",dl(rdb[0] if rdb[1] else None))])
-        o.append(f'<div class="slx sx-{st.lower()}"{sw}><div class="slg"><b>{g["lab"]}</b><em>{len(g["a"])}<u>·</u>{len(g["b"])} starters</em><i class="ss {st.lower()}">{st}</i></div><div class="mcr slh"><span class="{"up" if started and xa>xb else ""}">{h1a}</span><em>Slate</em><span class="{"up" if started and xb>xa else ""}">{h1b}</span></div>'
+        o.append(f'<div class="slx sx-{st.lower()}"{sw}><div class="slg"><b>{g["lab"]}</b><em>{len(g["a"])}<u>·</u>{len(g["b"])} starters</em><i class="ss {st.lower()}">{st}</i></div><div class="mcr slh"><span class="{"up" if not bye and started and xa>xb else ""}">{h1a}</span><em>Slate</em><span class="{"up" if not bye and started and xb>xa else ""}">{h1b}</span></div>'
                  +f'<div class="mcr slc"><span>{h2a}</span><em>Running total</em><span>{h2b}</span></div>'+need_row(k,gh))
         for i in range(max(len(g['a']),len(g['b']))):
             x=g['a'][i] if i<len(g['a']) else None;y=g['b'][i] if i<len(g['b']) else None;r=lrow(x,y,'')
@@ -577,7 +582,7 @@ def xbands(rows):
         try:o+=f'<div class="msh lbh"><b>{lab}</b><i></i><small>{note}</small></div>'+''.join(_xr(lrow(ra[k] if k<len(ra) else None,rb[k] if k<len(rb) else None,'')) for k in range(max(len(ra),len(rb))))
         finally:_XB[0]=False
     return o
-def optblock(sa,sb,pool_a,pool_b,ta,tb,proj=False,bhead='',bkeep=lambda p:True,bsl='',fut=False,xb=''):
+def optblock(sa,sb,pool_a,pool_b,ta,tb,proj=False,bhead='',bkeep=lambda p:True,bsl='',fut=False,xb='',bye=False):
     oa,ob=optimal(pool_a),optimal(pool_b)
     sid_a={p[0] for p in sa};sid_b={p[0] for p in sb}
     va=sum(lval(p)[0] for p in oa if p);vb=sum(lval(p)[0] for p in ob if p)
@@ -585,7 +590,7 @@ def optblock(sa,sb,pool_a,pool_b,ta,tb,proj=False,bhead='',bkeep=lambda p:True,b
     flip=(va>vb)!=(ta>tb)
     sg=lambda d:('+' if d>=0 else '−')+f'{abs(d):.1f}'
     res=f'<div class="mcr ltot2"><span>{sg(va-ta)}</span><em>Points gained</em><span>{sg(vb-tb)}</span></div>'
-    o=[f'<div class="mcr ltot"><span class="{"up" if va>vb else ""}">{va:.1f}</span><em>{lab}</em><span class="{"up" if vb>va else ""}">{vb:.1f}</span></div>',
+    o=[f'<div class="mcr ltot"><span class="{"up" if not bye and va>vb else ""}">{va:.1f}</span><em>{lab}</em><span class="{"up" if not bye and vb>va else ""}">{vb:.1f}</span></div>',
        ptsrow(sa,sb,False),res]
     o.append('<div class="lpv">')
     for i,(x,y) in enumerate(zip(oa,ob)):
@@ -593,7 +598,7 @@ def optblock(sa,sb,pool_a,pool_b,ta,tb,proj=False,bhead='',bkeep=lambda p:True,b
         if x and x[0] not in sid_a:r=_swp(r,'a')
         if y and y[0] not in sid_b:r=_swp(r,'b')
         o.append(r)
-    sv=sview([x for x in oa if x],[y for y in ob if y],sid_a,sid_b,fut)
+    sv=sview([x for x in oa if x],[y for y in ob if y],sid_a,sid_b,fut,bye=bye)
     o.append('</div>'+sv)
     oid_a={p[0] for p in oa if p};oid_b={p[0] for p in ob if p}
     ba=sorted([p for p in pool_a if p[0] not in oid_a and (bkeep(p) or p[0] in sid_a)],key=lambda p:-lval(p)[0])
@@ -607,15 +612,15 @@ def optblock(sa,sb,pool_a,pool_b,ta,tb,proj=False,bhead='',bkeep=lambda p:True,b
 # component without live.js hooks (no data-r on the Points band, no data-p / data-j / data-x / data-t on the rows, no empty
 # stat-line slot data-sp), so the panel is rebuild-only and live.js never patches it
 _NH=[False]
-def lineups(a,b,w=None,ctl=None):
+def lineups(a,b,w=None,ctl=None,bye=False):
     """w: a future week (2026-11-13): the set lineup re-projected for week w (_fx), the Playoffs builder's note line, no
     data-r / data-p hooks (live.js never touches it), every slate a later slate.
     ctl (PD-4b): the Playoffs control rows; the current week's lineups (W, LW) built for the opened bracket game panel, no hooks"""
-    if ctl is None:return _lineups(a,b,w)
+    if ctl is None:return _lineups(a,b,w,bye=bye)
     _NH[0]=True
-    try:return _lineups(a,b,w,ctl)
+    try:return _lineups(a,b,w,ctl,bye=bye)
     finally:_NH[0]=False
-def _lineups(a,b,w=None,ctl=None):
+def _lineups(a,b,w=None,ctl=None,bye=False):
     A,B=_lux(a,w),_lux(b,w)
     A,B=dict(A,st=_es(A['st'])),dict(B,st=_es(B['st']))   # empty slots carry their slot label (brief ES-1); data unchanged
     nn=lambda L:[p for p in L if p]
@@ -624,7 +629,7 @@ def _lineups(a,b,w=None,ctl=None):
     note='boxed = final · grey = projected' if w is None else f'set lineup = starters as set in Sleeper now · {_FL.src(w)}'
     hdr=f'<div class="msh lsh">Lineups</div>{CTL([(VSW,'Order','Lineup',LSW),(LDW,'Stats','Rank',RKW),(LCW,'Colors','','')] if ctl is None else ctl)}<div class="lnote">{note}</div>'
     o=[ptsrow(nn(A['st']),nn(B['st']),True,*((RID[a],RID[b]) if w is None and ctl is None else (None,None)))]
-    o+=['<div class="lpv">']+[lgs(lrow(pa,pb,sl if sl!='FLEX' else 'FLX',(_SL(i),)*2),i) for i,(pa,pb,sl) in enumerate(zip(A['st'],B['st'],SLOTS))]+['</div>',sview(nn(A['st']),nn(B['st']),fut=w is not None)]
+    o+=['<div class="lpv">']+[lgs(lrow(pa,pb,sl if sl!='FLEX' else 'FLX',(_SL(i),)*2),i) for i,(pa,pb,sl) in enumerate(zip(A['st'],B['st'],SLOTS))]+['</div>',sview(nn(A['st']),nn(B['st']),fut=w is not None,bye=bye)]
     keep=lambda p:_TAG.get(p[0],'')=='' and (p[4]>0 or (p[3] in DONEG and p[5]>0))   # IR / taxi never on Bench (brief Q2; a finished IR / taxi player with points used to be)
     bn=lambda X:sorted([p for p in X['bn'] if keep(p)],key=lambda p:-lval(p)[0])
     ba,bb=bn(A),bn(B)
@@ -636,10 +641,11 @@ def _lineups(a,b,w=None,ctl=None):
               (lambda tag:tuple([_FL.mp(q,w) for q in _FL.held(t,w,tag)] for t in (a,b))))
     o.append(xb)
     pool=lambda X:[p for p in nn(X['st']) if not _emp(p)]+[p for p in X['bn'] if _TAG.get(p[0],'') not in('IR','TX') and (p[4]>0 or p[5]!=0)]
-    return ('<div class="lus">' if w is None else f'<div class="lus" data-fw="{w}">')+hdr+'<div class="lus-a">'+''.join(o)+'</div>'+optblock(nn(A['st']),nn(B['st']),pool(A),pool(B),ta,tb,True,BH_CUR,keep,'BN',w is not None,xb)+'</div>'
-def panel(i,a,b,w=None,rn=None):
+    da=(f' data-fw="{w}"' if w is not None else '')+(' data-bye="1"' if bye else '')
+    return f'<div class="lus"{da}>'+hdr+'<div class="lus-a">'+''.join(o)+'</div>'+optblock(nn(A['st']),nn(B['st']),pool(A),pool(B),ta,tb,True,BH_CUR,keep,'BN',w is not None,xb,bye=bye)+'</div>'
+def panel(i,a,b,w=None,rn=None,bye=False):
     m,k=(f'mup-{i}',f'mt{i}') if w is None else (f'fwp{w}-{i}',f'mt{w}-{i}')
-    return (f'<div class="mup {m}">{lineups(a,b,w)}{card(a,b,w,rn)}'
+    return (f'<div class="mup {m}{" byem" if bye else ""}">{lineups(a,b,w,bye=bye)}{card(a,b,w,rn,bye=bye)}'
             f'<input type="radio" name="{k}" id="{k}a" class="lr msa" checked><input type="radio" name="{k}" id="{k}b" class="lr msb">'
             f'<div class="msw"><label for="{k}a"{_fab(a)}>{e(a)}</label><label for="{k}b"{_fab(b)}>{e(b)}</label></div>'
             f'<div class="msch msch-a">{sched(a)}</div><div class="msch msch-b">{sched(b)}</div></div>')
@@ -689,9 +695,14 @@ def _ppair(w,mids):
         if frozenset((a,b)) not in sp and not any(a in g or b in g for g in sp):
             print(f'WARNING mu_build: Week {w} {a} v {b} ({"bracket" if (a,b) in bg else src}) has no Sleeper matchup; used',file=_sy.stderr)
     return out
+def _with_bye(G,bye2):
+    """BY-1: insert Week 15 'On bye' entry directly after Wild Card games when both bye teams exist."""
+    o=[(a,b,g,rn,False) for a,b,g,rn in G]
+    if len(bye2)!=2:return o
+    ix=next((i for i,x in enumerate(o) if x[2]!='Wild Card'),len(o))
+    return o[:ix]+[(bye2[0],bye2[1],'On bye','On bye',True)]+o[ix:]
 PG=_pgames(W,_ppair(W,{r:X.get('mid') for r,X in LW['out'].items()})) if PLW else None   # MU-15: the live playoff week's games (a, b, group, round); MU-16: pairs from the bracket
 if PG is not None:games=[(a,b) for a,b,g,rn in PG]
-radios=''.join(f'<input type="radio" name="mus" id="mu-{i}" class="lr"{" checked" if i==0 else ""}>' for i in range(len(games) or lg.N//2))
 def _rw(t,w):
     g=WK[t][:w];return f'{sum(x[2]>x[3] for x in g)}-{sum(x[2]<x[3] for x in g)}'
 def _pres(t,upto):
@@ -725,7 +736,7 @@ def nmx(t):
 try:
     import lg as _LG;_AVR={t:_LG.RID[t] for t,f in _LG.AV.items() if f}   # manager faces (leagues that have them)
 except Exception:_AVR={}
-def prow_(fr,a,b,ra,rb,ta,tb,va,vb,final=False,ca='',cb='',pa=None,ja=None,jb=None,fa='',fb='',oa=None,ob=None,done=False,cw=True,sdk=False,st=False):
+def prow_(fr,a,b,ra,rb,ta,tb,va,vb,final=False,ca='',cb='',pa=None,ja=None,jb=None,fa='',fb='',oa=None,ob=None,done=False,cw=True,sdk=False,st=False,bye=False):
     """MU-15: sdk = the chip is the regular-season seed on a finished playoff week (not the week score rank)"""
     """one game in the picker (about Sleeper's matchup-card height), two mirrored halves:
     1) face (if any); win chance under the pre-game projection (in brackets); live points with the live projection
@@ -733,27 +744,30 @@ def prow_(fr,a,b,ra,rb,ta,tb,va,vb,final=False,ca='',cb='',pa=None,ja=None,jb=No
     2) a bar: sim win chance this week, the result for a finished week
     3) the full team name   4) record, streak, last 5, seed"""
     if cw and not final and not st:done=False   # SM-1: a game that has not started is never Final (_mdone is true for two empty lineups)
-    fz=final or done;ua,ub=(va>vb,vb>va) if fz else (False,False)
+    fz=final or done;ua,ub=(False,False) if bye else ((va>vb,vb>va) if fz else (False,False))
     def half(t,r,tg,v,hi,rc,pj,fm,cl,pw,won,og):
         # SM-1: _tdone is true for a side with no set starters (all() of nothing), so "Final" waits for the started test (st); before
         # kickoff such a side prints the missing-figure dash on line 2 and "(–)" as its bracket figure
         ns=cw and not final and not st and not any(p and not _emp(p) for p in LW['out'][str(RID[t])]['st'])
         og,low=(pj,'Final') if final else (og,'Final' if (done or (cw and st and _tdone(t))) else '' if pj is None else f'{pj:.1f}')
         if ns:low='–'
-        if fz:lab,cls,wd=('Won','w',100) if won else ('Lost','l',100)
-        else:lab,cls,wd=(f'{pw}% win','w' if pw>50 else 'l' if pw<50 else 'e',pw)
+        if bye:g4w=''
+        else:
+            if fz:lab,cls,wd=('Won','w',100) if won else ('Lost','l',100)
+            else:lab,cls,wd=(f'{pw}% win','w' if pw>50 else 'l' if pw<50 else 'e',pw)
+            g4w=f'<span class="g4w"><span class="g4p {cls}">{lab}</span><span class="g4b"><i class="{cls}" style="width:{wd}%"></i></span></span>'
         av=f'<i class="av g4a av-{_AVR[t]}" aria-hidden="true"></i>' if t in _AVR else ''
         return (f'<span class="gs {cl}">'
                 f'<span class="g4t">{av}<i class="gsd {tone(r) if not final or sdk else ""}" title="{"Week score rank" if final and not sdk else "Seed"}">{r}</i><span class="g4o" title="Pre-game projection">{"" if og is None else "(–)" if ns else f"({og:.1f})"}</span>'
                 f'<span class="sc{" hi" if hi else ""}" data-r="{RID[t]}">{"–" if v is None else f"{v:.1f}"}</span>'
                 f'<span class="gpj{" fz" if low=="Final" else ""}" title="{"" if low=="Final" else "Live projection"}">{low}</span></span>'
-                f'<span class="g4w"><span class="g4p {cls}">{lab}</span><span class="g4b"><i class="{cls}" style="width:{wd}%"></i></span></span>'
+                f'{g4w}'
                 f'<b class="gn">{e(SHORT[t])}</b>'
                 f'<span class="gb"><span class="grc">{rc}</span><i class="stk {tg[:1].lower()}">{tg}</i><span class="gfm">{fm}</span></span></span>')
     # SM-1 (2026-12-17): no Sim chip in any state (before kickoff it repeated the projection, Nicklaus: "get rid of sim"); the centre
     # holds "vs" alone, where a started or finished tile already had it. st = the game has started (_gst = live.js's rule): mstd on
     # the label; before it the bracket figure .g4o is hidden (CSS, its space kept), so each side shows one projection (line 2)
-    return (f'<label for="{fr}" class="g4{" fin" if fz else ""}{" mstd" if st else ""}">{half(a,ra,ta,va,ua,ca,ja,fa,"gl",pa,ua,oa)}<span class="g4m"><i class="g4vs">vs</i></span>'
+    return (f'<label for="{fr}" class="g4{" byet" if bye else ""}{" fin" if fz else ""}{" mstd" if st else ""}">{half(a,ra,ta,va,ua,ca,ja,fa,"gl",pa,ua,oa)}<span class="g4m"><i class="g4vs{" g4by" if bye else ""}">{"BYE" if bye else "vs"}</i></span>'
             f'{half(b,rb,tb,vb,ub,cb,jb,fb,"gr",None if pa is None else 100-pa,ub,ob)}</label>')
 # In-week projection and win chance, the way Sleeper does them: finished players count their points, live players their
 # points plus the projection for the share of their game still to play (game clock), the rest their projection. Each team's
@@ -804,8 +818,9 @@ def _needchk(h,where):
     n=bad=0;mx=0.0;nf=0
     num=lambda x:float(x.replace('−','-'))
     h=re.sub(r'<b class="slw"[^>]*>.*?</b>','',h)   # the Needs row's hidden group copies (slate figures, SO-1)
-    sg=re.split(r'<div class="lus"((?: data-fw="\d+")?)>',h)
+    sg=re.split(r'<div class="lus"((?: data-fw="\d+")?(?: data-bye="1")?)>',h)
     for fw,lu in zip(sg[1::2],sg[2::2]):
+        if 'data-bye="1"' in fw:continue
         parts=lu.split('<div class="lus-o">',1)
         pj=fw or 'starters as set in Sleeper now' in lu[:3000]   # projected lineups (Matchups future weeks, Playoffs, 2026-11-14): no need figure
         if pj:   # every slate a later slate: need line empty, running total "– (proj)"
@@ -955,9 +970,10 @@ except Exception:_LUA={}
 def _gpk(G,lab,bye=()):
     """picker labels with a round strip before the first game of each round (playoff weeks only); bye = Week 15's byes (first strip)"""
     o='';g0=None
-    for i,(a,b,g,rn) in enumerate(G):
+    for i,it in enumerate(G):
+        a,b,g,rn=it[:4];isb=bool(it[4]) if len(it)>4 else False
         if g!=g0:o+=_pstrip(g,bye if g0 is None else ());g0=g
-        o+=lab(i,a,b)
+        o+=lab(i,a,b,isb)
     return o
 # ---------- SG-1 (2026-12-15, mock): a one-off side game in the live playoff week. pipeline/sidegame.json (BBP only; absent = nothing
 # built, output byte-identical) = {week, label, sides: [{name, teams, lineup: [[slot, player id, fantasy team]]}] x 2}. Each side's
@@ -1054,14 +1070,17 @@ def sgtile(i,A,B):
             f'{half(B,"sgb","gr",100-pw)}</label>')
 try:_OWNM=json.load(open(P+'owners.json',encoding='utf-8'))
 except Exception:_OWNM={}
+BYE2=_pbyes(W,PG) if PG is not None else []
+_PI=_with_bye(PG,BYE2) if PG is not None else None
+_NMU=(len(_PI) if _PI is not None else len(games))+(1 if SGX else 0)
+radios=''.join(f'<input type="radio" name="mus" id="mu-{i}" class="lr"{" checked" if i==0 else ""}>' for i in range(_NMU or lg.N//2))
 if PG is None:
     chips='<div class="mpk muc2" role="tablist" aria-label="Game">'+''.join(prow_(f'mu-{i}',a,b,seed(a),seed(b),streak(a),streak(b),_cur(a),_cur(b),False,rec(a),rec(b),_rbar(a,b),_pj(a),_pj(b),form(a),form(b),_pg(a),_pg(b),_mdone(a,b),st=_gst(a,b)) for i,(a,b) in enumerate(games))+'</div>'
 else:   # MU-15b live playoff week: the regular-season tile in every state (win bar _plw; no Sim chip since SM-1); streak and last 5 include
-        # the playoff weeks already played (_pstk / _pfm); a round strip before each round (_gpk)
-    chips='<div class="mpk muc2" role="tablist" aria-label="Game">'+_gpk(PG,lambda i,a,b:prow_(f'mu-{i}',a,b,seed(a),seed(b),_pstk(a,W-1),_pstk(b,W-1),_cur(a),_cur(b),False,rec(a),rec(b),_plw(a,b),_pj(a),_pj(b),_pfm(a,W-1),_pfm(b,W-1),_pg(a),_pg(b),_mdone(a,b),st=_gst(a,b)),_pbyes(W,PG))+(_pstrip(SGX['label'])+sgtile(len(games),*SGX['S']) if SGX else '')+'</div>'
-if SGX:radios+=f'<input type="radio" name="mus" id="mu-{len(games)}" class="lr">'   # SG-1: the side game's radio, after the real games'
-cur='' if FIN and PG is None else f'<div class="mwx mwx-{W}">'+radios+chips+''.join(panel(i,a,b,None,PG[i][3] if PG else None) for i,(a,b) in enumerate(games))+(f'<div class="mup mup-{len(games)} xgm">{sglineups(*SGX["S"])}{sgcard(*SGX["S"],SGX["label"])}</div>' if SGX else '')+'</div>'
-css=''.join(f'#mu-{i}:checked~.muc2 label[for="mu-{i}"]{{border-color:var(--chalk);box-shadow:inset 0 0 0 1px var(--chalk),var(--sh-hard)}}#mu-{i}:checked~.mup-{i}{{display:block}}' for i in range(len(games)+(1 if SGX else 0) or lg.N//2))   # MU-15b: no games (a past season's page) = main's rules; SG-1: + the side game
+        # the playoff weeks already played (_pstk / _pfm); a round strip before each round (_gpk); BY-1: On bye strip + tile after Wild Card
+    chips='<div class="mpk muc2" role="tablist" aria-label="Game">'+_gpk(_PI,lambda i,a,b,isb:prow_(f'mu-{i}',a,b,seed(a),seed(b),_pstk(a,W-1),_pstk(b,W-1),_cur(a),_cur(b),False,rec(a),rec(b),None if isb else _plw(a,b),_pj(a),_pj(b),_pfm(a,W-1),_pfm(b,W-1),_pg(a),_pg(b),_mdone(a,b),st=_gst(a,b),bye=isb),() if len(BYE2)==2 else BYE2)+(_pstrip(SGX['label'])+sgtile(len(_PI),*SGX['S']) if SGX else '')+'</div>'
+cur='' if FIN and PG is None else f'<div class="mwx mwx-{W}">'+radios+chips+(''.join(panel(i,a,b,None,rn,bye=isb) for i,(a,b,g,rn,isb) in enumerate(_PI)) if _PI is not None else ''.join(panel(i,a,b) for i,(a,b) in enumerate(games)))+(f'<div class="mup mup-{len(_PI)} xgm">{sglineups(*SGX["S"])}{sgcard(*SGX["S"],SGX["label"])}</div>' if SGX else '')+'</div>'
+css=''.join(f'#mu-{i}:checked~.muc2 label[for="mu-{i}"]{{border-color:var(--chalk);box-shadow:inset 0 0 0 1px var(--chalk),var(--sh-hard)}}#mu-{i}:checked~.mup-{i}{{display:block}}' for i in range(_NMU or lg.N//2))   # MU-15b: no games (a past season's page) = main's rules; SG-1: + the side game; BY-1: + On bye
 # ---------- historical weeks
 HS=json.load(open(P+'hist.json'));META=HS['m']
 def hp(sp,inj=None):
@@ -1081,27 +1100,28 @@ def hbench(A,B,ra=None,rb=None):
         S.append((sorted([p for p in rows if p[0] not in d],key=lambda q:-q[5]),d,rows))
     xb=xbands(lambda tag:tuple([p for p in R_ if d_.get(p[0])==tag] for _,d_,R_ in S)) if S[0][1] or S[1][1] else ''
     return S[0][0],S[1][0],xb
-def hlineups(A,B,ra=None,rb=None):
+def hlineups(A,B,ra=None,rb=None,bye=False):
     sa=_es([hp(x) for x in A[2].split(',')]);sb=_es([hp(x) for x in B[2].split(',')])
     ta,tb=A[1],B[1];pa,pb=sum(x[4] for x in sa),sum(x[4] for x in sb)
     hdr=f'<div class="msh lsh">Lineups</div>{CTL([(VSW,'Order','Lineup',LSW),(LDW,'Stats','Rank',RKW),(LCW,'Colors','','')])}<div class="lnote">green = beat projection · red = fell short</div>'
     o=[ptsrow(sa,sb)]
-    o+=['<div class="lpv">']+[lgs(lrow(x,y,''),i) for i,(x,y) in enumerate(zip(sa,sb))]+['</div>',sview(sa,sb)]
+    o+=['<div class="lpv">']+[lgs(lrow(x,y,''),i) for i,(x,y) in enumerate(zip(sa,sb))]+['</div>',sview(sa,sb,bye=bye)]
     ba,bb,xb=hbench(A,B,ra,rb)
     if ba or bb:
         o.append(BH_HIST)
         o+=[lrow(ba[k] if k<len(ba) else None,bb[k] if k<len(bb) else None,'') for k in range(max(len(ba),len(bb)))]
     o.append(xb)
-    return '<div class="lus">'+hdr+'<div class="lus-a">'+''.join(o)+'</div>'+optblock(sa,sb,[p for p in sa if not _emp(p)]+ba,[p for p in sb if not _emp(p)]+bb,ta,tb,False,BH_HIST,xb=xb)+'</div>'
-def pcard(w,a,b,A,B,rn):
+    return ('<div class="lus" data-bye="1">' if bye else '<div class="lus">')+hdr+'<div class="lus-a">'+''.join(o)+'</div>'+optblock(sa,sb,[p for p in sa if not _emp(p)]+ba,[p for p in sb if not _emp(p)]+bb,ta,tb,False,BH_HIST,xb=xb,bye=bye)+'</div>'
+def pcard(w,a,b,A,B,rn,bye=False):
     """MU-15: a finished playoff game's card = hcard with the round in the header and the regular-season seed in place of the week
     score rank (po_build.fcard's "Seed" line)"""
     wa=A[1]>B[1]
-    side=lambda x,X,cl,won:(f'<div class="mus {cl}"><span class="hres {"w" if won else "l"}">{"WON" if won else "LOST"}</span><b{_fab(x)}>{e(x)}</b>'
-        f'<span class="hsc">{X[1]:.1f}</span></div>')
-    return (f'<div class="mcard"><div class="mch"><span>Week {w} · {rn} · Final</span></div>'
-            f'<div class="mvs">{side(a,A,"msl",wa)}<span class="mv2">vs</span>{side(b,B,"msr",not wa)}</div>'
-            f'{_rkrow("Seed",seed(a),seed(b))}{_hmar(abs(A[1]-B[1]))}</div>')
+    def side(x,X,cl,won):
+        bd=chip(seed(x)) if bye else f'<span class="hres {"w" if won else "l"}">{"WON" if won else "LOST"}</span>'
+        return f'<div class="mus {cl}">{bd}<b{_fab(x)}>{e(x)}</b><span class="hsc">{X[1]:.1f}</span></div>'
+    return (f'<div class="mcard{" byec" if bye else ""}"><div class="mch"><span>Week {w} · {rn} · Final</span></div>'
+            f'<div class="mvs">{side(a,A,"msl",wa)}<span class="mv2">{"bye" if bye else "vs"}</span>{side(b,B,"msr",not wa)}</div>'
+            f'{_rkrow("Seed",seed(a),seed(b))}{"" if bye else _hmar(abs(A[1]-B[1]))}</div>')
 def hcard(w,a,b,A,B):
     xa=WK[a][w-1];xb=WK[b][w-1]
     side=lambda x,X,cl,won:(f'<div class="mus {cl}"><span class="hres {"w" if won else "l"}">{"WON" if won else "LOST"}</span><b{_fab(x)}>{e(x)}</b>'
@@ -1154,12 +1174,14 @@ if POW:META.update({k:v for k,v in (POA.get('m') or {}).items() if k not in META
 pof=''
 for w in sorted(POW):
     HW[0]=w;R2=POW[w];PGF=_pgames(w,{r:v[0] for r,v in R2.items()})
-    hr=''.join(f'<input type="radio" name="hw{w}" id="hw{w}-{i}" class="lr"{" checked" if i==0 else ""}>' for i in range(len(PGF)))
-    hc=(f'<div class="mpk hwc{w}" role="tablist">'+_gpk(PGF,lambda i,a,b:prow_(f'hw{w}-{i}',a,b,seed(a),seed(b),_pstk(a,w),_pstk(b,w),R2[str(RID[a])][1],R2[str(RID[b])][1],True,_rw(a,w),_rw(b,w),None,
-        _hpj(R2[str(RID[a])]),_hpj(R2[str(RID[b])]),_pfm(a,w),_pfm(b,w),sdk=True),_pbyes(w,PGF))+'</div>')
-    hpn=''.join(f'<div class="mup hwp{w}-{i}">{hlineups(R2[str(RID[a])],R2[str(RID[b])],RID[a],RID[b])}{pcard(w,a,b,R2[str(RID[a])],R2[str(RID[b])],rn)}</div>' for i,(a,b,g,rn) in enumerate(PGF))
+    B2=_pbyes(w,PGF);hb=len(B2)==2 and all(str(RID[t]) in R2 for t in B2)
+    PIF=_with_bye(PGF,B2 if hb else [])
+    hr=''.join(f'<input type="radio" name="hw{w}" id="hw{w}-{i}" class="lr"{" checked" if i==0 else ""}>' for i in range(len(PIF)))
+    hc=(f'<div class="mpk hwc{w}" role="tablist">'+_gpk(PIF,lambda i,a,b,isb:prow_(f'hw{w}-{i}',a,b,seed(a),seed(b),_pstk(a,w),_pstk(b,w),R2[str(RID[a])][1],R2[str(RID[b])][1],True,_rw(a,w),_rw(b,w),None,
+        _hpj(R2[str(RID[a])]),_hpj(R2[str(RID[b])]),_pfm(a,w),_pfm(b,w),sdk=True,bye=isb),() if hb else B2)+'</div>')
+    hpn=''.join(f'<div class="mup hwp{w}-{i}{" byem" if isb else ""}">{hlineups(R2[str(RID[a])],R2[str(RID[b])],RID[a],RID[b],bye=isb)}{pcard(w,a,b,R2[str(RID[a])],R2[str(RID[b])],rn,bye=isb)}</div>' for i,(a,b,g,rn,isb) in enumerate(PIF))
     pof=f'<div class="mwx mwx-{w}">'+hr+hc+hpn+'</div>'+pof
-    css+=''.join(f'#hw{w}-{i}:checked~.hwc{w} label[for="hw{w}-{i}"]{{border-color:var(--chalk);box-shadow:inset 0 0 0 1px var(--chalk)}}#hw{w}-{i}:checked~.hwp{w}-{i}{{display:block}}' for i in range(len(PGF)))
+    css+=''.join(f'#hw{w}-{i}:checked~.hwc{w} label[for="hw{w}-{i}"]{{border-color:var(--chalk);box-shadow:inset 0 0 0 1px var(--chalk)}}#hw{w}-{i}:checked~.hwp{w}-{i}{{display:block}}' for i in range(len(PIF)))
 hist=pof+hist
 wr=''.join(f'<input type="radio" name="mwk" id="mw-{w}" class="lr"{" checked" if w==WT else ""}>' for w in range(1,WM+1))
 _wtg=lambda w:"Proj" if w>W and not FIN else "Now" if w==W and (PLW or not POM) else "Final"   # menu tag; the label's tier class follows it (2026-11-18, brief PL-1)
@@ -1314,6 +1336,7 @@ css+=('.mpk{grid-template-columns:1fr!important;gap:8px}.mpk label:last-child:nt
       '.g4 .gsd{flex:none;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-width:24px;height:18px;padding:0 3px 1px;border-radius:3px;'
       'font-style:normal;font-family:var(--display);font-weight:600;font-size:11px;font-variant-numeric:tabular-nums;background:var(--line);color:var(--steel)}'
       '.g4 .gsd.gold{color:#e8c15a;background:rgba(232,193,90,.14)}.g4 .gsd.g{color:var(--win);background:rgba(63,214,155,.12)}.g4 .gsd.b{color:#ff8a9a;background:rgba(255,93,115,.12)}'
+      '.g4 .g4vs.g4by{width:auto!important;padding:0 6px}html:not(.retro) .g4 .g4vs.g4by{text-indent:.06em}.mpk label.g4.byet{padding-top:12px;padding-bottom:11px}.g4.byet .gn{margin-top:12px}.g4.byet.fin .sc{color:var(--chalk)}.byem .ltot>span,.byem .ltot [data-r],.byem .ltot [data-r] .lt-v{color:var(--chalk)!important}.mcard.byec .mvs{column-gap:12px}'
       '@media(max-width:384px){.mpk label.g4{padding:10px 8px 9px;column-gap:5px}.g4 .g4vs{width:26px}.g4 .gn{font-size:15px}.g4 .sc{font-size:17.5px}.g4 .g4a{width:26px;height:26px}.g4 .g4t{column-gap:3px}.g4 .g4o{font-size:10.5px}.g4 .g4p{font-size:11.5px}.g4 .gfm{display:none}}')
 if SGX:   # SG-1 side game: lineup stays Actual (no Optimal), the tile's owners line (XG-1: no owner line in the rows)
     css+=('#lo-o:checked~.mwx .xgm .lus-a{display:block}'

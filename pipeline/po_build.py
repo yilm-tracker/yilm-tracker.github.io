@@ -139,7 +139,7 @@ def fcard(a,b,w,label):
             f'{MB._rkrow("Seed",seed(a),seed(b))}{MB._hmar(abs(xa-xb))}</div>')
 if FINAL:MB.W=0  # no current week: never mark a row for the live updater
 if ACT:MB.META.update({k:v for k,v in ACT['m'].items() if k not in MB.META})
-def flineup(a,b,w):
+def flineup(a,b,w,k='b'):
     A_,B_=ACT['w'][str(w)][str(RIDN[a])],ACT['w'][str(w)][str(RIDN[b])];MB.HW[0]=w
     sa=MB._es([MB.hp(x) for x in A_[2].split(',')]);sb=MB._es([MB.hp(x) for x in B_[2].split(',')])   # empty slots labelled (brief ES-1)
     hdr=f'<div class="msh lsh">Lineups</div>{MB.CTL([(MB.VSW,'Order','Lineup',MB.LSW),RKROW])}<div class="lnote">green = beat projection · red = fell short</div>'
@@ -147,7 +147,7 @@ def flineup(a,b,w):
     ba,bb,xb=MB.hbench(A_,B_,RIDN[a],RIDN[b])   # IR / taxi at kickoff leave Bench for their bands (2026-11-17)
     if ba or bb:o+=[MB.BH_HIST]+[MB.lrow(ba[k] if k<len(ba) else None,bb[k] if k<len(bb) else None,'') for k in range(max(len(ba),len(bb)))]
     h='<div class="lus">'+hdr+'<div class="lus-a">'+''.join(o)+xb+'</div>'+MB.optblock(sa,sb,[p for p in sa if not MB._emp(p)]+ba,[p for p in sb if not MB._emp(p)]+bb,A_[1],B_[1],False,MB.BH_HIST,xb=xb)+'</div>'
-    return h.replace('for="lo-a"','for="blo-a"').replace('for="lo-o"','for="blo-o"').replace('for="lv-p"','for="blv-p"').replace('for="lv-s"','for="blv-s"').replace('for="rk-t"','for="brk-t"').replace('for="rk-g"','for="brk-g"')
+    return _rl(h,k)
 import po_cols
 # PD-3 (2026-12-04): the bracket's live week PW (finals.pweek: 15 + the finished playoff weeks in po_actual.json; None when FINAL or
 # before the regular season is complete). PW == MB.W (Week 15): the Matchups data, as before. PW 16 / 17: wk<PW>.json, read here
@@ -209,7 +209,7 @@ def _wscope(X,f):
     finally:
         for k,v in old.items():setattr(MB,k,v)
 _LVC=[0,0]
-def _livelu(a,b,w):
+def _livelu(a,b,w,k='b',chk=True):
     try:
         if FINAL or not PW or w!=PW or _GD(a,b,w):return None
         if w==MB.W:X=None;have=MB.LW['out']
@@ -219,15 +219,27 @@ def _livelu(a,b,w):
         h=_wscope(X,lambda:MB.lineups(a,b,ctl=[(MB.VSW,'Order','Lineup',MB.LSW),RKROW]))
     except Exception as ex:
         print(f'WARNING po_build: Week {w} live panel {a} v {b} not built ({type(ex).__name__}: {ex}); projections',file=sys.stderr);return None
-    try:   # the card's figures (po_cols, _plive) = the band's, to the printed decimal
-        m=re.search(r'<div class="mcr ltot lsb">(.*?)<em>Points</em>(.*?)</div>',h)
-        for t,x in zip((a,b),m.groups()):
-            pts,prj,_on=_plive(t,w);_LVC[0]+=1
-            v=re.search(r'class="lt-v">([^<]*)<',x).group(1);l=re.search(r'class="llv[^"]*"[^>]*>([^<]*)<',x).group(1)
-            if not ((v==f'{pts:.1f}' if v!='–' else abs(pts)<0.05) and (l==f'{MB._r1(prj):.1f}' if l!='Final' else f'{MB._r1(prj):.1f}'==f'{pts:.1f}')):
-                _LVC[1]+=1;print(f'WARNING po_build: Week {w} {t}: panel band {v} / {l}, bracket card {pts:.1f} / {prj:.1f}',file=sys.stderr)
-    except Exception as ex:print(f'WARNING po_build: Week {w} live panel check failed ({type(ex).__name__}: {ex})',file=sys.stderr)
-    return _rl(h,'b')
+    if chk:
+        try:   # the card's figures (po_cols, _plive) = the band's, to the printed decimal
+            m=re.search(r'<div class="mcr ltot lsb">(.*?)<em>Points</em>(.*?)</div>',h)
+            for t,x in zip((a,b),m.groups()):
+                pts,prj,_on=_plive(t,w);_LVC[0]+=1
+                v=re.search(r'class="lt-v">([^<]*)<',x).group(1);l=re.search(r'class="llv[^"]*"[^>]*>([^<]*)<',x).group(1)
+                if not ((v==f'{pts:.1f}' if v!='–' else abs(pts)<0.05) and (l==f'{MB._r1(prj):.1f}' if l!='Final' else f'{MB._r1(prj):.1f}'==f'{pts:.1f}')):
+                    _LVC[1]+=1;print(f'WARNING po_build: Week {w} {t}: panel band {v} / {l}, bracket card {pts:.1f} / {prj:.1f}',file=sys.stderr)
+        except Exception as ex:print(f'WARNING po_build: Week {w} live panel check failed ({type(ex).__name__}: {ex})',file=sys.stderr)
+    return _rl(h,k)
+def _bdone(a,b,w):
+    """True when every non-empty starter of both teams a and b has finished in live week w (gated on at least one started)."""
+    if w==MB.W and str(RIDN[a]) in MB.LW['out'] and str(RIDN[b]) in MB.LW['out']:
+        st=[p for t in (a,b) for p in MB.LW['out'][str(RIDN[t])]['st'] if p and not MB._emp(p)]
+        return bool(st) and (_plive(a,w)[2] or _plive(b,w)[2]) and all(MB.lval(p)[1] for p in st)
+    if w==PW and _PWF and str(RIDN[a]) in _PWF['out'] and str(RIDN[b]) in _PWF['out']:
+        DG=set(_PWF.get('done',[]))
+        st=[p for t in (a,b) for p in _PWF['out'][str(RIDN[t])]['st'] if p and not MB._emp(p)]
+        dn=lambda p:p[8] if len(p)>8 else p[3] in DG
+        return bool(st) and (_plive(a,w)[2] or _plive(b,w)[2]) and all(dn(p) for p in st)
+    return False
 # bracket names (2026-12-03, BL-1b): the league's data-file short names where it has them (BBP); otherwise the full name,
 # and the card's fitter takes the approved short form (data-ab) only when the full name does not fit, then shrinks to 11px.
 # Short forms: PSN in pos/build_pos.py (single source), plus _BAB = bracket-only forms approved for the bracket
@@ -277,25 +289,37 @@ def dd(k,lab):
             '<svg viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>'
             f'<div class="ddm">'+''.join(f'<label for="p{k}-{i}"><i>{i+1}</i>{e(t)}</label>' for i,t in enumerate(H))+'</div></details>')
 WSP=len({json.dumps([[q and q['pid'] for q in BEST[(t,w)]] for t in H]) for w in WEEKS})>1 or bool(PROJ)
+_GM={(w,frozenset(p)) for k,w,p,_ in GAMES}
+def _bpan(a,b,w):
+    rn=RND[w] if (w,frozenset((a,b))) in _GM else 'Custom'
+    if FINAL or _GD(a,b,w):return f'{fcard(a,b,w,f"Week {w} · {rn} · Final")}{flineup(a,b,w,"p")}'
+    if PW and w==PW:
+        L=_livelu(a,b,w,'p',chk=False)
+        if L:
+            on=_plive(a,w)[2] or _plive(b,w)[2]
+            hdr=f'Week {w} · {rn}'+(' · Live' if on and not _bdone(a,b,w) else '')
+            return f'{card(a,b,w,hdr,live=on,ab=True,sl=True)}{L}'
+    return f'{card(a,b,w,f"Week {w} · {RND[w]}",ab=True)}{lineup(a,b,w)}'
 def bpanel(i,j):
     a,b=H[i],H[j]
     if WSP:
-        return ''.join(f'<div class="ppn pp-{i}-{j}-{w}">{card(a,b,w,f"Week {w} · {RND[w]}",ab=True)}{lineup(a,b,w)}</div>' for w in WEEKS)
+        return ''.join(f'<div class="ppn pp-{i}-{j}-{w}">{_bpan(a,b,w)}</div>' for w in WEEKS)
     lab=''.join(f'<span class="pwl pwl-{w}">Week {w} · {RND[w]}</span>' for w in WEEKS)
     return f'<div class="ppn pp-{i}-{j}">{card(a,b,15,lab,ab=True)}{lineup(a,b,15)}</div>'
 import po_sched
 _SR,_SPICK,_SPAN,_SCSS=po_sched.build(H,SHORT,e,WEEKS,mp,setlineup,pool,dd,opt=lambda t,w:{q['pid'] for q in BEST[(t,w)] if q},byes=lg.BYE_N)
+_PW0=PW if PW in WEEKS else 17
 radios=('<input type="radio" name="pview" id="pv-b" class="lr" checked><input type="radio" name="pview" id="pv-c" class="lr"><input type="radio" name="pview" id="pv-s" class="lr">'+_SR+''.join(f'<input type="radio" name="bk" id="bk-{k}" class="lr"{" checked" if n==0 else ""}>' for n,(k,*_) in enumerate(GAMES))+
         ''.join(f'<input type="radio" name="pa" id="pa-{i}" class="lr"{" checked" if i==0 else ""}>' for i in range(lg.N))+
         ''.join(f'<input type="radio" name="pb" id="pb-{i}" class="lr"{" checked" if i==1 else ""}>' for i in range(lg.N))+
-        ''.join(f'<input type="radio" name="pw" id="pw-{w}" class="lr"{" checked" if w==17 else ""}>' for w in WEEKS)+
+        ''.join(f'<input type="radio" name="pw" id="pw-{w}" class="lr"{" checked" if w==_PW0 else ""}>' for w in WEEKS)+
         ''.join(f'<input type="radio" name="{k}lopt" id="{k}lo-a" class="lr" checked><input type="radio" name="{k}lopt" id="{k}lo-o" class="lr"><input type="radio" name="{k}lview" id="{k}lv-p" class="lr" checked><input type="radio" name="{k}lview" id="{k}lv-s" class="lr"><input type="radio" name="{k}lrank" id="{k}rk-t" class="lr" checked><input type="radio" name="{k}lrank" id="{k}rk-g" class="lr">' for k in 'bp'))
 import gzip,base64
 if FINAL:PPX=''
 elif WSP:
     # PS-4d: the matchup builder's names carry no data-ps: in its gzip blocks the ids cost 131 KB of first-load HTML (BBP; target < 15 KB)
     MB._PS[0]=''
-    _M={f'{i}-{j}-{w}':f'<div class="ppn">{card(H[i],H[j],w,f"Week {w} · {RND[w]}",ab=True)}{lineup(H[i],H[j],w)}</div>' for i in range(lg.N) for j in range(lg.N) if i!=j for w in WEEKS}
+    _M={f'{i}-{j}-{w}':f'<div class="ppn">{_bpan(H[i],H[j],w)}</div>' for i in range(lg.N) for j in range(lg.N) if i!=j for w in WEEKS}
     MB._PS[0]='s'
     open(P+'po_static.html','w',encoding='utf-8').write(''.join(f'<div class="ppn pp-{k}">{v[17:]}' for k,v in _M.items()))
     open(P+'po_static.css','w').write(','.join(f'#pa-{i}:checked~#pb-{j}:checked~#pw-{w}:checked~.pp-{i}-{j}-{w}' for i in range(lg.N) for j in range(lg.N) if i!=j for w in WEEKS)+'{display:block}')
@@ -311,7 +335,7 @@ elif WSP:
          'var b=atob(e.textContent),u=new Uint8Array(b.length);for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);'
          'P=new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream("gzip"))).text().then(function(t){if(G===a)M=JSON.parse(t)});return P}'
          'function draw(){var a=v("pa"),b=v("pb"),w=v("pw");if(a===b){x.innerHTML="";return}'
-         'load(a).then(function(){if(v("pa")!==a||v("pb")!==b||v("pw")!==w)return;x.innerHTML=M&&M[a+"-"+b+"-"+w]||"";window.__fcfP&&window.__fcfP()}).catch(function(){x.innerHTML=\'<div class="psame" style="display:block">This browser cannot open the matchup builder.</div>\'})}'
+         'load(a).then(function(){if(v("pa")!==a||v("pb")!==b||v("pw")!==w)return;x.innerHTML=M&&M[a+"-"+b+"-"+w]||"";window.__fcfP&&window.__fcfP();window.luFit&&window.luFit();window.stFit&&window.stFit()}).catch(function(){x.innerHTML=\'<div class="psame" style="display:block">This browser cannot open the matchup builder.</div>\'})}'
          'document.addEventListener("change",function(e){var n=e.target&&e.target.name;if(n==="pa"||n==="pb"||n==="pw")draw()});'
          'if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",draw);else draw()})()</script>')
 else:
@@ -364,7 +388,7 @@ if FINAL:
          '<div class="bkx">'+bpan+'</div>'+FCFIT+placings()+'</section>')
 else:
     sec=('<section class="pox" aria-labelledby="poh">'+radios+
-     '<div class="posh"><b id="poh">Playoffs</b></div><div class="prsub">If the season ended today · seeds by record, then points for</div>'
+     f'<div class="posh"><b id="poh">Playoffs</b></div><div class="prsub">{f"Week {PW}" if PW else "If the season ended today"} · seeds by record, then points for</div>'
      '<div class="pseg pvw" role="group" aria-label="Playoff view"><label for="pv-b">Bracket</label><label for="pv-c">Matchup</label><label for="pv-s">Schedule</label></div>'+br+
      '<div class="bkx">'+bpan+'</div>'+FCFIT+
      '<div class="cpk ppk">'+dd('a','A')+dd('b','B')+'</div>'+wk+
@@ -374,7 +398,7 @@ def _lc(k,sc):
     return (q('lo-a',f'.lsw label[for="{k}lo-a"]')+','+q('lo-o',f'.lsw label[for="{k}lo-o"]')+','+q('lv-p',f'.lvw label[for="{k}lv-p"]')+','+q('lv-s',f'.lvw label[for="{k}lv-s"]')+','+q('rk-t',f'.lrw label[for="{k}rk-t"]')+','+q('rk-g',f'.lrw label[for="{k}rk-g"]')+'{background:var(--chalk);color:var(--ink)}'
             +q('lo-o','.hrv-a')+'{display:none}'+q('lo-o','.hrv-o')+'{display:inline}'+q('lo-o','.lus-a')+'{display:none}'+q('lo-o','.lus-o')+'{display:block}'+q('lv-s','.lsv')+'{display:block}'+q('lv-s','.lpv')+'{display:none}'+q('rk-g','.pq .pqi>b.rkt')+'{display:none}'+q('rk-g','.pq .pqi>b.rkg')+'{display:block}')
 css=_lc('b',['.bkx'])+_lc('p',['.ppx','.ppn'])
-css+=('.pvw{display:inline-flex;margin:0 0 14px}#pv-b:checked~.pvw label[for="pv-b"],#pv-c:checked~.pvw label[for="pv-c"],#pv-s:checked~.pvw label[for="pv-s"]{background:var(--chalk);color:var(--ink)}'
+css+=(':root:not(.retro) .pox .ppk{--ca:#7fa6ff;--cb:#f59a52}.pvw{display:inline-flex;margin:0 0 14px}#pv-b:checked~.pvw label[for="pv-b"],#pv-c:checked~.pvw label[for="pv-c"],#pv-s:checked~.pvw label[for="pv-s"]{background:var(--chalk);color:var(--ink)}'
       '#pv-s:checked~.prd,#pv-s:checked~.rkey,#pv-s:checked~.bkx,#pv-s:checked~.ppk,#pv-s:checked~.pwk,#pv-s:checked~.psame,#pv-s:checked~.ppx,#pv-s:checked~.ppn,'
       '#pv-b:checked~.psk,#pv-b:checked~.psx,#pv-b:checked~.pskey,#pv-c:checked~.psk,#pv-c:checked~.psx,#pv-c:checked~.pskey,'
       '#pv-c:checked~.prd,#pv-c:checked~.rkey,#pv-c:checked~.bkx,'
