@@ -1445,7 +1445,8 @@ html:root{--tier-po:var(--accent);--rks:52px}  /* token names aligned with BBP (
    projection (data-j) in every state: Barlow Condensed 600 13px tabular (the .fm2 second-line value size), --chalk in every state
    (--text-dim measured 4.07-4.22:1 on the live / final-up tints). line-height 0 on the figure: the bottom line keeps the 11px
    word's line box, so nothing in the cell moves between states. */
-.cr.lu .cv .fs small .fpj{font-weight:600;font-size:13px;line-height:0;letter-spacing:0;font-variant-numeric:tabular-nums;color:var(--chalk)}
+.cr.lu .cv .fs small .fpj{font-weight:400;font-size:12px;line-height:0;letter-spacing:0;font-variant-numeric:tabular-nums;color:var(--text-dim)}
+.cr.lu .cv .fs.up small .fpj,html:not(.retro) .cr.lu .cv .fs.lv small .fpj{color:var(--fpj-up,var(--text-dim))}
 .cr.lu .cv .fs:is(.up,.dn) small{opacity:1}
 /* 2026-11-21 EMPTY LINEUP SLOT (briefs ES-1 / ES-1b): a starter slot with nobody in it (mu_build.ecell; .cn.emp / .cv.emp), Matchups
    and Playoffs lineups, current, past and future weeks. Tile: the grey no-position tile, the slot's own position alone (no rank
@@ -1534,6 +1535,8 @@ html .pts{--ptf1:17px;--ptf2:15px;--ptfh:15px;--ptfi:15px;--ptfc:13.5px;--ptf3:1
    Playoffs, Position and Slate, starters / Bench / bands, slate cards). First value >= 4.5:1 = #ff9eab (4.51:1); one step lighter for headroom
    (FL-1d): #ffa1ae = 4.61:1 (pixels 71,71,100: 4.66:1); was #ff8a9a 3.93:1. */
 :root{--fdf-dn:#ffa1ae}
+/* 2026-12-21 LV-3 PRE-GAME PROJECTION ON BRIGHT TINTS (YILM): --fpj-up = --text-dim #aebecc lightened in HSL on .fs.up (green 16% over --deck-2 #274462: 4.64:1 exact / 4.60:1 ceil) and .fs.lv (gold 14% over --deck-2: 4.78:1 exact / 4.74:1 ceil). */
+:root{--fpj-up:#c2ced8}
 
 /* 2026-12-09 MU-15 C: Playoffs lineups (opened bracket game .bkx, matchup builder .ppx / .ppn) stay inside their panel.
    Rows were widened 10.5px each side (.cr.lu{margin-inline:-10.5px}, as in Matchups), but the Playoffs panel has no side
