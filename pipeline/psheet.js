@@ -137,7 +137,8 @@ function kcount(rows){if(!KH||rows.length<2)return '';const n={};rows.forEach(r=
 const KH=getComputedStyle(document.documentElement).getPropertyValue('--mv-w').trim()!=='';
 const ST=S.querySelector('.ptst'),SS=S.querySelector('.ptss'),SB=S.querySelector('.ptsb');let back=null,pushed=false,cur=null;
 function show(kind,id,push,tab,nm){let t='',s='',rows=[],hm='';const sp=kind==='player'&&SD&&SD.S[id];
- if(kind==='player'){let p=D.P[id];if(!p&&sp)p=[sp[0],sp[1],sp[2],T.indexOf(sp[3])];if(!p&&nm)p=[nm,'','',-1];if(!p)return false;   // a name with an id the data does not hold (e.g. an old draft pick): its name, the empty statesrows=D.H[id]||[];
+ if(kind==='player'){let p=D.P[id];if(!p&&sp)p=[sp[0],sp[1],sp[2],T.indexOf(sp[3])];if(!p&&nm)p=[nm,'','',-1];if(!p)return false;   // a name with an id the data does not hold (e.g. an old draft pick): its name, the empty states
+   rows=D.H[id]||[];
    const tn=p[3]>=0?T[p[3]]:sp&&sp[3]||'';
    t='<span class="ptsn">'+esc(p[0])+'</span>'+nfl(p[2]);
    s='<span class="ptsl">'+(p[1]?'<i class="pz p-'+esc(p[1].toLowerCase())+'">'+esc(p[1])+'</i>':'')+(tn?avn(tn)+'<span>On <b>'+esc(tn)+'</b></span>':'<span>Not on a roster</span>')+'</span>';
