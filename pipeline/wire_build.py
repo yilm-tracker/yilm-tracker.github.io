@@ -56,7 +56,7 @@ btn=''.join(f'<button type="button" class="wpb{" on" if p=="ALL" else ""}{" wflx
 srt=lambda k,lab,cls='':f'<button type="button" class="wsb{cls}" data-k="{k}">{lab}<i aria-hidden="true">▾</i></button>'
 html_=(f'<section class="wrx" aria-labelledby="wrh"><div class="posh"><b id="wrh">The Wire</b><span class="wsub">Best available · not on any roster in the league</span></div>'
   '<input type="radio" name="wrk" id="wrk-t" class="lr" checked><input type="radio" name="wrk" id="wrk-g" class="lr">'
-  f'<div class="wrc"><div class="wpf" role="group" aria-label="Position" style="--wpn:{len(_PB)}">{btn}</div><input class="wq" type="search" placeholder="Search player…" aria-label="Search player" autocomplete="off">'
+  f'<div class="wrc"><div class="wpf" role="group" aria-label="Position" style="--wpn:{len(_PB)}">{btn}</div><span class="wqw"><input class="wq" type="search" placeholder="Search player…" aria-label="Search player" autocomplete="off"><button type="button" class="wqx" aria-label="Clear search" hidden><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></span>'
   '<div class="lctl lgrid wrkc"><i class="lt ltr">Rank</i><div class="psrw"><div class="lrw pseg" role="group" aria-label="Position rank by"><label for="wrk-t">Pts</label><label for="wrk-g">/ Gm</label></div>'
   '<div class="pseg psrz" aria-hidden="true"><label>Actual</label><label>Optimal</label></div></div></div></div>'
   f'<div class="wrt"><div class="wrhd"><span class="wh0">Player</span><span class="wh1">Matchup</span>'
@@ -75,14 +75,16 @@ R.forEach(r=>r.hidden=true);v.slice(0,50).forEach((r,i)=>{r.hidden=false;r.style
 function fit(){X.querySelectorAll('.wrr:not([hidden]) .wn').forEach(n=>{n.textContent=n.dataset.f;n.style.fontSize='';const b=n.parentElement,ov=()=>n.scrollWidth>n.clientWidth+.5||b.scrollWidth>b.clientWidth+.5;if(ov())n.textContent=n.dataset.s;let f=parseFloat(getComputedStyle(n).fontSize);while(ov()&&f>11){f-=.5;n.style.fontSize=f+'px'}})}
 X.querySelectorAll('.wpb').forEach(b=>b.onclick=()=>{pos=b.dataset.p;X.querySelectorAll('.wpb').forEach(x=>x.classList.toggle('on',x===b));draw()});
 X.querySelectorAll('.wsb').forEach(b=>b.onclick=()=>{k=+b.dataset.k;X.querySelectorAll('.wsb').forEach(x=>x.classList.toggle('on',x===b));draw()});
-X.querySelector('.wq').oninput=ev=>{q=ev.target.value.trim().toLowerCase();draw()};
+const QI=X.querySelector('.wq'),QX=X.querySelector('.wqx'),syncQ=()=>{q=QI.value.trim().toLowerCase();if(QX)QX.hidden=!QI.value;draw()};QI.oninput=syncQ;if(QX)QX.onclick=()=>{QI.value='';syncQ();QI.focus()};
 // KI-1: Wire whole-px tracks, --ksx, --ksy and window.__wpfR are owned by shared keySnap() in new_tail.js
-if(window.keySnap)window.keySnap();
-draw();addEventListener('resize',()=>requestAnimationFrame(fit));document.addEventListener('change',()=>requestAnimationFrame(fit));document.fonts&&document.fonts.ready.then(fit)})()</script>""")
+function capW(){const w=X.querySelector('.wrc'),k=X.querySelectorAll('.wpf>.wpb')[2];if(!w||!k||!w.offsetParent)return;const r=k.getBoundingClientRect().right-w.getBoundingClientRect().left;if(r>0)w.style.setProperty('--wqw',Math.round(r)+'px')}
+const goCap=()=>requestAnimationFrame(()=>requestAnimationFrame(capW));
+if(window.keySnap)window.keySnap();capW();
+draw();addEventListener('resize',()=>{requestAnimationFrame(fit);goCap()});document.addEventListener('change',()=>{requestAnimationFrame(fit);goCap()});document.fonts&&document.fonts.ready.then(()=>{fit();goCap()})})()</script>""")
 css="""
 .wrx .posh{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .wrx .wsub{font-size:12.5px;color:var(--steel)}
-.wrc{display:flex;gap:10px;align-items:stretch;margin:14px 0 14px;flex-wrap:wrap}
+.wrc{display:flex;gap:14px;align-items:stretch;margin:14px 0 14px;flex-wrap:wrap}
 .wpf{display:grid;grid-template-columns:repeat(var(--wpn,8),minmax(0,1fr));gap:6px}
 .wpb{font:700 13px/1 var(--display);letter-spacing:.06em;padding:9px 12px 8px;border-radius:9px;border:1px solid var(--line);background:var(--deck);color:var(--pc,var(--label));box-shadow:var(--sh-hard);cursor:pointer;text-box:trim-both cap alphabetic}
 .wpb.on{background:var(--pc,var(--chalk));color:var(--ink);border-color:transparent}

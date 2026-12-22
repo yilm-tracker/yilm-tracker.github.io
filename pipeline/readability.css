@@ -1703,9 +1703,19 @@ html:not(.retro) :is(.pane-lb .lbc,.lbc.sxnav,.plx .lbc.plc) label:not(#_),html:
    in the keys' frame colour; the 10px Classic corner above. On The Wire, outer top / bottom = the RANK switch track's (align-self:stretch
    in .wrc); on Paper Trail, .ptq is 34px (whole-CSS-px match to 34.375px). Shared 0 13px 3px padding centres IBM Plex Sans ink in WebKit
    (retro: 2px on .wrx .wq, 1.25px on .ptq in theme.css). No focus indicator (Nicklaus, 2026-12-18). */
-.wq:not(#_){padding:0 13px 3px}
+html:not(.retro) .wrx .wrc{--wpfg:7px}
+.wqw{position:relative;display:flex;align-items:stretch;min-width:0}
+.wrx .wqw{flex:1 1 180px;align-self:stretch}
+@media(min-width:1100px){.wrx .wqw{max-width:var(--wqw,calc((100% - (var(--wpn,8) - 1) * var(--wpfg,8px)) * 3 / var(--wpn,8) + 2 * var(--wpfg,8px)))}}
+.wqw>.wq{flex:1 1 auto;width:100%;min-width:0;box-sizing:border-box}
+.wq:not(#_){padding:0 38px 3px 13px}
+.wq::-webkit-search-cancel-button,.wq::-webkit-search-decoration{-webkit-appearance:none;appearance:none;display:none}
 .wrx .wq:not(#_){align-self:stretch}
 .ptq:not(#_){height:34px}
+.wqx{position:absolute;right:3px;top:1px;bottom:1px;width:32px;display:flex;align-items:center;justify-content:center;padding:0;margin:0;border:0!important;background:none;box-shadow:none!important;color:var(--text-dim);cursor:pointer;outline:none}
+.wqx[hidden]{display:none!important}
+.wqx:hover,.wqx:active{color:var(--chalk)}
+.wqx:focus-visible{outline:2px solid var(--chalk);outline-offset:-4px;border-radius:3px}
 html:not(.retro) :is(.pane-lb .lbc,.lbc.sxnav,.plx .lbc.plc) label:not(#_),html:not(.retro) .wrx .wpf>.wpb:not(#_){display:block;text-align:center;align-content:center;box-sizing:border-box;height:33px;padding-top:0;padding-bottom:0;line-height:1;text-box:trim-both cap alphabetic}
 html:not(.retro) :is(.pane-lb .lbc,.lbc.sxnav) label:not(#_){padding-left:calc(var(--kp,12px) + var(--kix,.06em) / 2);padding-right:calc(var(--kp,12px) - var(--kix,.06em) / 2)}
 html:not(.retro) .plx .lbc.plc label:not(#_),html:not(.retro) .wrx .wpf>.wpb:not(#_){text-indent:var(--kix,.06em)}

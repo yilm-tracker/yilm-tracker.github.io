@@ -321,7 +321,7 @@ if PICKS:
             out.append(f'<div class="ptp"><div class="pthd"><span>R{r}</span>{'<span class="pthp">Player<i class="pthn" aria-hidden="true">NFL</i></span>' if all(K[k][4] for k in rk) else '<span>Team</span>'}<span class="pthx{'' if ytr else ' pthx0'}"{'' if ytr else ' aria-hidden="true"'}><i>Times</i><i>Traded</i></span></div>{"".join(rows)}</div>')
         out.append('</div>')
     out.append('</div>')
-out.append(f'<div class="ptv ptv-p"{" hidden" if PICKS else ""}><input class="wq ptq" type="search" placeholder="Search player…" aria-label="Search player" autocomplete="off">'
+out.append(f'<div class="ptv ptv-p"{" hidden" if PICKS else ""}><span class="wqw ptqw"><input class="wq ptq" type="search" placeholder="Search player…" aria-label="Search player" autocomplete="off"><button type="button" class="wqx" aria-label="Clear search" hidden><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></span>'
            '<div class="ptp ptpl"><div class="pthd"><span>Moves</span><span>Player · last move</span><span>Date</span><span>GM</span></div><div class="ptlist"></div></div>'
            '<p class="ptmore"></p></div>')
 out.append('<div class="key"><div>'+('<b>Picks</b> each row names the team that holds or used the pick. TIMES TRADED counts the times the pick changed hands; VIA shows the original team\'s logo and coach when another team holds the pick. '
@@ -684,7 +684,7 @@ function tileSnap(V,cnt,z){if(!cnt.length)return;const sc=(window.visualViewport
 function pjFit(){const B=[...X.querySelectorAll('.ptv-k .ptpj b')].filter(b=>b.offsetParent);B.forEach(b=>b.style.transform='');
  const D=B.map(b=>{const i=tInk(b),t=b.parentElement.getBoundingClientRect(),z=b.currentCSSZoom||1;return i?((t.right-i[1])-(i[0]-t.left))/2/z:0});
  B.forEach((b,i)=>{if(Math.abs(D[i])>.01)b.style.transform='translateX('+D[i].toFixed(3)+'px)'})}
-Q&&Q.addEventListener('input',draw);draw();
+const QX=X.querySelector('.wqx'),syncQ=()=>{if(QX)QX.hidden=!Q.value;draw()};Q&&Q.addEventListener('input',syncQ);QX&&QX.addEventListener('click',()=>{Q.value='';syncQ();Q.focus()});syncQ();
 X.querySelectorAll('.ptb').forEach(b=>b.addEventListener('click',()=>{X.querySelectorAll('.ptb').forEach(x=>{const on=x===b;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on)});
  X.querySelectorAll('.ptv').forEach(v=>v.hidden=!v.classList.contains('ptv-'+b.dataset.v));fitN()}));
 document.addEventListener('change',()=>requestAnimationFrame(fitN));addEventListener('resize',()=>requestAnimationFrame(fitN));document.fonts&&document.fonts.ready.then(fitN);
@@ -707,7 +707,7 @@ CSS=('#tab-pt:checked~.tnav .tsub label[for="tab-pt"]{background:var(--chalk);co
  '.ptyb{margin:0 0 14px auto}.ptyb .yb{cursor:pointer}'
  '.ptyb.yrs .yb b{font-size:15px;padding:7.8px 0 8.2px}.ptyb.yrs .yb small{font-size:12px}'  # 2026-11-06: Paper Trail year buttons larger than the season buttons (15px / 12px); 7.8/8.2 = the season buttons' 6.83/7.17 digit correction scaled to 15px
  '@media(max-width:759px){.ptyb{grid-auto-flow:row;grid-template-columns:repeat(4,minmax(0,1fr));width:100%}}'
- '.ptq{display:block;width:100%;box-sizing:border-box;margin:0 0 14px}'
+ '.ptqw{display:flex;width:100%;margin:0 0 14px}.ptq{display:block;width:100%;box-sizing:border-box;margin:0}'
  # panel and rows: four-step depth (frame, divider, panel, lighter row), 16px inset
  '.ptp{background:var(--deck);border:2px solid var(--frame);border-radius:var(--r-panel);box-shadow:var(--sh-hard);overflow:hidden;margin:0 0 14px}'
  '.pthd{display:grid;grid-template-columns:52px minmax(0,1fr) var(--ptxa,64px);column-gap:12px;align-items:center;padding:10px 0 9px;font:700 12px/1 var(--display);letter-spacing:.1em;text-transform:uppercase;color:var(--text-dim);background:var(--deck)}'
