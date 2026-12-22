@@ -46,14 +46,14 @@ def prow(pid,name,pos,nfl,pts,gp,tag='',flat=False,pgm=False):
     lab=f'{pos}{rk}' if pts>0 else pos
     by=BYE.get(nfl);bc='past' if by and by<=DONE else 'now' if by==DONE+1 else ''
     byh=f'<i class="by {bc}"><u>BYE</u><b>{by}</b></i>' if by else ''
-    pg=f'{pts/gp:.1f}' if gp else '–'
+    pg=f'{pts/gp:.2f}' if gp else '–'
     if pgm: rk=PG[pid][0] if PG.get(pid) and PG[pid][1]>=3 else None  # 3+ games, else '–'
     big=rk and (rk>=100 or (pos=='DEF' and rk>=10))
     sq=f'<i class="pq p-{pos.lower()}{" l3" if big and pts>0 else ""} t-{nfl or "FA"}"><span class="pqi"><span>{pos}</span>{(f"<b>{rk or chr(8211)}</b>" if pts>0 else "") if pgm else f"<b>{rk}</b>" if pts>0 and rk else ""}</span></i>'
     a=age(pid);ag=f'<em class="pag {acl(a)}">{a:.1f}</em>' if a else ''
     return (f'<div class="rr2">{sq}'
             f'<span class="rn"><b>{nmh(name,pos,pid)}{badge(nfl).replace('<em class="nfl','<em class="nfl tm',1) if nfl else ""}{ag}{IRX if tag=="IR" else ""}{TXC if (tag=="TX" and flat) else ""}</b><small><span class="gp"><u>GP</u><b>{gp}</b></span>{byh}{_SEA(pid,pos,DONE)}</small></span>'
-            f'<span class="rv">{pts:.1f}</span><span class="rg2">{pg}</span></div>')
+            f'<span class="rv">{pts:.2f}</span><span class="rg2">{pg}</span></div>')
 def panel(i,t):
     pl=sorted(R[t],key=lambda p:(ORD.index(p[2]),-p[4],p[1]))
     act=[p for p in pl if not p[7]];ir=[p for p in pl if p[7]=='IR'];tx=[p for p in pl if p[7]=='TX']
@@ -63,7 +63,7 @@ def panel(i,t):
     pgk=lambda p:p[4]/p[6] if p[6] else -1
     for sk in ('p','g'):
         gm=sk=='g';srt=(lambda g:sorted(g,key=lambda p:(-pgk(p),-p[4],p[1]))) if gm else (lambda g:g)
-        tot=(lambda g:f'{sum(pgk(p) for p in g if p[6]):.1f}<small>pts/g</small>') if gm else (lambda g:f'{sum(p[4] for p in g):.1f}<small>pts</small>')
+        tot=(lambda g:f'{sum(pgk(p) for p in g if p[6]):.2f}<small>pts/g</small>') if gm else (lambda g:f'{sum(p[4] for p in g):.2f}<small>pts</small>')
         o.append(f'<div class="rbpos rbpos-{sk}">')
         for pos in ORD:
             g=[p for p in act if p[2]==pos]

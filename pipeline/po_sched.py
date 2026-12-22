@@ -56,7 +56,7 @@ def _game(p,bye=False,opt=False):
     if d:
         v,r=d;n=len(DVP[p[1]]);tn='g' if r<=10 else 'b' if r>n-10 else ''
         dv=(f'<span class="psv"><i class="ch psk2 {tn}" title="Points allowed to {p[1]}: rank {r} of {n} (1 = most)"><span class="ct">{r}</span></i>'
-            f'<b class="psa" title="{v:.1f} {p[1]} points a game allowed (all {p[1]}s combined), league average {AVG[p[1]]:.1f}">{"+" if v-AVG[p[1]]>=0.05 else "−" if v-AVG[p[1]]<=-0.05 else ""}{abs(v-AVG[p[1]]):.1f}</b></span>')
+            f'<b class="psa" title="{v:.2f} {p[1]} points a game allowed (all {p[1]}s combined), league average {AVG[p[1]]:.2f}">{"+" if v-AVG[p[1]]>=0.005 else "−" if v-AVG[p[1]]<=-0.005 else ""}{abs(v-AVG[p[1]]):.2f}</b></span>')
     else:dv='<span class="psv"></span>'
     # same markup as a Matchups game line (.cnm small .gp): the HOME / ROAD tile and the opponent's logo
     o='<svg class="pst8" viewBox="0 0 24 24" aria-label="In the best projected lineup"><path d="M12 2.6l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.4l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8z"/></svg>' if opt else ''   # in the team's best projected lineup that week: small gold star
@@ -88,7 +88,7 @@ def build(H,SHORT,e,WEEKS,mp,setlineup,pool,dd,byes=2,opt=lambda t,w:set()):
         pan.append(f'<div class="psp psp-{i}">{body}</div>')
     pick=('<div class="cpk psk">'+dd('s','')+RK+'</div>'
           f'<div class="pskey"><span><i class="ch g"><span class="ct">1</span></i>most allowed to position<i class="ch b"><span class="ct">32</span></i>fewest</span><span><svg class="pst8 k" viewBox="0 0 24 24" aria-label="In the best projected lineup"><path d="M12 2.6l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.4l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8z"/></svg>in the best projected lineup</span>'
-          f'<span class="pskw"><b>+4.2</b>pts/game allowed to the position vs league avg · Wks 1–{DVPG}</span></div>' if DVP else '')
+          f'<span class="pskw"><b>+4.20</b>pts/game allowed to the position vs league avg · Wks 1–{DVPG}</span></div>' if DVP else '')
     css=('#srk-t:checked~.psk .lrw label[for="srk-t"],#srk-g:checked~.psk .lrw label[for="srk-g"]{background:var(--chalk);color:var(--ink)}'
          '#srk-g:checked~.psx .pq .pqi>b.rkt{display:none}#srk-g:checked~.psx .pq .pqi>b.rkg{display:block}'+''.join(f'#ps-{i}:checked~.psk .dd-s .sv-{i}{{display:inline}}#ps-{i}:checked~.psk .dd-s label[for="ps-{i}"]{{background:var(--chalk);color:var(--ink)}}#ps-{i}:checked~.psk .dd-s label[for="ps-{i}"] i{{color:inherit}}#ps-{i}:checked~.psx .psp-{i}{{display:block}}' for i in range(n))+
          '.psk{grid-template-columns:minmax(0,1fr) max-content!important;align-items:center;column-gap:12px}.psp{display:none}'
@@ -113,13 +113,13 @@ def build(H,SHORT,e,WEEKS,mp,setlineup,pool,dd,byes=2,opt=lambda t,w:set()):
          # screens (or a zoomed-out page) get bigger tiles, logo, figure and star instead of empty space
          '.psg.cnm{container-type:inline-size}'
          '.cr.lu .psg.cnm .gp .gha.ht,.psg .psv .psk2{width:clamp(20px,27cqw,30px)!important;height:clamp(17px,23cqw,25px)!important;font-size:clamp(11.5px,14.5cqw,16px)!important;border-radius:clamp(4px,5cqw,6px)!important}'
-         '.cr.lu .psg.cnm b.psa{font-size:clamp(17px,24cqw,27px)!important;height:clamp(17px,23cqw,25px);line-height:1}'
+         '.cr.lu .psg.cnm b.psa{font-size:clamp(15px,21cqw,25px)!important;height:clamp(17px,23cqw,25px);line-height:1}'
          '.cr.lu .psg.cnm .gp .nfl.opp{width:clamp(18px,30cqw,33px)!important;height:clamp(17px,27cqw,29px)!important}'
          '.cr.lu .psg.cnm .pst8{width:clamp(12px,19cqw,18px)!important;height:clamp(12px,19cqw,18px)!important}'
          '.cr.lu .psg.cnm .pst{font-size:clamp(10.5px,12.5cqw,13px)}'
          # one 2-column grid per week: tiles in the left column (home/road over the matchup rank, same size, same left
          # edge), the opponent's logo and the points-allowed figure beside them, the kickoff under both
-         '.psg.cnm{display:grid!important;grid-template-columns:auto auto minmax(0,1fr);align-content:center;column-gap:7px;row-gap:6px;padding:8px 4px 8px 9px!important;box-sizing:border-box}@media(max-width:380px){.cr.lu .psg.cnm b.psa{font-size:16px!important}.cr.lu .psg.cnm .gp .nfl.opp{width:18px!important;height:17px!important}.psg .psa{font-size:16.5px!important}.psg.cnm{column-gap:5px!important;padding-left:7px!important;padding-right:2px!important}}'
+         '.psg.cnm{display:grid!important;grid-template-columns:auto auto minmax(0,1fr);align-content:center;column-gap:5px;row-gap:6px;padding:8px 4px 8px 7px!important;box-sizing:border-box}@media(max-width:380px){.cr.lu .psg.cnm b.psa{font-size:14.5px!important}.cr.lu .psg.cnm .gp .nfl.opp{width:18px!important;height:17px!important}.psg .psa{font-size:14.5px!important}.psg.cnm{column-gap:4px!important;padding-left:6px!important;padding-right:2px!important}}'
          '.psg.cnm>small,.psg.cnm .gp.psl,.psg.cnm .psv{display:contents!important}'
          '.psg .gp .gha.ht{grid-column:1;grid-row:2;top:0!important;margin:0!important}.psg .gp .nfl.opp{grid-column:2;grid-row:2;justify-self:start;margin:0!important;top:0!important}'
          '.psg .gp .gsep,.psg .gp .gwhen{display:none}'

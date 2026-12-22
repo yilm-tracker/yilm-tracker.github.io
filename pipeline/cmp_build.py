@@ -60,15 +60,15 @@ def overview(a,b):
     # meetings: last result (scores, winner bright) and the next game, as two tiles
     nxt=[x for x in FUT[a] if FULL[x[1]]==b]
     # FR-2d C4: the earlier meetings ("Also Week n: a–b") sit in the Last meeting tile's foot (.mtf), not loose under the tiles
-    ft=''.join(f'<div class="mprev">Also Week {x[0]}: {x[2]:.1f}–{x[3]:.1f}</div>' for x in m[:-1]);ft=f'<div class="mtf">{ft}</div>' if ft else ''
+    ft=''.join(f'<div class="mprev">Also Week {x[0]}: {x[2]:.2f}–{x[3]:.2f}</div>' for x in m[:-1]);ft=f'<div class="mtf">{ft}</div>' if ft else ''
     # FR-3b (L5): the winner line's short form for mtFit (new_tail.js): the first card-name short form shorter than the line's name (_BAB, PSN, _CARDF)
     def _mts(w,m):
         cur=SHN.get(w,w);ab=next((x for x in (_BAB.get(w),_PSN.get(w),_CARDF.get(w)) if x and len(x)<len(cur)),None)   # only a form shorter than the line's own
-        return f' data-s="{e(ab)} by {m:.1f}"' if ab else ''
+        return f' data-s="{e(ab)} by {m:.2f}"' if ab else ''
     def last(x):
         wa=x[2]>x[3];w=a if wa else b
-        return (f'<div class="mtg"><span class="mtl">Last meeting · Wk {x[0]}</span><b class="mts"><i class="{"win" if wa else ""}">{x[2]:.1f}</i><em>–</em><i class="{"" if wa else "win"}">{x[3]:.1f}</i></b>'
-                f'<span class="mtw"{_mts(w,abs(x[2]-x[3]))}><i class="pav" data-avt="{e(w)}" aria-hidden="true"></i>{e(SHN.get(w,w))} by {abs(x[2]-x[3]):.1f}</span>{ft}</div>')
+        return (f'<div class="mtg"><span class="mtl">Last meeting · Wk {x[0]}</span><b class="mts"><i class="{"win" if wa else ""}">{x[2]:.2f}</i><em>–</em><i class="{"" if wa else "win"}">{x[3]:.2f}</i></b>'
+                f'<span class="mtw"{_mts(w,abs(x[2]-x[3]))}><i class="pav" data-avt="{e(w)}" aria-hidden="true"></i>{e(SHN.get(w,w))} by {abs(x[2]-x[3]):.2f}</span>{ft}</div>')
     tiles=''.join(last(x) for x in m[-1:]) or '<div class="mtg"><span class="mtl">Last meeting</span><b class="mts mtn">—</b><span class="mtw">Not played yet this season</span></div>'
     if nxt:
         k=nxt[0][0];gap=k-G
@@ -78,8 +78,8 @@ def overview(a,b):
     h2=f'<div class="mtgs">{tiles}</div>'
     ew=lambda x,y:(sum(p[2]>q[2] for p,q in zip(WK[x],WK[y])),sum(p[2]<q[2] for p,q in zip(WK[x],WK[y])))
     ea,eb=ew(a,b),ew(b,a)
-    body=(row('Record',f'{A[0]}-{A[1]}',f'{B[0]}-{B[1]}',A[0],B[0])+row('Every-week H2H',f'{ea[0]}-{ea[1]}',f'{eb[0]}-{eb[1]}',ea[0],eb[0])+row('PF / wk',f'{A[5]:.1f}',f'{B[5]:.1f}',A[5],B[5])+
-      row('PA / wk',f'{A[8]:.1f}',f'{B[8]:.1f}',A[8],B[8],low=True)+row('Max PF / wk',f'{EF[a][3]/G:.1f}',f'{EF[b][3]/G:.1f}',EF[a][3],EF[b][3])+
+    body=(row('Record',f'{A[0]}-{A[1]}',f'{B[0]}-{B[1]}',A[0],B[0])+row('Every-week H2H',f'{ea[0]}-{ea[1]}',f'{eb[0]}-{eb[1]}',ea[0],eb[0])+row('PF / wk',f'{A[5]:.2f}',f'{B[5]:.2f}',A[5],B[5])+
+      row('PA / wk',f'{A[8]:.2f}',f'{B[8]:.2f}',A[8],B[8],low=True)+row('Max PF / wk',f'{EF[a][3]/G:.2f}',f'{EF[b][3]/G:.2f}',EF[a][3],EF[b][3])+
       row('All-play',f'{A[10]}-{A[11]}',f'{B[10]}-{B[11]}',A[10],B[10])+row('Luck',f'{A[12]:+.2f}',f'{B[12]:+.2f}',A[12],B[12])+
       row('Eff',f'{EF[a][0]:.0f}%',f'{EF[b][0]:.0f}%',round(EF[a][0]),round(EF[b][0]))+row('Skill',f'{SK[a]:.0f}%',f'{SK[b]:.0f}%',round(SK[a]),round(SK[b])))
     return f'<div class="cs cs-ov">{h2}{sec("Season",body)}</div>'
@@ -106,10 +106,10 @@ def scoring(a,b):
     sa=[x[2] for x in WK[a]];sb=[x[2] for x in WK[b]]
     swa,swb=swap(a,b),swap(b,a)
     hw=lambda u,v:sum(1 for x,y in zip(u,v) if x>y)
-    body=(row('Average',f'{stt.mean(sa):.1f}',f'{stt.mean(sb):.1f}',stt.mean(sa),stt.mean(sb))+
-      row('Median',f'{stt.median(sa):.1f}',f'{stt.median(sb):.1f}',stt.median(sa),stt.median(sb))+
-      row('High',f'{max(sa):.1f}',f'{max(sb):.1f}',max(sa),max(sb))+row('Low',f'{min(sa):.1f}',f'{min(sb):.1f}',min(sa),min(sb))+
-      row('Swing (SD)',f'{stt.pstdev(sa):.1f}',f'{stt.pstdev(sb):.1f}',stt.pstdev(sa),stt.pstdev(sb),low=True)+
+    body=(row('Average',f'{stt.mean(sa):.2f}',f'{stt.mean(sb):.2f}',stt.mean(sa),stt.mean(sb))+
+      row('Median',f'{stt.median(sa):.2f}',f'{stt.median(sb):.2f}',stt.median(sa),stt.median(sb))+
+      row('High',f'{max(sa):.2f}',f'{max(sb):.2f}',max(sa),max(sb))+row('Low',f'{min(sa):.2f}',f'{min(sb):.2f}',min(sa),min(sb))+
+      row('Swing (SD)',f'{stt.pstdev(sa):.2f}',f'{stt.pstdev(sb):.2f}',stt.pstdev(sa),stt.pstdev(sb),low=True)+
       row('Weeks 130+',str(sum(v>=130 for v in sa)),str(sum(v>=130 for v in sb)),sum(v>=130 for v in sa),sum(v>=130 for v in sb))+
       row('Outscored other',str(hw(sa,sb)),str(hw(sb,sa)),hw(sa,sb),hw(sb,sa)))
     sw=(row('Actual record',f'{T[a][0]}-{T[a][1]}',f'{T[b][0]}-{T[b][1]}',T[a][0],T[b][0])+
@@ -120,7 +120,7 @@ def scoring(a,b):
 CPG='<div class="cpg pseg" role="group" aria-label="Player points"><label for="cs-p">Pts</label><label for="cs-g">/ Gm</label></div>'   # FR-2d C2: Compare's Pts / Gm switch
 TOPN={'QB':12,'RB':24,'WR':24,'TE':12,'K':12,'DEF':12}
 def positions(a,b):
-    ps=''.join(row(ppt(p),f'{PS[a][p]:.1f}',f'{PS[b][p]:.1f}',PS[a][p],PS[b][p]) for p in POS)
+    ps=''.join(row(ppt(p),f'{PS[a][p]:.2f}',f'{PS[b][p]:.2f}',PS[a][p],PS[b][p]) for p in POS)
     # Best player and Startable players follow Compare's Pts / Gm switch (brief A6): position rank by points or per game (3+ games)
     def blocks(mode):
         rf=rk if mode=='p' else (lambda q:PG[q[0]][0] if PG.get(q[0]) and PG[q[0]][1]>=3 else None)
@@ -167,7 +167,7 @@ def cell(p,side,mode,xb=False):
     if p is None:return f'<span class="cn {side}"></span><span class="cv {side}"></span>'
     v=p[4] if mode=='p' else (p[4]/p[6] if p[6] else 0)
     if xb and not p[6]:return cn(p,side,mode)+f'<span class="cv {side}">–</span>'   # band row, no games: "–" in Pts and / Gm (Matchups' band rule); ordinary rows keep 0.0 (heads, shading)
-    return cn(p,side,mode)+f'<span class="cv {side}">{v:.1f}</span>'
+    return cn(p,side,mode)+f'<span class="cv {side}">{v:.2f}</span>'
 def players(a,b,mode):
     val=(lambda p:p[4]) if mode=='p' else (lambda p:p[4]/p[6] if p[6] else 0)
     o=[]
@@ -176,7 +176,7 @@ def players(a,b,mode):
         if not la and not lb:continue
         if mode=='p':ta,tb=sum(map(val,la)),sum(map(val,lb))
         else:ta,tb=sum(p[4] for p in la)/max(1,sum(p[6] for p in la)),sum(p[4] for p in lb)/max(1,sum(p[6] for p in lb))
-        o.append(f'<div class="cgh p-{pos.lower()}"><span class="{"up" if ta>tb+1e-9 else ""}">{ta:.1f}</span><em>{pos}</em><span class="{"up" if tb>ta+1e-9 else ""}">{tb:.1f}</span></div>')
+        o.append(f'<div class="cgh p-{pos.lower()}"><span class="{"up" if ta>tb+1e-9 else ""}">{ta:.2f}</span><em>{pos}</em><span class="{"up" if tb>ta+1e-9 else ""}">{tb:.2f}</span></div>')
         for k in range(max(len(la),len(lb))):
             pa=la[k] if k<len(la) else None;pb=lb[k] if k<len(lb) else None;w=''
             if pa and pb:va,vb=val(pa),val(pb);w=' wa' if va>vb+1e-9 else ' wb' if vb>va+1e-9 else ''
@@ -199,7 +199,7 @@ def depth(a,b):
     tot=lambda t:sum(p[4] for p in R[t])
     n10=lambda t:sum(1 for p in elig(t) if p[6] and p[4]/p[6]>=10)
     cnt=lambda t,k:sum(1 for p in R[t] if p[7]==k)
-    body=(row('Bench pts / wk',f'{ba:.1f}',f'{bb:.1f}',ba,bb)+row('Bench share',f'{ba/(ba+T[a][5])*100:.0f}%',f'{bb/(bb+T[b][5])*100:.0f}%',ba/(ba+T[a][5]),bb/(bb+T[b][5]))+
+    body=(row('Bench pts / wk',f'{ba:.2f}',f'{bb:.2f}',ba,bb)+row('Bench share',f'{ba/(ba+T[a][5])*100:.0f}%',f'{bb/(bb+T[b][5])*100:.0f}%',ba/(ba+T[a][5]),bb/(bb+T[b][5]))+
       row('Roster pts',f'{tot(a):.0f}',f'{tot(b):.0f}',tot(a),tot(b))+row('10+ pts/g players',str(n10(a)),str(n10(b)),n10(a),n10(b))+
       row('Active players',str(cnt(a,'')),str(cnt(b,'')))+row('On IR',str(cnt(a,'IR')),str(cnt(b,'IR')))+(row('Taxi',str(cnt(a,'TX')),str(cnt(b,'TX'))) if lg.DYN else ''))
     return f'<div class="cs cs-dp">{sec("Depth",body,f"bench = rostered players not started, Wk 1–{G}")}</div>'
@@ -211,7 +211,7 @@ def schedule(a,b):
     by=lambda t,w:sum(1 for p in R[t] if not p[7] and BYE.get(p[3])==w)
     ab=lambda t,f:sum(by(t,x[0]) for x in f)
     s1=(row('Avg opp seed',f'{av(fa,seed):.1f}',f'{av(fb,seed):.1f}',av(fa,seed),av(fb,seed))+
-        row('Avg opp PF / wk',f'{av(fa,lambda t:T[t][5]):.1f}',f'{av(fb,lambda t:T[t][5]):.1f}',av(fa,lambda t:T[t][5]),av(fb,lambda t:T[t][5]),low=True)+
+        row('Avg opp PF / wk',f'{av(fa,lambda t:T[t][5]):.2f}',f'{av(fb,lambda t:T[t][5]):.2f}',av(fa,lambda t:T[t][5]),av(fb,lambda t:T[t][5]),low=True)+
         row('Games vs top 3',str(t3(fa)),str(t3(fb)),t3(fa),t3(fb),low=True)+
         row('Bye absences',str(ab(a,fa)),str(ab(b,fb)),ab(a,fa),ab(b,fb),low=True))
     rows=''
@@ -262,7 +262,7 @@ def trades(a,b):
             for pid,to in (t['adds'] or {}).items():
                 if to==r:
                     nm,pos,tm=X['txp'][pid];since=_SD.since(pid,t['ts'],G)
-                    out.append(f'<div class="ti">{ppt(pos)}<span>{e(nm)}</span><b>{since:.1f}</b></div>')
+                    out.append(f'<div class="ti">{ppt(pos)}<span>{e(nm)}</span><b>{since:.2f}</b></div>')
             for sn,rd,orig,to,frm in t['picks']:
                 if to==r:out.append(f'<div class="ti"><i class="pk"><span class="ct">{rd}</span></i><span>{sn} R{rd}{"" if orig==to else " · "+e(RN[orig])}</span></div>')
             for f in t['faab']:

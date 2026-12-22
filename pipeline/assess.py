@@ -91,18 +91,18 @@ def assess(t):
     fut=FUT[t];xw=sum(f[4] for f in fut)/100;fw=w+xw;fl=G+len(fut)-fw
     good=[];bad=[]
     # results vs underlying
-    if pfr<=3:good.append((9-pfr,f'Scoring {pfa:.1f}/wk, {ordn(pfr)} in the league ({pfa-LGPF:+.1f} vs average).'))
-    if pfr>=lg.N-2:bad.append((pfr,f'Scoring {pfa:.1f}/wk, {ordn(pfr)} in the league ({pfa-LGPF:+.1f} vs average).'))
+    if pfr<=3:good.append((9-pfr,f'Scoring {pfa:.2f}/wk, {ordn(pfr)} in the league ({pfa-LGPF:+.2f} vs average).'))
+    if pfr>=lg.N-2:bad.append((pfr,f'Scoring {pfa:.2f}/wk, {ordn(pfr)} in the league ({pfa-LGPF:+.2f} vs average).'))
     if apx-w>=0.75:good.append((7,f'Better than the record: all-play {apw}-{apl} points to about {apx:.1f} wins, not {w}.'))
     if w-apx>=0.75:bad.append((7,f'Record flatters: all-play {apw}-{apl} points to about {apx:.1f} wins, not {w}.'))
     if apr<=2 and not any('all-play' in x for _,x in good):good.append((6,f'All-play {apw}-{apl}, '+('best in the league.' if apr==1 else f'{ordn(apr)} best.')))
-    if par<=2:bad.append((4,f'Faced the {"most" if par==1 else "2nd-most"} points against ({pa/G:.1f}/wk).'))
-    if par>=lg.N-1:good.append((3,f'Faced the {"fewest" if par==lg.N else "2nd-fewest"} points against ({pa/G:.1f}/wk) – some schedule luck.'))
-    if stdr>=lg.N-1:good.append((5,f'Steady: {"lowest" if stdr==lg.N else "2nd-lowest"} week-to-week swing, floor {FLOOR[t]:.1f}.'))
-    if stdr<=2:bad.append((5,f'Volatile: {"highest" if stdr==1 else "2nd-highest"} week-to-week swing ({FLOOR[t]:.1f} to {max(x[2] for x in WK[t]):.1f}).'))
-    if flr==1 and stdr<9:good.append((5,f'Highest floor in the league ({FLOOR[t]:.1f}).'))
+    if par<=2:bad.append((4,f'Faced the {"most" if par==1 else "2nd-most"} points against ({pa/G:.2f}/wk).'))
+    if par>=lg.N-1:good.append((3,f'Faced the {"fewest" if par==lg.N else "2nd-fewest"} points against ({pa/G:.2f}/wk) – some schedule luck.'))
+    if stdr>=lg.N-1:good.append((5,f'Steady: {"lowest" if stdr==lg.N else "2nd-lowest"} week-to-week swing, floor {FLOOR[t]:.2f}.'))
+    if stdr<=2:bad.append((5,f'Volatile: {"highest" if stdr==1 else "2nd-highest"} week-to-week swing ({FLOOR[t]:.2f} to {max(x[2] for x in WK[t]):.2f}).'))
+    if flr==1 and stdr<9:good.append((5,f'Highest floor in the league ({FLOOR[t]:.2f}).'))
     if efr<=2:good.append((5,f'Sharp lineups: {ef[0]:.1f}% of max points, {ordn(efr)} in the league.'))
-    if efr>=lg.N-2:bad.append((5,f'Lineup leaks: {ef[1]:.1f} pts/wk left on the bench ({ordn(efr)} in efficiency).'))
+    if efr>=lg.N-2:bad.append((5,f'Lineup leaks: {ef[1]:.2f} pts/wk left on the bench ({ordn(efr)} in efficiency).'))
     # position groups
     for pos in lg.POS:
         r=GRANK[t][pos];top=by(t,pos)[:NEED[pos]]
@@ -147,7 +147,7 @@ def assess(t):
     if fut and xw>=5:good.append((5,f'Soft run-in: ~{xw:.1f} projected wins left, {easy} of {len(fut)} games at 70%+.'))
     if fut and xw<=3:bad.append((5,f'Tough run-in: ~{xw:.1f} projected wins left; hardest is Wk {hard[0]} vs {e(FN(hard[1]))} ({hard[4]}%).'))
     star=max(act(t),key=lambda p:(p[2] not in('K','DEF'),p[4]))
-    good.append((1,f'Best player: {pl(star)}, {star[4]:.1f} pts.'))
+    good.append((1,f'Best player: {pl(star)}, {star[4]:.2f} pts.'))
     good.sort(key=lambda x:-x[0]);bad.sort(key=lambda x:-x[0])
     # verdict
     seed=min(hr,mr)
@@ -158,21 +158,21 @@ def assess(t):
     else:tier,tc='Long shot','tl'
     fr=f'{round(fw)}-{round(fl)}'
     return dict(tier=tier,tc=tc,good=[x for _,x in good[:5]],bad=[x for _,x in bad[:5]],
-        stats=[('Record',f'{w}-{l}',f'{ordn(hr)} H2H'),('Pts/wk',f'{pfa:.1f}',f'{ordn(pfr)}'),('All-play',f'{apw}-{apl}',f'{ordn(apr)}'),(('Seed',f'{hr}','final') if FIN else ('Projected',fr,f'+{xw:.1f} W'))])
+        stats=[('Record',f'{w}-{l}',f'{ordn(hr)} H2H'),('Pts/wk',f'{pfa:.2f}',f'{ordn(pfr)}'),('All-play',f'{apw}-{apl}',f'{ordn(apr)}'),(('Seed',f'{hr}','final') if FIN else ('Projected',fr,f'+{xw:.1f} W'))])
 def assess_html(t):
     a=assess(t)
     st=''.join(f'<span><em>{k}</em><b>{v}</b><i>{s}</i></span>' for k,v,s in a['stats'])
     li=lambda xs:''.join(f'<li>{x}</li>' for x in xs) or '<li>Nothing stands out.</li>'
     L=lastweek(t);ln=lambda q:e(q['name'].split(' ',1)[-1] if q['pos']!='DEF' else q['name'])
-    lead=(f'<div class="ral"><div class="ralh"><b class="{"up" if L["res"]=="W" else "dn"}">{L["res"]}</b><span>Week {L["wk"]} · {L["sc"]:.1f}–{L["op"]:.1f} vs {e(FN(L["opp"]))}</span></div>'
-          f'<p>{"Top score" if L["rk"]==1 else ordn(L["rk"])+"-highest score"} of the week, {("+" if L["sc"]>=L["pj"] else "−")+f"{abs(L['sc']-L['pj']):.1f}"} vs projection. '
-          f'Top scorer {ln(L["top"])} ({L["top"]["pts"]:.1f}); biggest miss {ln(L["flop"])} ({L["flop"]["pts"]:.1f} vs {L["flop"]["proj"]:.1f} proj). '
-          + (f'Optimal lineup would have scored {L["lost"]:.1f} more. ' if L['lost']>=0.05 else 'Started the optimal lineup. ')
+    lead=(f'<div class="ral"><div class="ralh"><b class="{"up" if L["res"]=="W" else "dn"}">{L["res"]}</b><span>Week {L["wk"]} · {L["sc"]:.2f}–{L["op"]:.2f} vs {e(FN(L["opp"]))}</span></div>'
+          f'<p>{"Top score" if L["rk"]==1 else ordn(L["rk"])+"-highest score"} of the week, {("+" if L["sc"]>=L["pj"] else "−")+f"{abs(L['sc']-L['pj']):.2f}"} vs projection. '
+          f'Top scorer {ln(L["top"])} ({L["top"]["pts"]:.2f}); biggest miss {ln(L["flop"])} ({L["flop"]["pts"]:.2f} vs {L["flop"]["proj"]:.2f} proj). '
+          + (f'Optimal lineup would have scored {L["lost"]:.2f} more. ' if L['lost']>=0.005 else 'Started the optimal lineup. ')
           + f'{L["strk"]}&#8209;game {"winning" if L["res"]=="W" else "losing"} streak.</p></div>' if L['strk']>=2 else
-          f'<div class="ral"><div class="ralh"><b class="{"up" if L["res"]=="W" else "dn"}">{L["res"]}</b><span>Week {L["wk"]} · {L["sc"]:.1f}–{L["op"]:.1f} vs {e(FN(L["opp"]))}</span></div>'
-          f'<p>{"Top score" if L["rk"]==1 else ordn(L["rk"])+"-highest score"} of the week, {("+" if L["sc"]>=L["pj"] else "−")+f"{abs(L['sc']-L['pj']):.1f}"} vs projection. '
-          f'Top scorer {ln(L["top"])} ({L["top"]["pts"]:.1f}); biggest miss {ln(L["flop"])} ({L["flop"]["pts"]:.1f} vs {L["flop"]["proj"]:.1f} proj). '
-          + (f'Optimal lineup would have scored {L["lost"]:.1f} more.' if L['lost']>=0.05 else 'Started the optimal lineup.')+'</p></div>')
+          f'<div class="ral"><div class="ralh"><b class="{"up" if L["res"]=="W" else "dn"}">{L["res"]}</b><span>Week {L["wk"]} · {L["sc"]:.2f}–{L["op"]:.2f} vs {e(FN(L["opp"]))}</span></div>'
+          f'<p>{"Top score" if L["rk"]==1 else ordn(L["rk"])+"-highest score"} of the week, {("+" if L["sc"]>=L["pj"] else "−")+f"{abs(L['sc']-L['pj']):.2f}"} vs projection. '
+          f'Top scorer {ln(L["top"])} ({L["top"]["pts"]:.2f}); biggest miss {ln(L["flop"])} ({L["flop"]["pts"]:.2f} vs {L["flop"]["proj"]:.2f} proj). '
+          + (f'Optimal lineup would have scored {L["lost"]:.2f} more.' if L['lost']>=0.005 else 'Started the optimal lineup.')+'</p></div>')
     return (f'<div class="ras"><div class="rah"><b>Team assessment</b><i class="rat {a["tc"]}">{a["tier"]}</i></div>'+lead+
             f'<div class="rash">{"Regular season" if FIN else "Season to date"}</div>'
             f'<div class="rak">{st}</div>'

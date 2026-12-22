@@ -24,7 +24,7 @@ def kick(iso):
     try:t=datetime.fromisoformat(iso.replace('Z','+00:00')).astimezone(ET)
     except Exception:return ''
     return t.strftime('%a ')+t.strftime('%I:%M %p').lstrip('0')
-def n1(v):return f'{v:.1f}'
+def n1(v):return f'{v:.2f}'
 def adds(v):
     if not v:return '–'
     return f'+{v/1000:.1f}k' if v>=1000 else f'+{v}'
@@ -48,7 +48,7 @@ for (pid,name,pos,team,inj,pts,gp,rk,proj,opp,home,ko,ad,*rest) in ROWS:
       f'<i class="wpt" style="--pc:{PC[pos]}"><b>{pos}</b><span class="rkt">{rk if rk else "–"}</span><span class="rkg">{rg if rg else "–"}</span></i>'
       f'<div class="wnm"><b><span class="wn" data-f="{e(nm)}" data-s="{e(short)}"{_psa(pid,nm)}>{e(nm)}</span>{badge(team).replace("<em class=\"nfl","<em class=\"nfl tm",1)}'
       +(f'<i class="winj" title="{e(inj)}">{it}</i>' if it else '')+f'</b><small>{mu}</small></div>'
-      f'<span class="wv wpj">{n1(proj)}<small>pts</small></span><span class="wv wpt2">{pts:.0f}</span><span class="wv wpg">{n1(ppg) if gp else "–"}</span><span class="wv wad">{adds(ad)}</span></div>'))
+      f'<span class="wv wpj">{n1(proj)}<small>pts</small></span><span class="wv wpt2">{pts:.2f}</span><span class="wv wpg">{n1(ppg) if gp else "–"}</span><span class="wv wad">{adds(ad)}</span></div>'))
 rows.sort(key=lambda r:(-r[0],-r[1]))
 _FL=[p for p in ('RB','WR','TE') if p in POS]  # FLX (2026-11-03): RB/WR/TE together, placed after TE
 _PB=['ALL']+[q for p in POS for q in ([p,'FLX'] if p=='TE' and len(_FL)>1 else [p])]
@@ -92,7 +92,7 @@ css="""
 .wq{flex:1 1 180px;min-width:0;font:500 15px var(--body);color:var(--chalk);background:var(--deck);border:1px solid var(--line);border-radius:9px;padding:9px 12px;box-shadow:var(--sh-hard);outline:none}
 .wq::placeholder{color:var(--steel)}
 .wrt{background:var(--deck);border:1px solid var(--line);border-radius:14px;box-shadow:var(--sh-hard);overflow:hidden}
-.wrhd,.wrr{display:grid;grid-template-columns:44px minmax(0,1fr) 54px 42px 40px;column-gap:8px;align-items:center;padding-right:12px}
+.wrhd,.wrr{display:grid;grid-template-columns:44px minmax(0,1fr) 64px 48px 40px;column-gap:8px;align-items:center;padding-right:12px}
 .wrhd{align-items:end;padding-top:10px;padding-bottom:8px;border-bottom:1px solid var(--line-strong);font:700 11px/1 var(--display);letter-spacing:.08em;text-transform:uppercase;color:var(--label)}
 .wrhd .wh0{grid-column:2}.wrhd .wh1,.wrr .wad,.wrhd .wsb[data-k="3"]{display:none}
 .wsb{all:unset;cursor:pointer;display:flex;flex-direction:column;align-items:flex-end;gap:3px;justify-self:end;font:inherit;letter-spacing:inherit;color:inherit;text-align:right}
@@ -118,12 +118,12 @@ css="""
 .wha{color:var(--steel)}
 .wv{justify-self:end;font:600 14px/1 var(--body);color:var(--label);font-variant-numeric:tabular-nums;white-space:nowrap}
 .wv.wpj{font:700 17px/1 var(--display);color:var(--chalk)}
-.wv.wpj small{font:600 9px/1 var(--display);letter-spacing:.08em;color:var(--steel);margin-left:2px;text-transform:uppercase}
+.wv.wpj small{font:600 9px/1 var(--display);letter-spacing:.08em;color:var(--steel);margin-left:4px;text-transform:uppercase}
 .wv.wpt2{color:var(--chalk)}
 .wmore{padding:10px 14px;font-size:12px;color:var(--steel);border-top:1px solid var(--line)}
 /* phones: Adds replaces Ppg when it is the sort */
 .wrx.wk3 .wrr .wpg,.wrx.wk3 .wrhd .wsb[data-k="2"]{display:none}.wrx.wk3 .wrr .wad,.wrx.wk3 .wrhd .wsb[data-k="3"]{display:flex}
-@media(max-width:380px){.wrhd,.wrr{grid-template-columns:40px minmax(0,1fr) 50px 36px 36px;column-gap:6px;padding-right:10px}.wpb{padding:8px 9px 7px;font-size:12px}.wnm>b{font-size:14px}.wv{font-size:13px}.wv.wpj{font-size:16px}}
+@media(max-width:380px){.wrhd,.wrr{grid-template-columns:40px minmax(0,1fr) 62px 46px 38px;column-gap:6px;padding-right:10px}.wpb{padding:8px 9px 7px;font-size:12px}.wnm>b{font-size:14px}.wv{font-size:13px}.wv.wpj{font-size:16px}}
 @media(min-width:760px){
  .wrhd,.wrr{grid-template-columns:56px minmax(0,1.4fr) minmax(0,1fr) 72px 64px 56px 64px;column-gap:14px;padding-right:18px}
  .wrhd .wh1{display:block;grid-column:3}.wrhd .wsb[data-k="2"],.wrhd .wsb[data-k="3"]{display:flex!important}.wrr .wad,.wrr .wpg{display:block!important}

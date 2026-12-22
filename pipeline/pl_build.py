@@ -82,7 +82,7 @@ def row(o,pos):
     return (f'<div class="{cls}" style="--a:{o["ra"]};--b:{o["rb"] or 999}">{sq}'
             f'<span class="rn"><b>{nmh(o["name"],pos,o["pid"])}{nb}{ag}</b><small><span class="gp">{o["gp"]} GP</span>{byh}{own}</small>'
             f'<span class="pst">{statline(pos,o["t"],o["gp"] or 1)}</span></span>'
-            f'<span class="rv">{o["pts"]:.1f}</span><span class="rg2">{o["ppg"]:.1f}</span></div>')
+            f'<span class="rv">{o["pts"]:.2f}</span><span class="rg2">{o["ppg"]:.2f}</span></div>')
 radios=(''.join(f'<input type="radio" name="plp" id="pl-{p.lower()}" class="lr"{" checked" if p=="QB" else ""}>' for p in ORD)
         +'<input type="radio" name="pls" id="pl-sp" class="lr" checked><input type="radio" name="pls" id="pl-sg" class="lr">'
         +'<input type="radio" name="plcol" id="plc-p" class="lr"><input type="radio" name="plcol" id="plc-t" class="lr" checked>')
@@ -106,10 +106,10 @@ css=(''.join(f'.plx .plc label[for="pl-{i}"]{{color:{PC[i]};border-color:color-m
  +'.plx .plc{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}.plx .plc label{text-align:center;padding-inline:0}'
  +'.plx .plrow{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:10px 0 12px}.plx .plrow .pseg{display:inline-flex;margin:0}'
  +team_tiles('#plc-t:checked~.plb')+'.plx .rr2>.pq{box-shadow:inset -1px 0 0 rgba(255,255,255,.08)}'
- +'.plx .rr2{grid-template-columns:minmax(0,1fr) 54px 40px!important}'
+ +'.plx .rr2{grid-template-columns:minmax(0,1fr) 56px 48px!important}'
  +'@media(max-width:429px){.plx .nmx.lg .fn,.plx .dc{display:none}.plx .nmx.lg .fi{display:inline}}'
  +'@media(max-width:374px){.plx .pag{display:none}.plx .pst b{font-size:14px}.plx .pst b.fr{font-size:12.5px;letter-spacing:-.01em}.plx .pst{gap:6px 4px}.plx .pst u{font-size:9px;letter-spacing:.02em}}'
- +'.plx .rcol{display:grid;grid-template-columns:minmax(0,1fr) 54px 40px;column-gap:8px;padding:0 10px 6px calc(34px + 9px)}'
+ +'.plx .rcol{display:grid;grid-template-columns:minmax(0,1fr) 56px 48px;column-gap:8px;padding:0 10px 6px calc(34px + 9px)}'
  +'#pl-sp:checked~.plb .rcol .ca,#pl-sg:checked~.plb .rcol .cb{color:var(--chalk)}'
  +'.plx .plr .rv,.plx .plr .rg2{text-align:right;white-space:nowrap;line-height:22px!important;height:22px}'
  +'#pl-sg:checked~.plb .plr .rg2{font:700 19px/22px var(--display)!important;letter-spacing:.01em;color:var(--chalk)!important}'
@@ -117,7 +117,7 @@ css=(''.join(f'.plx .plc label[for="pl-{i}"]{{color:{PC[i]};border-color:color-m
  +'.plx .rn small{display:flex;align-items:baseline;gap:0 6px;min-width:0;white-space:nowrap}.plx .own{font-style:normal;color:var(--label);overflow:hidden;text-overflow:ellipsis;min-width:0}.plx .own::before{content:"·";margin-right:6px;color:var(--steel)}.plx .own.fa{color:var(--steel)}'
  +'.plx .os{display:none}@media(max-width:429px){.plx .of{display:none}.plx .os{display:inline}}'
  +'.plx .rn{overflow:visible}.plx .plr{align-items:start}.plx .plr .rv,.plx .plr .rg2{align-self:start;padding-top:10px}'
- +'.plx .pst{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px 6px;width:calc(100% + 110px);box-sizing:border-box;margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}'
+ +'.plx .pst{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px 6px;width:calc(100% + 120px);box-sizing:border-box;margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}'
  +'.plx .pst span{display:flex;flex-direction:column;gap:2px;min-width:0}'
  +'.plx .pst u{text-decoration:none;font:600 9.5px/1.1 var(--body);letter-spacing:.04em;color:var(--steel);white-space:nowrap}'
  +'.plx .pst b{font:600 15px/1.1 var(--display);color:var(--chalk);white-space:nowrap;font-variant-numeric:tabular-nums}'

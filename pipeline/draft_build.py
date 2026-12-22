@@ -34,7 +34,7 @@ def rookie(pl,pos):
     c=CAR.get(_nk(pl)+'|'+({'PK':'K','Def':'DEF'}.get(pos,pos) or ''))
     if not c or len(c)<9 or c[8] is None:return None
     return c[6],c[7],c[8]
-def _rt(r):return f'Rookie season {r[2]}: {r[0]:,.1f} fantasy points in {r[1]} games (this league\'s scoring)'
+def _rt(r):return f'Rookie season {r[2]}: {r[0]:,.2f} fantasy points in {r[1]} games (this league\'s scoring)'
 def since(pl,pos,y0):
     """(points, games, first, last) from season y0 on (startup drafts), or None"""
     c=CAR.get(_nk(pl)+'|'+({'PK':'K','Def':'DEF'}.get(pos,pos) or ''))
@@ -47,7 +47,7 @@ def pts(pl,pos,y,d):
     if d.get('type')=='startup':
         y0=int(str(y)[:4]);r=since(pl,pos,y0)
         if not r:return None
-        return r[0],f"pts since ’{y0%100:02d}",f'{r[0]:,.1f} fantasy points in {r[1]} games, {y0}-{r[3]} (this league\'s scoring)'
+        return r[0],f"pts since ’{y0%100:02d}",f'{r[0]:,.2f} fantasy points in {r[1]} games, {y0}-{r[3]} (this league\'s scoring)'
     r=rookie(pl,pos)
     return (r[0],'rookie pts',_rt(r)) if r else None
 def career(pl,pos,y,d):

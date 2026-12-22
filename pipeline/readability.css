@@ -107,7 +107,7 @@
    so there is no tile-to-text alignment to maintain. */
 .cr,.rr2{--bw:34px;--bg2:7px;position:relative;background:var(--deck-2);border:1px solid var(--line)!important;border-radius:9px;margin-block:0 5px!important;min-height:54px;box-sizing:border-box;overflow:hidden}
 .cr{padding:8px calc(var(--bw) + var(--bg2)) 8px calc(var(--bw) + var(--bg2))!important}
-.rr2{padding:8px 10px 8px calc(var(--bw) + var(--bg2) + 2px)!important;grid-template-columns:minmax(0,1fr) 46px 36px!important;column-gap:8px!important}
+.rr2{padding:8px 10px 8px calc(var(--bw) + var(--bg2) + 2px)!important;grid-template-columns:minmax(0,1fr) 56px 48px!important;column-gap:8px!important}
 .cr .cn>.pq,.rr2>.pq{position:absolute!important;top:0;bottom:0;width:var(--bw)!important;height:auto!important;margin:0!important;transform:none!important;align-self:auto!important;
   border-radius:0;background:color-mix(in srgb,var(--pc) 82%,#0b0e14);display:flex;align-items:center;justify-content:center}
 .cr .cn.a>.pq,.rr2>.pq{left:0;box-shadow:inset -1px 0 0 rgba(0,0,0,.25)}
@@ -157,7 +157,7 @@
 /* Rosters: header line and column heads larger, brighter; column heads aligned to the framed rows */
 .rtop>span{font-size:15px!important;color:var(--label)!important}
 .rtop>span b{font-size:18.5px!important}
-.rcol{grid-template-columns:minmax(0,1fr) 46px 36px!important;column-gap:8px!important;padding:10px 11px 4px calc(var(--bw,34px) + 7px + 3px)!important;--bw:34px}
+.rcol{grid-template-columns:minmax(0,1fr) 56px 48px!important;column-gap:8px!important;padding:10px 11px 4px calc(var(--bw,34px) + 7px + 3px)!important;--bw:34px}
 .rcol span{font-size:14px!important;color:var(--label)!important}
 .rcol span:first-child{grid-column:1!important}
 #rs-g:checked~.rop .rcol span:nth-child(2){color:var(--text-dim)!important}
@@ -1085,7 +1085,7 @@ html:root{--faab:#4F9FE8}
 .txr{display:flex;align-items:center;gap:8px;margin:6px 0 10px}
 .txr i{flex:1;height:1px;background:var(--row-divider)}
 .txr em{font:600 10.5px/1 var(--display);letter-spacing:.14em;text-transform:uppercase;font-style:normal;color:var(--text-dim)}
-.txp{display:grid;grid-template-columns:minmax(0,1fr) 38px;column-gap:6px;align-items:baseline}
+.txp{display:grid;grid-template-columns:minmax(0,1fr) 46px;column-gap:6px;align-items:baseline}
 .txp+.txp{margin-top:10px}
 .txn{min-width:0;font:400 14px/1.25 var(--body);color:var(--chalk);overflow-wrap:break-word}
 .txz{color:var(--text-dim)}
@@ -1809,5 +1809,20 @@ html:not(.retro) :is(.pane-mu,.pane-po) .fs6 .cr.lu:not(.psr) .cv{font-size:14px
   .g4 .g4o{font-size:11px}
   .g4 .g4t{column-gap:3px}
 }
+
+/* 2026-12-22 SC-2 COMPARE PLAYERS 2-DEC SCORE COLUMNS */
+.pane-cm .cr:not(.cbp){grid-template-columns:minmax(0,1fr) 50px 50px minmax(0,1fr)}
+.pane-cm .cr:not(.cbp) .cv.a{padding-right:6px}
+.pane-cm .cr:not(.cbp) .cv.b{padding-left:6px}
+@media (max-width:400px){.pane-cm .cr:not(.cbp){grid-template-columns:minmax(0,1fr) 46px 46px minmax(0,1fr)}.pane-cm .cr:not(.cbp) .cv.a{padding-right:4px}.pane-cm .cr:not(.cbp) .cv.b{padding-left:4px}}
+
+/* 2026-12-22 SC-2 STANDINGS DROPPED PTS 2-DEC SPACING */
+.dps .dpd .dpg{column-gap:14px!important}
+@media (max-width:430px){.dps .dpd .dpg{column-gap:12px!important}}
+@media (max-width:400px){.dps .dpd .dpg{column-gap:8px!important}}
+
+/* 2026-12-22 SC-2 DTAB 1100-1239 LUCK/TOT-EFF HEADER GAP */
+@media (min-width:1100px) and (max-width:1239px){.dtt th[data-k="ef"]{padding-left:7px!important}}
+
 
 

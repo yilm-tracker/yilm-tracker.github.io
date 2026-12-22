@@ -22,7 +22,7 @@ def mxn(t):return f'<span class="mxn"><i class="pav" data-avt="{e(t)}" aria-hidd
 # matrix column head: face/logo + manager name (name hidden on phones, where columns are ~20px)
 def mxh(t):return f'<span class="mxh" title="{e(t)}"><i class="pav" data-avt="{e(t)}" aria-hidden="true"></i><b>{e(coach(t))}</b></span>'
 def nm(t):return f'<span class="sxn">{e(t)}</span>'
-def sgn(x,d=1):return ('+' if x>=0.05 else '−' if x<=-0.05 else '')+f'{abs(x):.{d}f}'
+def sgn(x,d=1):t=0.5*10**-d;return ('+' if x>=t else '−' if x<=-t else '')+f'{abs(x):.{d}f}'
 def pct(x):
     v='0' if x==0 else '<0.1' if x<0.05 else '>99.9' if 99.95<=x<100 else f'{x:.1f}' if (x<10 or x>=99.5) and x<100 else f'{x:.0f}'
     return v+'<small>%</small>'
@@ -148,9 +148,9 @@ def m_trades():
     out=[head('Trade scorecard',f'Points scored since each trade · through Week {G}')]
     for x in D.trades():
         SD=x['sides'];pend=x['eff']>G
-        def won(s):return (not pend) and bool(s['pl']) and all(s['tot']>o['tot']+0.05 for o in SD if o is not s)
+        def won(s):return (not pend) and bool(s['pl']) and all(s['tot']>o['tot']+0.005 for o in SD if o is not s)
         def side(s):
-            pl=''.join(f'<div class="txp"><span class="txn"{_psa(p.get("pid"),p["name"])}>{e(p["name"])}</span><b class="txv{" txq" if pend else ""}">{"–" if pend else f"{p["pts"]:.1f}"}</b><span class="txb tpb">{pz(p["pos"])}{badge(p["nfl"])}</span></div>' for p in s['pl'])
+            pl=''.join(f'<div class="txp"><span class="txn"{_psa(p.get("pid"),p["name"])}>{e(p["name"])}</span><b class="txv{" txq" if pend else ""}">{"–" if pend else f"{p["pts"]:.2f}"}</b><span class="txb tpb">{pz(p["pos"])}{badge(p["nfl"])}</span></div>' for p in s['pl'])
             def pkh(k):
                 y,rd,rest=k.split(' ',2);return f'<div class="txp txk"><span class="txn"><i class="pkc r{rd[0]}">{rd}</i><span class="txkt">{y} <em>{e(rest.strip("()"))}</em></span></span></div>'
             pk=''.join(pkh(k) for k in s['pk'])
@@ -162,7 +162,7 @@ def m_trades():
             av=f'<i class="pav txa" data-avt="{e(s["team"])}" aria-hidden="true"></i>'
             if pend:return f'<div class="txt">{av}<span class="txl">No games yet</span></div>'
             if not s['pl']:return f'<div class="txt">{av}<span class="txl">No players</span></div>'
-            w=won(s);return f'<div class="txt{" win" if w else ""}"><i class="pav txa" data-avt="{e(s["team"])}" aria-hidden="true"></i><b>{s["tot"]:.1f}</b><span class="txl">pts since</span>{"<i class=txw>Won</i>" if w else ""}</div>'
+            w=won(s);return f'<div class="txt{" win" if w else ""}"><i class="pav txa" data-avt="{e(s["team"])}" aria-hidden="true"></i><b>{s["tot"]:.2f}</b><span class="txl">pts since</span>{"<i class=txw>Won</i>" if w else ""}</div>'
         n=len(SD);cols=' 46px '.join(['minmax(0,1fr)']*n)
         sep='<div class="txx"><i class="txsw">'+SWP+'</i></div>'
         right='No games yet' if pend else ('Before Week 1' if x['eff']==1 else f'Week {x["eff"]} on')
@@ -177,25 +177,25 @@ def m_lineups():
     for r in top:
         flip='<i class="dtag">Cost the win</i>' if r['flip'] and r['bench']['pts']-r['start']['pts']>=r['them']-r['me'] else ''
         mx=40
-        def ln(q,lab,cls):return f'<div class="dln dln2"><span class="dlb">{lab}</span><span class="dnm">{pz(q["pos"])}<b>{e(q["name"])}</b></span><em class="{cls}">{q["pts"]:.1f}</em></div>'
-        li.append(f'<div class="dcl dcl2"><div class="dch dch2"><i class="dwk">Wk {r["w"]}</i><span class="dtm">{e(r["team"])}</span><span class="dsw"><b>+{r["swing"]:.1f}</b><small>pts lost</small></span></div>'
+        def ln(q,lab,cls):return f'<div class="dln dln2"><span class="dlb">{lab}</span><span class="dnm">{pz(q["pos"])}<b>{e(q["name"])}</b></span><em class="{cls}">{q["pts"]:.2f}</em></div>'
+        li.append(f'<div class="dcl dcl2"><div class="dch dch2"><i class="dwk">Wk {r["w"]}</i><span class="dtm">{e(r["team"])}</span><span class="dsw"><b>+{r["swing"]:.2f}</b><small>pts lost</small></span></div>'
                   +ln(r['bench'],'Bench','up')+ln(r['start'],'Started','dn')+(f'<div class="dft">{flip}</div>' if flip else '')+'</div>')
     return ((perfect_block() if G else '')+head('Costliest lineup calls','Biggest single bench-for-starter swaps')+''.join(li)+lineups_table())
 # ---------- 5 Projections
 TM,HI,LO=D.projections()
 def m_proj():
-    rows=[[nmb(t,dvb(TM[t]['avg'],20)),f'<span class="sxv b {"up" if TM[t]["avg"]>=0.05 else "dn" if TM[t]["avg"]<=-0.05 else ""}">{sgn(TM[t]["avg"])}</span>',f'<span class="sxv">{TM[t]["beat"]}/{G}</span>'] for t in sorted(TEAMS,key=lambda t:-TM[t]['avg'])]
+    rows=[[nmb(t,dvb(TM[t]['avg'],20)),f'<span class="sxv b {"up" if TM[t]["avg"]>=0.005 else "dn" if TM[t]["avg"]<=-0.005 else ""}">{sgn(TM[t]["avg"],2)}</span>',f'<span class="sxv">{TM[t]["beat"]}/{G}</span>'] for t in sorted(TEAMS,key=lambda t:-TM[t]['avg'])]
     def pl(lst,cls):
-        return ''.join(f'<div class="ppl"><span class="pnm">{pz(r["pos"])}<b>{e(r["name"])}</b>{badge(r["nfl"])}<span class="pmt">{e(SHORT[r["team"]])} · {r["n"]} starts</span></span><b class="sxv {cls}">{sgn(r["avg"])}</b></div>' for r in lst)
+        return ''.join(f'<div class="ppl"><span class="pnm">{pz(r["pos"])}<b>{e(r["name"])}</b>{badge(r["nfl"])}<span class="pmt">{e(SHORT[r["team"]])} · {r["n"]} starts</span></span><b class="sxv {cls}">{sgn(r["avg"],2)}</b></div>' for r in lst)
     return (head('Vs projection','Starters\' points minus Sleeper projection, per week')+table([('Team',''),('Per wk','54px'),('Beat','44px')],rows)+
             head('Overachievers','Per start vs projection · min. 3 starts')+pl(HI,'up')+
             head('Underachievers','Per start vs projection · min. 3 starts')+pl(LO,'dn'))
 # ---------- 6 Margins
 CL,CLG,BLG=D.close()
 def m_close():
-    rows=[[nmb(t,dvb(CL[t]['avgm'],45)),f'<span class="sxv">{CL[t]["close"][0]}-{CL[t]["close"][1]}</span>',f'<span class="sxv">{CL[t]["blow"][0]}-{CL[t]["blow"][1]}</span>',f'<span class="sxv b {"up" if CL[t]["avgm"]>=0.05 else "dn"}">{sgn(CL[t]["avgm"])}</span>'] for t in sorted(TEAMS,key=lambda t:-CL[t]['avgm'])]
+    rows=[[nmb(t,dvb(CL[t]['avgm'],45)),f'<span class="sxv">{CL[t]["close"][0]}-{CL[t]["close"][1]}</span>',f'<span class="sxv">{CL[t]["blow"][0]}-{CL[t]["blow"][1]}</span>',f'<span class="sxv b {"up" if CL[t]["avgm"]>=0.005 else "dn" if CL[t]["avgm"]<=-0.005 else ""}">{sgn(CL[t]["avgm"],2)}</span>'] for t in sorted(TEAMS,key=lambda t:-CL[t]['avgm'])]
     def gl(gs,cls):return ''.join(f'<div class="gml"><span class="gwk">Wk {g["w"]}</span><span class="gtm"><span><b class="gln"><i class="wl w">W</i>{e(g["win"])}</b><em>{g["ws"]:.2f}</em></span><span><span class="gln"><i class="wl l">L</i>{e(g["lose"])}</span><em>{g["ls"]:.2f}</em></span></span><b class="gmv {cls}">{g["m"]:.2f}</b></div>' for g in gs)
-    return (head('Margins',f'Close = 10 pts or less · blowout = 30+ pts')+table([('Team',''),('Close','46px'),('Blowout','56px'),('Avg','46px')],rows)+
+    return (head('Margins',f'Close = 10 pts or less · blowout = 30+ pts')+table([('Team',''),('Close','46px'),('Blowout','56px'),('Avg','48px')],rows)+
             close_list()+head('Biggest blowouts','Winner on top · margin on the right')+gl(BLG,'bo'))
 # ---------- Consistency: how much each team's weekly score swings
 import statistics as _st
@@ -219,9 +219,9 @@ def m_cons():
         svg=(f'<div class="csv" aria-hidden="true"><i class="cax"></i><i class="cbd" style="left:{l:.2f}%;width:{r_-l:.2f}%"></i>'
              f'<i class="cmn" style="left:{X(x["m"]):.2f}%"></i>{dots}</div>')
         stat=lambda lab,val,c='':f'<span><b{c}>{val}</b><em>{lab}</em></span>'
-        rows.append(f'<div class="cnsr"><div class="cst"><span class="csl"><em class="csi">{i+1}</em>{nm(t)}</span><span class="csn"><b>±{x["sd"]:.1f}</b><i class="{tn(i+1)}">{x["cv"]:.0f}%</i></span></div>{svg}'
-                    f'<div class="csm">{stat("Avg",f"{x[chr(109)]:.1f}{chip(rnk(chr(109),t))}")}{stat("Low",f"{x[chr(108)+chr(111)]:.1f}{chip(rnk(chr(108)+chr(111),t))}")}'
-                    f'{stat("High",f"{x[chr(104)+chr(105)]:.1f}{chip(rnk(chr(104)+chr(105),t))}")}{stat("Top-3",x["top"]," class=\"up\"" if x["top"] else "")}{stat("Bot-3",x["bot"]," class=\"dn\"" if x["bot"] else "")}</div></div>')
+        rows.append(f'<div class="cnsr"><div class="cst"><span class="csl"><em class="csi">{i+1}</em>{nm(t)}</span><span class="csn"><b>±{x["sd"]:.2f}</b><i class="{tn(i+1)}">{x["cv"]:.0f}%</i></span></div>{svg}'
+                    f'<div class="csm">{stat("Avg",f"{x[chr(109)]:.2f}{chip(rnk(chr(109),t))}")}{stat("Low",f"{x[chr(108)+chr(111)]:.2f}{chip(rnk(chr(108)+chr(111),t))}")}'
+                    f'{stat("High",f"{x[chr(104)+chr(105)]:.2f}{chip(rnk(chr(104)+chr(105),t))}")}{stat("Top-3",x["top"]," class=\"up\"" if x["top"] else "")}{stat("Bot-3",x["bot"]," class=\"dn\"" if x["bot"] else "")}</div></div>')
     css=('<style>.cnsr{padding:12px 0 12px;border-bottom:1px solid var(--line)}.sxc .cst{display:flex!important;flex-direction:row!important;justify-content:space-between!important;align-items:center;gap:10px}'
          '.csl{display:inline-flex;align-items:center;gap:8px;min-width:0}.csl .sxn{font-size:16px;color:var(--chalk);font-weight:600}.csi{font-style:normal;font-family:var(--display);font-weight:700;font-size:14px;color:var(--label);min-width:16px;text-align:right}'
          '.csn{display:inline-flex;align-items:baseline;gap:8px;font-family:var(--display);font-size:19px;font-weight:700;color:var(--chalk);white-space:nowrap}.csn i{font-style:normal;font-size:14px;font-weight:600;color:var(--label)}'
@@ -324,13 +324,14 @@ HRT,HRS=_hr_data()
 def _hrrec(a):return f'{a[0]}-{a[1]}'
 def _pc(a):return f'{100*a[0]/(a[0]+a[1]):.0f}<small>%</small>' if a[0]+a[1] else '–'
 def _avg(v):return sum(v)/len(v) if v else 0
-def _hv(a,b,fmt='{:.1f}'):
+def _hv(a,b,fmt='{:.2f}'):
     """home value / road value: the higher one bright and bold, the other muted"""
-    f=lambda v:fmt.format(round(v,1)+0.0).replace('-','−') if abs(round(v,1))>=0.05 else fmt.format(0.0).replace('+','')
+    d=0 if '.0f' in fmt else 1 if '.1f' in fmt else 2;t=0.5*10**-d
+    f=lambda v:fmt.format(round(v,d)+0.0).replace('-','−') if abs(round(v,d))>=t else fmt.format(0.0).replace('+','')
     return (f'<span class="sxv hx-n{" hi" if a>b+1e-9 else ""}">{f(a)}</span>',f'<span class="sxv hx-n{" hi" if b>a+1e-9 else ""}">{f(b)}</span>')
-def _dv(d,fmt='{:+.1f}'):
-    c='hx-h' if d>=0.05 else 'hx-r' if d<=-0.05 else ''
-    t=fmt.format(d).replace("-","−") if c else '0.0'
+def _dv(d,fmt='{:+.2f}'):
+    c='hx-h' if d>=0.005 else 'hx-r' if d<=-0.005 else ''
+    t=fmt.format(d).replace("-","−") if c else '0.00'
     return f'<span class="sxv b hx-d {c}">{t}</span>'
 def _split(h,r):
     return f'<span class="hx-bar"><i class="hx-bh" style="width:{100*h/(h+r):.2f}%"></i><i class="hx-br" style="width:{100*r/(h+r):.2f}%"></i></span>'
@@ -387,7 +388,7 @@ def m_homeroad():
         rows.append([tag,*_hv(ah,ar),_dv(ah-ar)])
         bh,br=100*sum(x[3]>x[2] for x in hh)/len(hh),100*sum(x[3]>x[2] for x in rr)/len(rr)
         vh,vr=_avg([x[3]-x[2] for x in hh]),_avg([x[3]-x[2] for x in rr])
-        rows2.append([tag,*_hv(bh,br,'{:.0f}%'),*_hv(vh,vr,'{:+.1f}')])
+        rows2.append([tag,*_hv(bh,br,'{:.0f}%'),*_hv(vh,vr,'{:+.2f}')])
     o.append(head('Points per start','Average points by position · small figures = home · road starts'))
     o.append(table([('Pos',''),(HT,'56px'),(RT,'56px'),('Diff','52px')],rows,'hx-tb hx-pt'))
     o.append(head('Against projection','Share of starts that beat the Sleeper projection, and average points over or under it'))
@@ -407,18 +408,19 @@ def _tone(r):n=len(TEAMS);return 'gold' if r==1 else 'g' if r<=3 else 'b last' i
 def rchip(r):return f'<i class="ch {_tone(r)}"><span class="ct">{r}</span></i>'
 def soscell(o,w,i):
     """one opponent: picture + points-for rank chip, his points per week under them (weeks past the 5th are desktop-only)"""
-    return (f'<span class="sox{" sxl" if i>=5 else ""}" title="Wk {w}: {e(o)} · {ordinal(T[o][4])} in points for · {SO["pfw1"][o]:.1f} per wk"><i class="pav" data-avt="{e(o)}" aria-hidden="true"></i>'
-            f'{rchip(T[o][4])}<b class="soa">{SO["pfw1"][o]:.1f}</b></span>')
+    return (f'<span class="sox{" sxl" if i>=5 else ""}" title="Wk {w}: {e(o)} · {ordinal(T[o][4])} in points for · {SO["pfw"][o]:.2f} per wk"><i class="pav" data-avt="{e(o)}" aria-hidden="true"></i>'
+            f'{rchip(T[o][4])}<b class="soa">{SO["pfw"][o]:.2f}</b></span>')
 def ordinal(n):return f'{n}{"th" if 10<=n%100<=20 else {1:"st",2:"nd",3:"rd"}.get(n%10,"th")}'
 PASTS=_dt_os.environ.get('DT_PAST')=='1'
 FORMT='Late-season form' if PASTS else 'Current form'   # a past season's last weeks are not current
 def sd_(n):return ('+' if n>0 else '−' if n<0 else '')+str(abs(n))   # signed whole number, neutral colour
 def s1_(x):return ('+' if x>0 else '−' if x<0 else '')+f'{abs(x):.1f}'
+def s2_(x):return ('+' if x>=0.005 else '−' if x<=-0.005 else '')+f'{abs(x):.2f}'
 def _wr(a):return f'{a[0]}-{a[1]}'+(f'-{a[2]}' if len(a)>2 and a[2] else '')
 def _wkr(w):return f'Wk {w[0]}–{w[-1]}' if len(w)>1 else f'Wk {w[0]}'
 def m_form():
     wk=FM['weeks'];n=len(wk);mx=max(r['tot'] for r in FM['rows']) or 1
-    rows=[[nmb(r['team'],hbar(r['tot'],mx,'am')),f'<span class="sxv b fm2"><b>{r["tot1"]:.1f}</b><i class="fma"><b>{r["avg1"]:.1f}</b> /wk</i></span>',
+    rows=[[nmb(r['team'],hbar(r['tot'],mx,'am')),f'<span class="sxv b fm2"><b>{r["tot"]:.2f}</b><i class="fma"><b>{r["avg"]:.2f}</b> /wk</i></span>',
            f'<span class="sxv">{r["rank"]}</span>',f'<span class="sxv">{r["seed"]}</span>',f'<span class="sxv b{" z" if not r["diff"] else ""}">{sd_(r["diff"])}</span>'] for r in FM['rows']]
     return (head(FORMT,f'Points over the last {n} week{"s" if n>1 else ""} ({_wkr(wk)}), highest first, with the per-week average · Diff = seed minus form rank')
             +table([('Team',''),(f'Last {n}','54px'),('Form','32px'),('Seed','32px'),('Diff','30px')],rows,'nsf'))
@@ -427,9 +429,9 @@ def sos_block():
     wk=SO['weeks']
     if not wk:return ''
     hd=soshd(wk)
-    rows=''.join(f'<div class="sxr">{mxn(r["team"])}'+''.join(soscell(o,w,i) for i,(w,o) in enumerate(zip(wk,r['opp'])))+f'<span class="hav">{r["v1"]:.1f}</span></div>' for r in SO['rows'])
+    rows=''.join(f'<div class="sxr">{mxn(r["team"])}'+''.join(soscell(o,w,i) for i,(w,o) in enumerate(zip(wk,r['opp'])))+f'<span class="hav">{r["v"]:.2f}</span></div>' for r in SO['rows'])
     more=f' · phones show the next 5 of {len(wk)} weeks' if len(wk)>5 else ''
-    return (head('Remaining schedule',f'Hardest first · each opponent with his points-for rank and points per week · Avg = the opponents\' points per week, {_wkr(wk)} · league average {SO["lg1"]:.1f}{more}')
+    return (head('Remaining schedule',f'Hardest first · each opponent with his points-for rank and points per week · Avg = the opponents\' points per week, {_wkr(wk)} · league average {SO["lg"]:.2f}{more}')
             +f'<div class="sxm hmx sosm{" sos1" if len(wk)<=8 else ""}" style="--n:{len(wk)};--n5:{min(len(wk),5)}"><div class="sxr sxhd">{hd}</div>{rows}</div>')
 LCAP=25   # a league-wide game list shows every game up to this many rows; past it, the newest LCAP ("N of M shown"); Team Hub has each team's full lists
 def _cap(gs):
@@ -452,7 +454,7 @@ def could_list():
 def lineups_table():
     mxl=max(v['bench'] for v in PFX.values()) or 1
     def cn(v):return f'<span class="sxv b{"" if v else " z"}">{v}</span>'
-    rows=[[nmb(t,hbar(PFX[t]['bench'],mxl,'am')),f'<span class="sxv b fm2"><b>{PFX[t]["bench1"]:.1f}</b><i class="fma"><b>{D.q2(D._fx(PFX[t]["bench"])/G,1):.1f}</b> /wk</i></span>',cn(len(CHX[t]['won'])),cn(len(CHX[t]['lost']))]
+    rows=[[nmb(t,hbar(PFX[t]['bench'],mxl,'am')),f'<span class="sxv b fm2"><b>{PFX[t]["bench"]:.2f}</b><i class="fma"><b>{D.q2(D._fx(PFX[t]["bench"])/G,2):.2f}</b> /wk</i></span>',cn(len(CHX[t]['won'])),cn(len(CHX[t]['lost']))]
           for t in sorted(TEAMS,key=lambda t:(-len(CHX[t]['won']),-len(CHX[t]['lost']),-PFX[t]['bench']))]
     return (head('Winnable losses · Losable wins','Winnable = losses the best lineup on the roster would have won · Losable = wins the opponent\'s best lineup would have taken · Dropped = points left on the bench')
             +table([('Team',''),('Dropped','54px'),('Winnable','52px'),('Losable','46px')],rows,'nsl')+could_list())
@@ -469,11 +471,11 @@ def m_prime():
     order=sorted(TEAMS,key=lambda t:(-per[t]['n'],-(per[t]['w']-per[t]['l']),D.seed(t)))
     def nz(v,b=''):return f'<span class="sxv{b}{"" if v else " z"}">{v}</span>'
     rows=[[nmb(t,''),f'<span class="sxv b{"" if per[t]["n"] else " z"}">{per[t]["w"]}-{per[t]["l"]}</span>',nz(per[t]['cb']),nz(per[t]['co']),
-           f'<span class="sxv">{s1_(per[t]["avg1"])}</span>' if per[t]['n'] else '<span class="sxv z">–</span>'] for t in order]
+           f'<span class="sxv">{s2_(per[t]["avg"])}</span>' if per[t]['n'] else '<span class="sxv z">–</span>'] for t in order]
     gs,cnt=_cap(_swg());gs.sort(key=lambda g:(-g['w'],abs(g['m'])))
     gl=''.join(gmrow(g['w'],g['team'],g['pre'],g['opp'],g['opre'],f'{abs(g["m"]):.2f}') for g in gs)
     return (head('Prime-time sweat',f'{SWL["n"]} of {SWL["of"]} matchups were still undecided going into the final prime-time game')
-            +table([('Team',''),('W-L','36px'),('Back','32px'),('Blown','38px'),('Avg in','44px')],rows,'nsp')
+            +table([('Team',''),('W-L','36px'),('Back','32px'),('Blown','38px'),('Avg in','48px')],rows,'nsp')
             +'<p class="odnote nsn">W-L = record in those matchups · Back = trailed at kickoff and won · Blown = led at kickoff and lost · Avg in = average lead at kickoff.</p>'
             +(head(f'Live sweats · {cnt}','Score at the final prime-time kickoff · winner on top · gap on the right · newest first')+gl if gl else '<div class="tqnone">No prime-time sweats yet</div>'))
 def perfect_block():
@@ -579,10 +581,10 @@ def td_block():
     if not TD:return ''
     tm=TD['teams'];order=sorted(TEAMS,key=lambda t:(tm[t]['rank'],D.seed(t)));mx=max(tm[t]['pct'] for t in TEAMS) or 1
     rows=[[nmb(t,hbar(tm[t]['pct'],mx,'am')),f'<span class="sxv">{tm[t]["pct"]:.1f}<small>%</small></span>',
-           f'<span class="sxv b fm2"><b>{tm[t]["td"]:,.0f}</b><i class="fma"><b>{tm[t]["tdw"]:.1f}</b> /wk</i></span>',
-           f'<span class="sxv b fm2"><b>{tm[t]["rest"]:,.0f}</b><i class="fma"><b>{tm[t]["restw"]:.1f}</b> /wk</i></span>'] for t in order]
+           f'<span class="sxv b fm2"><b>{tm[t]["td"]:.2f}</b><i class="fma"><b>{tm[t]["tdw"]:.2f}</b> /wk</i></span>',
+           f'<span class="sxv b fm2"><b>{tm[t]["rest"]:.2f}</b><i class="fma"><b>{tm[t]["restw"]:.2f}</b> /wk</i></span>'] for t in order]
     return (head('TD reliance',f"Share of starters' points that came from touchdowns · league {TD['pct']:.1f}%")
-            +table([('Team',''),('TD %','46px'),('TD pts','50px'),('Non-TD','50px')],rows,'nst'))
+            +table([('Team',''),('TD %','46px'),('TD pts','64px'),('Non-TD','66px')],rows,'nst'))
 RCCSS=('.rcn{flex:none;min-width:10px;font-style:normal;font-family:var(--display);font-weight:700;font-size:14px;line-height:1;color:var(--text-dim);text-align:right;font-variant-numeric:tabular-nums}'
        '.rcw{display:flex;flex-direction:column;gap:3px;line-height:1}.rcw b{font-weight:600;color:inherit;white-space:nowrap}.rcw small{font-size:11px;color:var(--text-dim);font-variant-numeric:tabular-nums}'
        '.sxt>.sxr>span.sxv.rcy{color:var(--text-dim)}'
@@ -596,9 +598,9 @@ NSCSS=('.sxm.sosm .sxr>span.sox{display:grid;grid-template-columns:auto auto;jus
        '.sosm .sox .ch{margin:0;font-family:var(--display);font-weight:700;font-style:normal}'
        '.sosm .sox .soa{grid-column:1 / -1;justify-self:center;font-family:var(--display);font-weight:600;font-size:13px;line-height:1;font-variant-numeric:tabular-nums;color:var(--chalk);text-box:trim-both cap alphabetic}'
        '.sxm.sosm .sxr:not(.sxhd){padding:8px 0}.sxm.sosm .sxr:not(.sxhd)+.sxr{box-shadow:inset 0 1px 0 var(--row-divider)}'
-       '@media (max-width:1099px){.sxm.hmx.sosm:not(.tqgrid) .sxr{grid-template-columns:78px repeat(var(--n5),minmax(0,1fr)) 44px}.sxm.hmx.sosm.tqgrid .sxr{grid-template-columns:58px repeat(var(--n5),minmax(0,1fr)) 38px}.sosm .sxl{display:none!important}}'
+       '@media (max-width:1099px){.sxm.hmx.sosm:not(.tqgrid) .sxr{grid-template-columns:78px repeat(var(--n5),minmax(0,1fr)) 44px}.sxm.hmx.sosm.tqgrid .sxr{grid-template-columns:58px repeat(var(--n5),minmax(0,1fr)) 44px}.sosm .sxl{display:none!important}}'
        '@media (max-width:430px){.sosm .sox .pav{width:20px;height:20px}}'
-       '@media (min-width:1100px){.sxm.hmx.sosm.sos1:not(.tqgrid) .sxr{grid-template-columns:220px repeat(var(--n),minmax(0,112px)) 60px}.sosm.sos1 .sxr>span.sox{grid-template-columns:auto auto auto;column-gap:5px}.sosm.sos1:not(.tqgrid) .sox .soa{grid-column:auto;margin-left:3px;font-size:15px}.sosm .sox .pav{width:24px;height:24px}}'
+       '@media (min-width:1100px){.sxm.hmx.sosm.sos1:not(.tqgrid) .sxr{grid-template-columns:220px repeat(var(--n),minmax(0,112px)) 60px}.sxm.hmx.sosm.tqgrid .sxr{grid-template-columns:58px repeat(var(--n),minmax(0,1fr)) 44px}.sosm.sos1 .sxr>span.sox{grid-template-columns:auto auto auto;column-gap:5px}.sosm.sos1:not(.tqgrid) .sox .soa{grid-column:auto;margin-left:3px;font-size:15px}.sosm .sox .pav{width:24px;height:24px}}'
        '.sxv.fm2{display:flex;flex-direction:column;align-items:flex-end;gap:7px;line-height:1}.fm2>b{font:inherit;text-box:trim-both cap alphabetic}.fm2 .fma{font-style:normal;font-family:var(--display);font-weight:600;font-size:11px;letter-spacing:.02em;color:var(--text-dim);white-space:nowrap;text-box:trim-both cap alphabetic}.fm2 .fma b{font-weight:600;font-size:13px;letter-spacing:0;color:var(--chalk)}'
        '.odnote.nsn{margin:10px 0 0;color:var(--text-dim)}.gnm{display:flex;flex:none;gap:8px;align-items:baseline}.gnm em{width:40px;text-align:right}@media (max-width:430px){.gml.gm2{grid-template-columns:30px minmax(0,1fr) 54px;gap:6px;font-size:13px}.gm2 .gnm{gap:6px}.gm2 .gnm em{width:38px}.gml.gm2.gmh{font-size:11px}}.gtm>span .gnm em.gbx{color:var(--text-dim)!important}.gtm>span+span .gnm em.gbx{color:var(--chalk)!important;font-weight:700}.gml.gmh{padding:0 0 6px;font-family:var(--display);font-weight:600;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--text-dim)}.gml.gmh .gtm>span .gnm em{font:inherit;color:inherit!important}.gml.gmh .gnm em{width:auto;min-width:40px}.gml.gmh>b{justify-self:end;font-weight:600;white-space:nowrap}'
        '.tqgn{display:flex;align-items:center;min-width:0;font-size:14px;font-weight:500;color:var(--chalk);line-height:1.25}.tqgn small{flex:none;width:34px;font-family:var(--display);font-weight:600;font-size:13px;color:var(--text-dim)}.tqgn .wl{flex:none}'

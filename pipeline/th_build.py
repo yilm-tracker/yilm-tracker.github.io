@@ -20,7 +20,7 @@ def ordn(n):return f'{n}{"th" if 10<=n%100<=20 else {1:"st",2:"nd",3:"rd"}.get(n
 def crank(vals,t,low=False):
     v=vals[t];return 1+sum(1 for x in vals.values() if (x<v-1e-9 if low else x>v+1e-9))
 def rk(r,low_good=False):return f'<em class="tqr {tone(r)}">{ordn(r)}</em>'
-def sg(x,d=1):return ('+' if x>=0.05 else '−' if x<=-0.05 else '')+f'{abs(x):.{d}f}' if abs(x)>=0.05 else f'{0:.{d}f}'
+def sg(x,d=1):t=0.5*10**-d;return ('+' if x>=t else '−' if x<=-t else '')+f'{abs(x):.{d}f}' if abs(x)>=t else f'{0:.{d}f}'
 # ---------------------------------------------------------------- week-by-week series (all teams)
 SC={t:{x[0]:x[2] for x in WK[t]} for t in TEAMS}
 OPP={t:{x[0]:FS.get(x[1],x[1]) for x in WK[t]} for t in TEAMS}
@@ -105,8 +105,8 @@ def SWC(r,own):return 'up' if r[0]>own[0] else 'dn' if r[0]<own[0] else ''
 def td_view(t):
     x=SB.TD['teams'][t];o=[sec('TD reliance',f"Share of starters' points that came from touchdowns · league {SB.TD['pct']:.1f}%")]
     o.append('<div class="tqkg tq3">'+kpi('TD share',f'{x["pct"]:.1f}<small>%</small>',x['rank'],neutral=True)
-             +kpi('TD pts',f'{x["tdw"]:.1f}<small>/wk</small>',None,f'<span class="tqkn">{x["n"]} touchdowns</span>')
-             +kpi('Non-TD pts',f'{x["restw"]:.1f}<small>/wk</small>',x['nrank'],' <span class="tqkn">other scoring</span>',neutral=True)+'</div>')
+             +kpi('TD pts',f'{x["tdw"]:.2f}<small>/wk</small>',None,f'<span class="tqkn">{x["n"]} touchdowns</span>')
+             +kpi('Non-TD pts',f'{x["restw"]:.2f}<small>/wk</small>',x['nrank'],' <span class="tqkn">other scoring</span>',neutral=True)+'</div>')
     wk=x['wk']
     o.append(f'<div class="sxm bym tqgrid tqfw{" tqtd12" if len(wk)>=12 else ""}" style="--n:{len(wk)}"><div class="sxr sxhd"><span></span>{"".join(f"<span>W{w}</span>" for w,_,_ in wk)}</div>'
              f'<div class="sxr"><span class="mxn">TD pts</span>{"".join(f"<span>{a:.0f}</span>" for _,a,b in wk)}</div>'
@@ -151,14 +151,14 @@ def data_view(t):
     strk=SER[t]['res'];k=1
     while k<len(strk) and strk[-k-1]==strk[-1]:k+=1
     o.append('<div class="tqhero">'
-             f'<div class="tqid"><span class="tqsd {tone(sd)}">{sd}</span><div><b>{e(t)}</b><span>{x[0]}-{x[1]} · <i class="stk {strk[-1].lower()}">{strk[-1]}{k}</i> · {x[5]:.1f} PF/wk</span></div></div>'
+             f'<div class="tqid"><span class="tqsd {tone(sd)}">{sd}</span><div><b>{e(t)}</b><span>{x[0]}-{x[1]} · <i class="stk {strk[-1].lower()}">{strk[-1]}{k}</i> · {x[5]:.2f} PF/wk</span></div></div>'
              +hero_tiles(t,sd,x,SB.PS['teams'][t])+   # WP-3: the player sim's figures (= Standings Season sim), was the team model (sx_data.odds)
              '</div>')
     apr={u:T[u][10]/(T[u][10]+T[u][11]) for u in TEAMS};lk={u:T[u][12] for u in TEAMS}
     o.append('<div class="tqkg">'
-             +kpi('Points for',f'{x[3]:.1f}',x[4])+kpi('Points against',f'{x[6]:.1f}',x[7],' <span class="tqkn">most = 1st</span>',neutral=True)
+             +kpi('Points for',f'{x[3]:.2f}',x[4])+kpi('Points against',f'{x[6]:.2f}',x[7],' <span class="tqkn">most = 1st</span>',neutral=True)
              +kpi('All-play',f'{x[10]}-{x[11]}',crank(apr,t))+kpi('Luck',sg(x[12],2),crank(lk,t))
-             +kpi('Lineup efficiency',f'{EF[t][0]:.0f}<small>%</small>',crank(EFR,t))+kpi('Left on bench',f'{EF[t][1]:.1f}<small>/wk</small>',crank({u:EF[u][1] for u in TEAMS},t,low=True))
+             +kpi('Lineup efficiency',f'{EF[t][0]:.0f}<small>%</small>',crank(EFR,t))+kpi('Left on bench',f'{EF[t][1]:.2f}<small>/wk</small>',crank({u:EF[u][1] for u in TEAMS},t,low=True))
              +kpi('Highest / lowest seed',f"{ordn(min(SER[t]['stand']))} <small>/</small> {ordn(max(SER[t]['stand']))}",None,'<span class="tqkn">standings range, Wk 1 on</span>')+kpi('Average seed',f"{sum(SER[t]['stand'])/len(SER[t]['stand']):.1f}",None,'<span class="tqkn">across the weeks played</span>')
              +'</div>')
     # current form (2026-11-10): points over the last weeks against the seed
@@ -166,7 +166,7 @@ def data_view(t):
     if fr:
         fw=SB.FM['weeks'];fn=len(fw)
         o.append(sec(SB.FORMT,f'Points over the last {fn} week{"s" if fn>1 else ""} · {SB._wkr(fw)}'))
-        o.append('<div class="tqkg tq3">'+kpi(f'Last {fn}',f'{fr["tot1"]:.1f}',None,f'<span class="tqkn">{fr["avg1"]:.1f} per wk</span>')
+        o.append('<div class="tqkg tq3">'+kpi(f'Last {fn}',f'{fr["tot"]:.2f}',None,f'<span class="tqkn">{fr["avg"]:.2f} per wk</span>')
                  +kpi('Form rank',ordn(fr['rank']),None,f'<span class="tqkn">seed {ordn(fr["seed"])}</span>')
                  +kpi('Form vs seed',SB.sd_(fr['diff']),None,'<span class="tqkn">places</span>')+'</div>')
         o.append(f'<div class="sxm bym tqgrid tqfw" style="--n:{fn}"><div class="sxr sxhd"><span></span>{"".join(f"<span>W{w}</span>" for w in fw)}</div>'
@@ -177,7 +177,7 @@ def data_view(t):
     for p in ORD:
         v=float(pr[f'avg_{p}']);r=int(pr[f'avg_{p}_rank'])
         rows+=(f'<div class="tqpr"><i class="pz p-{p.lower()}">{p}</i><span class="tqbar"><i class="p-{p.lower()}" style="width:{100*v/best[p]:.1f}%"></i></span>'
-               f'<b class="tqv">{v:.1f}</b>{rk(r)}</div>')
+               f'<b class="tqv">{v:.2f}</b>{rk(r)}</div>')
     o.append(sec('Points per start','By position · bar = share of the league best'));o.append(f'<div class="tqpos">{rows}</div>')
     # weekly score rank row + results
     cells=''.join(f'<span class="hm r{r}">{r}</span>' for r in HES[t]);hd=''.join(f'<span>W{w}</span>' for w in range(1,G+1))
@@ -214,7 +214,7 @@ def data_view(t):
     # lineups: dropped points by position
     dmax=max(max(v for v,p in zip(DP[u],ORD) if p not in ('K','DEF')) for u in TEAMS) or 1
     o.append(sec('Dropped points','Per week: bench points that should have started, by position'))
-    o.append('<div class="tqdp">'+''.join(f'<div><i class="pz p-{p.lower()}">{p}</i><b class="tqv{" z" if DP[t][i]<0.05 else ""}">{DP[t][i]:.1f}</b>{(lambda r,tie:f'<i class="ch tqdr {tone(r)}"><span class="ct">{"T" if tie else ""}{r}</span></i>')(crank({u:DP[u][i] for u in TEAMS},t,True),sum(1 for u in TEAMS if u!=t and abs(DP[u][i]-DP[t][i])<1e-9)>0)}<span class="tqmini"><i class="p-{p.lower()}" style="height:{100*DP[t][i]/dmax:.1f}%"></i></span></div>' for i,p in enumerate(ORD) if p not in ('K','DEF'))+'</div>')
+    o.append('<div class="tqdp">'+''.join(f'<div><i class="pz p-{p.lower()}">{p}</i><b class="tqv{" z" if DP[t][i]<0.005 else ""}">{DP[t][i]:.2f}</b>{(lambda r,tie:f'<i class="ch tqdr {tone(r)}"><span class="ct">{"T" if tie else ""}{r}</span></i>')(crank({u:DP[u][i] for u in TEAMS},t,True),sum(1 for u in TEAMS if u!=t and abs(DP[u][i]-DP[t][i])<1e-9)>0)}<span class="tqmini"><i class="p-{p.lower()}" style="height:{100*DP[t][i]/dmax:.1f}%"></i></span></div>' for i,p in enumerate(ORD) if p not in ('K','DEF'))+'</div>')
     # perfect-lineup record and could-have games (2026-11-10): weekly Max PF, the Standings card's Could have
     pf_=SB.PFX[t];cx=SB.CHX[t]
     o.append(sec('Perfect-lineup record','If every team had started its best lineup every week'))
@@ -229,7 +229,7 @@ def data_view(t):
     # margins
     c=CLS[t];am={u:CLS[u]['avgm'] for u in TEAMS}
     o.append(sec('Margins','Close = 10 pts or less · blowout = 30+ pts'))
-    o.append('<div class="tqkg tq3">'+kpi('Close games',f'{c["close"][0]}-{c["close"][1]}')+kpi('Blowouts',f'{c["blow"][0]}-{c["blow"][1]}')+kpi('Avg margin',f'<span class="{"up" if c["avgm"]>=0.05 else "dn" if c["avgm"]<=-0.05 else ""}">{sg(c["avgm"])}</span>',crank(am,t))+'</div>')
+    o.append('<div class="tqkg tq3">'+kpi('Close games',f'{c["close"][0]}-{c["close"][1]}')+kpi('Blowouts',f'{c["blow"][0]}-{c["blow"][1]}')+kpi('Avg margin',f'<span class="{"up" if c["avgm"]>=0.005 else "dn" if c["avgm"]<=-0.005 else ""}">{sg(c["avgm"],2)}</span>',crank(am,t))+'</div>')
     cg=SB.CGM[t]
     if cg:
         o.append(SB.table([('Close games',''),('Score','96px'),('Margin','50px')],[[f'<span class="tqgn"><small>Wk {g["w"]}</small><i class="wl {"w" if g["win"] else "l"}">{"W" if g["win"] else "L"}</i>{e(g["opp"])}</span>',
@@ -240,7 +240,7 @@ def data_view(t):
         sp=SB.SWL['per'][t]
         o.append(sec('Prime-time sweat','Still in reach when the final prime-time game kicked off, or turned around after it'))
         o.append('<div class="tqkg">'+kpi('Sweats',str(sp['n']),None,f'<span class="tqkn">{sp["w"]}-{sp["l"]} in them</span>' if sp['n'] else '<span class="tqkn">none yet</span>')
-                 +kpi('Avg margin in',SB.s1_(sp['avg1']) if sp['n'] else '–',None,'<span class="tqkn">average lead at kickoff</span>')
+                 +kpi('Avg margin in',SB.s2_(sp['avg']) if sp['n'] else '–',None,'<span class="tqkn">average lead at kickoff</span>')
                  +kpi('Comebacks',str(sp['cb']),None,'<span class="tqkn">trailed at kickoff, won</span>')
                  +kpi('Collapses',str(sp['co']),None,'<span class="tqkn">led at kickoff, lost</span>')+'</div>')
         if sp['games']:
@@ -265,7 +265,7 @@ def data_view(t):
         sw_=SB.SO['weeks']
         o.append(sec('Remaining schedule',f"Each opponent's points-for rank and points per week · {ordn(sr['rank'])} hardest of {N}"+(f' · phones show the next 5 of {len(sw_)} weeks' if len(sw_)>5 else '')))
         o.append(f'<div class="sxm hmx tqgrid sosm" style="--n:{len(sw_)};--n5:{min(len(sw_),5)}"><div class="sxr sxhd">{SB.soshd(sw_)}</div>'
-                 f'<div class="sxr"><span class="mxn">Opp</span>{"".join(SB.soscell(u,w,i) for i,(w,u) in enumerate(zip(sw_,sr["opp"])))}<span class="hav">{sr["v1"]:.1f}</span></div></div>')
+                 f'<div class="sxr"><span class="mxn">Opp</span>{"".join(SB.soscell(u,w,i) for i,(w,u) in enumerate(zip(sw_,sr["opp"])))}<span class="hav">{sr["v"]:.2f}</span></div></div>')
     # season highs faced (2026-11-16): games against an opponent's season high so far
     hg=SB.HG[t];hf=sorted(hg['faced'],key=lambda g:-g['w']);hn=len(hf)
     o.append(sec('Season highs faced','Games against an opponent\'s highest score of the season so far'))
@@ -414,7 +414,7 @@ def trends_view(t):
     rt=lambda v:list(range(lo,hi+1,20 if hi-lo<=100 else 40))
     rk_ticks=sorted({1,4,7,10,N})
     ch=[chart('pts','Points scored',pts,lo,hi,None,rt(0),ref=LGMED,refl='league median',
-              dots=[r.lower() for r in s['res']],readout=lambda k:f'{pts[k-1]:.1f} <small class="{s["res"][k-1].lower()}">{s["res"][k-1]}</small>'),
+              dots=[r.lower() for r in s['res']],readout=lambda k:f'{pts[k-1]:.2f} <small class="{s["res"][k-1].lower()}">{s["res"][k-1]}</small>'),
         chart('srk','Weekly score rank',s['srk'],1,N,None,rk_ticks,inv=True,readout=lambda k:rtile(s['srk'][k-1],tone(s['srk'][k-1])),tickfmt=lambda v:ordn(v)),
         chart('st','Standings',s['stand'],1,N,None,rk_ticks,inv=True,seeds=True,readout=lambda k:rtile(ordn(s['stand'][k-1]),stier(s['stand'][k-1])),tickfmt=lambda v:ordn(v)),
         multi_chart('pwr','Power rank vs seed',[('Power',s['pwr'],'c1'),('Seed',s['stand'],'c4')],N,1,rk_ticks,lambda v:ordn(v),
@@ -426,7 +426,7 @@ def trends_view(t):
               sorted({min(-2,math.floor(min(s['luck']))),0,max(2,math.ceil(max(s['luck'])))}),zero=0,area=True,
               readout=lambda k:f'{sg(s["luck"][k-1],2)} <small>{s["wins"][k-1]} W · {s["xw"][k-1]:.2f} xW</small>',tickfmt=lambda v:sg(v,0) if v else '0'),
         multi_chart('pva','Projected vs actual',[('Actual',pts,'c1'),('Projected',s['proj'],'c4')],lo,hi,rt(0),str,
-              lambda k:f'<b class="c1">{pts[k-1]:.1f}</b><b class="c4">{s["proj"][k-1]:.1f}</b><small>{sg(pts[k-1]-s["proj"][k-1])}</small>'),
+              lambda k:f'<b class="c1">{pts[k-1]:.2f}</b><b class="c4">{s["proj"][k-1]:.2f}</b><small>{sg(pts[k-1]-s["proj"][k-1],2)}</small>'),
         chart('eff','Lineup efficiency',s['eff'],min(70,math.floor(min(s['eff']+LGEFF)/10)*10),100,None,
               sorted({min(70,math.floor(min(s['eff']+LGEFF)/10)*10),85,100}),ref=LGEFF,refl='league avg',readout=lambda k:f'{s["eff"][k-1]:.0f}<small>%</small>',tickfmt=lambda v:f'{v}%'),
         multi_chart('pos','Position strength',[(p_,s['pos'][p_],'p-'+p_.lower()) for p_ in POS4],
@@ -438,7 +438,7 @@ def trends_view(t):
     def rc(k):
         o=OPP[t][k];r=s['res'][k-1]
         return (f'<div class="trc trc-{k}"><span class="trw">Week {k}</span>{rtile(r,("w" if r=="W" else "l")+'" data-ref="W')}'
-                f'<b class="trs">{pts[k-1]:.1f} – {SC[o][k]:.1f}</b><span class="tro2"><em>vs</em><i class="pav" data-avt="{e(o)}" aria-hidden="true"></i><b>{e(SHORT0.get(o,o))}</b></span></div>')
+                f'<b class="trs">{pts[k-1]:.2f} – {SC[o][k]:.2f}</b><span class="tro2"><em>vs</em><i class="pav" data-avt="{e(o)}" aria-hidden="true"></i><b>{e(SHORT0.get(o,o))}</b></span></div>')
     return f'<div class="trd">{"".join(rc(k) for k in range(1,G+1))}</div>',f'<div class="tcs">{"".join(ch)}</div>'
 # ---------------------------------------------------------------- assemble
 # team picker: the same face + owner-name strip as Rosters (standings order; one row on desktop, two on phones)

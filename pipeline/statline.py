@@ -109,7 +109,7 @@ def detail(w,pid,pos):
     tp=sum(gi(k) for k in('pass_2pt','rush_2pt','rec_2pt'))
     if tp:L.append(_line('2PT',[_it(tp)]))
     bd=breakdown(d);bd={k:bd[k] for k in ('Pass','Rush','Rec','Kick','Def','Fum') if k in bd}
-    if bd:L.append(_line('PTS',[f'<b><em>{k}</em>{v:.1f}</b>' if v>=0 else f'<b><em>{k}</em>−{-v:.1f}</b>' for k,v in bd.items()]))
+    if bd:L.append(_line('PTS',[f'<b><em>{k}</em>{v:.2f}</b>' if v>=0 else f'<b><em>{k}</em>−{-v:.2f}</b>' for k,v in bd.items()]))
     return ''.join(L)
 
 _DXK=None

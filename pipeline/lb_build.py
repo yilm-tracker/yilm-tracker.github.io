@@ -22,7 +22,7 @@ STATS=[
  ('opp','Opp rk',lambda t:T[t][9],lambda t:f"{T[t][9]:.1f}",True),
  ('eff','Eff',lambda t:EF[t][0],lambda t:f"{EF[t][0]:.1f}%",False),
  ('skill','Skill',lambda t:SKr[t]['act']/SKr[t]['opt']*100,lambda t:f"{SKr[t]['act']/SKr[t]['opt']*100:.1f}%",False),
-]+[(p.lower(),p,(lambda p:lambda t:PS[t][p])(p),(lambda p:lambda t:f"{PS[t][p]:.1f}")(p),False) for p in list(lg.POS)]
+]+[(p.lower(),p,(lambda p:lambda t:PS[t][p])(p),(lambda p:lambda t:f"{PS[t][p]:.2f}")(p),False) for p in list(lg.POS)]
 DESC={'pf':'Points for, season total','pa':'Points against, season total','max':'Best possible lineup points, season total','ap':'Record if you played every team every week','xw':'Expected wins from all-play win %','luck':'Actual wins minus expected wins','opp':'Average weekly rank of opponent score (#1 = hardest schedule)','eff':'Actual PF as a share of Max PF','skill':'RB/WR/TE/FLEX points as a share of the best combo on the roster','qb':'QB points per start','rb':'RB points per start','wr':'WR points per start','te':'TE points per start','k':'K points per start','def':'DEF points per start'}
 tone=lg.tone
 teams=list(T)
