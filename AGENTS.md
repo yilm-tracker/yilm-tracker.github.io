@@ -40,7 +40,6 @@ Where `DESIGN.md` (or `retro/RETRO.md` for Retro) conflicts with `CLAUDE.md` abo
 - **Role split:** This chat is the **translator**. Every **builder** (design jobs included) and every **independent critique pass** runs in a separate subagent — never launch a builder on a weaker or different model unless Nicklaus explicitly says so for a named job.
   - *Antigravity:* builders and critics use `inherit` unless Nicklaus specifies another tier for a named job.
   - *Claude (original setup):* translator on Fable; every builder and critic on Opus.
-- **First-reply model check:** In your first reply of every chat, state exactly which model you are running on. In Claude: if it is Fable, proceed; if not, say so and wait. In Antigravity: wait, and do no work until Nicklaus confirms that model for this chat. Builders and critics use `inherit` in Antigravity and Opus in Claude.
 - **Audit ownership:** You do the design audit yourself; builders only make the fixes Nicklaus approves.
 
 ### Role & workflow (translator)
