@@ -1738,3 +1738,33 @@ html:not(.retro) :is(.lbc.sxnav,.plx .lbc.plc,.wrx .wpf):not(#_){background:var(
 /* WF-1b: The Wire's band runs 12px past the content each side, as Players' (.lbc's own margin 0 -12px / padding 0 12px; .wpf is not
    an .lbc), Classic only */
 html:not(.retro) .wrx .wpf:not(#_){margin-left:-12px;margin-right:-12px;padding-left:12px;padding-right:12px}
+
+/* 2026-12-21 CT-2 NON-CHIP TEXT CONTRAST (YILM only). Colour-only: zero box movement.
+   Tokens: --sky lifted to #75c4e7 (4.66:1 on --row-lt); new single-job text tokens --loss-txt (#ffa1ae,
+   4.73:1 on --row-lt / 5.25:1 on --deck-2 / 6.10:1 on --deck / 8.00:1 on --ink, unified with --fdf-dn),
+   --accent-txt (#fda0ae, 4.66:1 on --row-lt), --qb-txt (#faa0bc, 4.67:1 on --row-lt).
+   Part A: dark-fill badges/tiles take the CT-1 recipe (--row-divider on rows/panels, --frame on --ink cards/pickers);
+   .ddm menu surface aligned to --ink matching its summary trigger.
+   Part B/C: bare negative/accent/QB text, past bye weeks, Compare losing-side values, opacity & specificity fixes. */
+:root{--sky:#75c4e7;--loss-txt:#ffa1ae;--accent-txt:#fda0ae;--qb-txt:#faa0bc}
+.sk.w,.sk.l,.dtt .dsk.w,.dtt .dsk.l,.res.w,.res.l,.tqid .stk.w,.tqid .stk.l,.wl.w,.wl.l,.tqt,.tqt.gold,.tqt.g,.tqt.w,.tqt.b,.tqt.l,.tqt.tby,.tqt.tpo,.txw,.dch2 .dsw,.dxl>u,.cnm .gp .gha.ht.h,.cnm .gp .gha.ht.r{background:var(--row-divider)}
+.mcard .hres.w,.mcard .hres.l,label.g4 .stk.w,label.g4 .stk.l{background:var(--frame)}
+.ddm{background:var(--ink)}
+.wl.w{color:var(--win)}
+.wl.l{color:var(--loss)}
+.trc .tqt .ct{color:inherit}
+.tqt.last{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--loss) 55%,transparent)}
+.dtag,.cr.lu .flg:not(.fk){background:var(--row-divider);color:var(--loss);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--loss) 55%,transparent)}
+.mv.dn,.dtt td.dn,.wrx .winj,.cnsr .csm b.dn,.cnsr .csn i.b,.sxv.dn,.dln2 em.dn,.rag.dn h4,.pag.ao,.cag.ao,.ga b.ao,.g4 .g4p.l,.mpk .mrk.b,.muc .mrk.b,.tqew b.dn,.tqr.b,.bnl .bnt em.b,.thx2 .bnl .bnt em.b{color:var(--loss-txt)}
+.stb .stt b.ao,.tqstb .stt b.ao{color:var(--loss-txt)!important}
+.dln2 em.dn{opacity:1}
+.pr.tier-bye>span[role="rowheader"] em,.wrx .wsb.on i{color:var(--accent-txt)}
+.dpc.p-qb>b,.trm b.p-qb{color:var(--qb-txt)}
+.by.past,.by.past b,.rn small .by.past u,.rn small .by.past b{color:var(--text-dim)}
+.pane-cm .cr .cv{color:var(--steel)}
+.mux .posh .mlive.on{color:#efd38a}
+.out .st .v,.out .st .pf{opacity:1}
+.mcr .hrd{color:var(--text-dim);opacity:1}
+.dfg .dfc .dfcs>span{opacity:1}
+
+

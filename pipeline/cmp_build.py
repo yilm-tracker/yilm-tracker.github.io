@@ -294,7 +294,7 @@ html_=('<section class="cmx" aria-labelledby="cmh">'+radios+
      '<div class="cpk">'+dd('a','A')+dd('b','B')+'</div>'+nav+
      '<div class="csame">Pick two different teams.</div>'+
      ''.join(panel(i,j) for i in range(lg.N) for j in range(lg.N) if i<j)+'</section>'+fcfit('.cmx','__fcfC'))
-css=''.join(f'#ca-{i}:checked~.cpk .dd-a .sv-{i},#cb-{i}:checked~.cpk .dd-b .sv-{i}{{display:inline}}#ca-{i}:checked~.cpk .dd-a label[for="ca-{i}"],#cb-{i}:checked~.cpk .dd-b label[for="cb-{i}"]{{background:var(--chalk);color:var(--ink)}}' for i in range(lg.N))
+css=''.join(f'#ca-{i}:checked~.cpk .dd-a .sv-{i},#cb-{i}:checked~.cpk .dd-b .sv-{i}{{display:inline}}#ca-{i}:checked~.cpk .dd-a label[for="ca-{i}"],#cb-{i}:checked~.cpk .dd-b label[for="cb-{i}"]{{background:var(--chalk);color:var(--ink)}}#ca-{i}:checked~.cpk .dd-a label[for="ca-{i}"] i,#cb-{i}:checked~.cpk .dd-b label[for="cb-{i}"] i{{color:inherit}}' for i in range(lg.N))
 css+=','.join(f'#ca-{i}:checked~#cb-{j}:checked~.cp-{min(i,j)}-{max(i,j)}' for i in range(lg.N) for j in range(lg.N) if i!=j)+'{display:block}'
 css+=''.join(f'#ca-{i}:checked~#cb-{i}:checked~.csame{{display:block}}' for i in range(lg.N))
 css+=''.join(f'#ct-{k}:checked~.csub label[for="ct-{k}"]{{background:var(--chalk);color:var(--ink);border-color:var(--chalk)}}#ct-{k}:checked~.cpn .cs-{k}{{display:block}}' for k,_ in SUBS)

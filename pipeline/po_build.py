@@ -406,7 +406,7 @@ css+=(':root:not(.retro) .pox .ppk{--ca:#7fa6ff;--cb:#f59a52}.pvw{display:inline
 # selected bracket card (BK-1): its --chalk border made effective over readability.css's --frame cleanup (ID + !important);
 # the retro theme marks it with its own white inner ring and keeps its frame border, hence :not(.retro)
 css+=_SCSS+BRCSS+''.join(f'#bk-{k}:checked~.pbr label[for="bk-{k}"]{{border-color:var(--chalk);box-shadow:inset 0 0 0 1px var(--chalk)}}#bk-{k}:checked~.prd label[for="bk-{k}"]{{border-color:var(--chalk);background:var(--deck-2)}}:root:not(.retro) #bk-{k}:checked~.prd label[for="bk-{k}"]{{border-color:var(--chalk)!important}}#bk-{k}:checked~.bkx .bkp-{k}{{display:block}}' for k,*_ in GAMES)
-css+=''.join(f'#pa-{i}:checked~.ppk .dd-a .sv-{i},#pb-{i}:checked~.ppk .dd-b .sv-{i}{{display:inline}}#pa-{i}:checked~.ppk .dd-a label[for="pa-{i}"],#pb-{i}:checked~.ppk .dd-b label[for="pb-{i}"]{{background:var(--chalk);color:var(--ink)}}#pa-{i}:checked~#pb-{i}:checked~.psame{{display:block}}' for i in range(lg.N))
+css+=''.join(f'#pa-{i}:checked~.ppk .dd-a .sv-{i},#pb-{i}:checked~.ppk .dd-b .sv-{i}{{display:inline}}#pa-{i}:checked~.ppk .dd-a label[for="pa-{i}"],#pb-{i}:checked~.ppk .dd-b label[for="pb-{i}"]{{background:var(--chalk);color:var(--ink)}}#pa-{i}:checked~.ppk .dd-a label[for="pa-{i}"] i,#pb-{i}:checked~.ppk .dd-b label[for="pb-{i}"] i{{color:inherit}}#pa-{i}:checked~#pb-{i}:checked~.psame{{display:block}}' for i in range(lg.N))
 css+=''.join(f'#pw-{w}:checked~.pwk label[for="pw-{w}"]{{background:var(--chalk);color:var(--ink)}}' for w in WEEKS)
 if WSP:
     css+='.ppx .ppn{display:block}'
