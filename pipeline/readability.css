@@ -1767,4 +1767,47 @@ html:not(.retro) .wrx .wpf:not(#_){margin-left:-12px;margin-right:-12px;padding-
 .mcr .hrd{color:var(--text-dim);opacity:1}
 .dfg .dfc .dfcs>span{opacity:1}
 
+/* 2026-12-22 SC-1 GAME DAY 2-DEC SCORE CELLS & FIT (Classic; Retro overrides in retro/theme.css) */
+:is(.pane-mu,.pane-po) .cr.lu:not(.psr){grid-template-columns:minmax(0,1fr) 44px 44px minmax(0,1fr)!important}
+:is(.pane-mu,.pane-po) .cr.lu:not(.psr) .cv{font-size:17px!important}
+html:not(.retro) :is(.pane-mu,.pane-po) .fs6 .cr.lu:not(.psr) .cv{font-size:14px!important}
+.cr.lu .cv .fs .fsv{display:block;font:inherit;color:inherit;line-height:1}
+.lus{container-type:inline-size}
+.mcr.ltot.lsb{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}
+.mcr.ltot.lsb>em{padding:0 8px 0 calc(8px + .14em)}
+@container (max-width:460px){
+  .mcr.ltot.lsb:not(.stk){column-gap:14px;padding-left:12px!important;padding-right:12px!important}
+  .mcr.ltot.lsb:not(.stk) .lt-v{font-size:28px!important}
+  .mcr.ltot.lsb:not(.stk) .lpg{font-size:12px!important}
+  .mcr.ltot.lsb:not(.stk) .ltr{gap:5px}
+  .lsv>.slx>.mcr:is(.slh,.slc){--sl-gap:16px;padding-inline:10px!important}
+  .lsv>.slx>.mcr.slh>span,.lsv>.slx>.mcr.slc .sqo::before{font-size:16.5px}
+  .lsv>:is(.slx,.slx[data-sw])>.mcr:is(.slh,.slc)>:is(span:first-of-type,b.slw) :is(.dlt,small.sq){margin-right:4px}
+  .lsv>:is(.slx,.slx[data-sw])>.mcr:is(.slh,.slc)>span:last-of-type :is(.dlt,small.sq){margin-left:4px}
+}
+@container (max-width:410px){
+  .lsv>.slx>.mcr:is(.slh,.slc){--sl-gap:12.5px;--sl-gap-min:12.5px;padding-inline:8px!important}
+  .lsv>.slx>.mcr.slh>span,.lsv>.slx>.mcr.slc .sqo::before{font-size:15px}
+  .lsv>.slx>.mcr.slc>span,.lsv>.slx>.mcr.slh .sqo::before,.lsv>.slx>.mcr.sltw>b.slw{font-size:12.5px}
+  .lsv>.slx>.mcr:is(.slh,.slc) small,.lsv>.slx>.mcr:is(.slh,.slc) .dlt{font-size:11px}
+  .lsv>:is(.slx,.slx[data-sw])>.mcr:is(.slh,.slc)>:is(span:first-of-type,b.slw) :is(.dlt,small.sq){margin-right:3px}
+  .lsv>:is(.slx,.slx[data-sw])>.mcr:is(.slh,.slc)>span:last-of-type :is(.dlt,small.sq){margin-left:3px}
+}
+@container (max-width:405px){
+  .mcr.ltot.lsb:not(.stk){column-gap:10px;padding-left:10px!important;padding-right:10px!important}
+  .mcr.ltot.lsb:not(.stk) .lt-v{font-size:24px!important}
+  .mcr.ltot.lsb:not(.stk) .lpg{font-size:11px!important}
+  .mcr.ltot.lsb:not(.stk)>em{font-size:12px!important}
+  .mcr.ltot.lsb:not(.stk) .ltr{gap:4px}
+  .mcr.ltot.lsb.stk{column-gap:10px;padding-left:10px!important;padding-right:10px!important}
+  .mcr.ltot.lsb.stk .lt-v{font-size:18px!important}
+  .mcr.ltot.lsb.stk .lpg{font-size:11px!important}
+}
+@media (min-width:1100px){
+  .mpk label.g4{padding-inline:8px;column-gap:4px}
+  .g4 .sc{font-size:17px}
+  .g4 .g4o{font-size:11px}
+  .g4 .g4t{column-gap:3px}
+}
+
 

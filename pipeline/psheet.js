@@ -250,7 +250,7 @@ function route(){const m=RX.exec(location.hash||'');if(m){const pt=m[1].toLowerC
 const TT={ca:'Completions-attempts',pass_yd:'Passing yards',pass_td:'Passing touchdowns',pass_int:'Interceptions thrown',rush_att:'Rushing attempts',rush_yd:'Rushing yards',rush_td:'Rushing touchdowns',rec_tgt:'Targets',rec:'Receptions',rec_yd:'Receiving yards',rec_td:'Receiving touchdowns',fg:'Field goals made-attempted',xp:'Extra points made-attempted',lng:'Longest field goal',pts_allow:'Points allowed',sack:'Sacks',int:'Interceptions',fum_rec:'Fumble recoveries',td:'Defensive and special teams touchdowns'};
 const DROP={QB:{rush_td:1,ca:2},RB:{rec_tgt:1,rush_att:2,rec_td:3},WR:{rush_yd:1,rec_tgt:2},TE:{rush_yd:1,rec_tgt:2},K:{lng:1},DEF:{fum_rec:1}};
 const fb=v=>{v=String(v);return '<b data-e="'+esc(v.slice(-1))+'">'+esc(v)+'</b>'};
-const r1=x=>(Math.round((x+1e-9)*10)/10).toFixed(1);
+const r2=x=>{const v=Math.round((Math.abs(x)+1e-9)*100)/100;return (x<0&&v>0?'-':'')+v.toFixed(2)};
 const ord=n=>n+(n%100>=11&&n%100<=13?'th':({1:'st',2:'nd',3:'rd'}[n%10]||'th'));
 function opp(r){if(r[1]==='b')return '<span class="plgb">Bye</span>';if(!r[2])return '';const h=r[3]==='vs';   // no r[2]: DNP with no NFL team that week, no opponent
  return '<span class="cnm plgo"><small><span class="gp"><span class="gha ht '+(h?'h':'r')+'" title="'+(h?'Home':'Road')+'">'+(h?'vs':'@')+'</span><em class="nfl opp n-'+esc(r[2])+'" role="img" aria-label="'+(h?'vs ':'at ')+esc(r[2])+'" title="'+(h?'vs ':'at ')+esc(r[2])+'"><span class="ct">'+esc(r[2])+'</span></em></span></small></span>'}
@@ -265,8 +265,8 @@ function stats(id){const p=SD&&SD.S[id];if(!p||!p[6].length)return '<section cla
  const chip=(r,t)=>r?' <b class="ch plgc" title="'+t+'" aria-label="'+t+'">'+esc(pos)+r+'</b>':'';
  const col=(l,f,x)=>'<div class="plsc"><span class="plsl">'+l+'</span><span class="plsf"><b class="plsv">'+f+'</b>'+x+'</span></div>';
  const wl=Math.max(SD.D||0,...pl.map(r=>r[0]));
- let h='<section class="plp plps" aria-label="Season">'+strip('Season',(SD.season?SD.season+' · ':'')+'Wk 1–'+wl)+'<div class="plsm">'+col('Pts',gp?r1(tot):'–',chip(p[4],ord(p[4]||0)+' '+esc(pos)+' in points this season'))
-  +col('Pts / G',gp?r1(tot/gp):'–',chip(p[5],ord(p[5]||0)+' '+esc(pos)+' in points per game (3+ games)'))
+ let h='<section class="plp plps" aria-label="Season">'+strip('Season',(SD.season?SD.season+' · ':'')+'Wk 1–'+wl)+'<div class="plsm">'+col('Pts',gp?r2(tot):'–',chip(p[4],ord(p[4]||0)+' '+esc(pos)+' in points this season'))
+  +col('Pts / G',gp?r2(tot/gp):'–',chip(p[5],ord(p[5]||0)+' '+esc(pos)+' in points per game (3+ games)'))
   +col('GP',gp,' <span class="plso">of '+gms+'</span>')+'</div></section>';
  // group heads only over two or more columns
  const grp=[];cols.forEach((c,i)=>{const g=grp[grp.length-1];if(g&&g[0]===c[0])g[1].push(i);else grp.push([c[0],[i]])});grp.forEach(g=>{if(g[1].length<2)g[0]=''});
@@ -281,7 +281,7 @@ function stats(id){const p=SD&&SD.S[id];if(!p||!p[6].length)return '<section cla
   else if(st==='n')h+='<td class="plgm" colspan="'+n+'"><span class="plgb" title="Did not play">DNP</span></td>';   // played week, no stat line
   else if(st==='u')h+='<td class="plgm" colspan="'+n+'"><span class="plgt" title="Kickoff (ET)">'+esc(r[5]||'TBD')+'</span></td>';   // not yet played: kickoff
   else if(r[4]==null)h+='<td class="plgp plgz" title="Points not known yet">'+fb('–')+'</td>'+cols.map(c=>'<td'+da(c)+'></td>').join('');   // a finished playoff week with no points in the data yet
-  else h+='<td class="plgp"'+(st==='l'?' title="Live"':'')+'>'+fb(r1(r[4]))+'</td>'+cols.map((c,i)=>{const v=r[5+i];return r.length<=5?'<td'+da(c)+'></td>':v==null?'<td class="plgz"'+da(c)+'>'+fb('–')+'</td>':'<td'+da(c)+'>'+fb(v)+'</td>'}).join('');   // points only (playoff weeks): stat cells empty
+  else h+='<td class="plgp"'+(st==='l'?' title="Live"':'')+'>'+fb(r2(r[4]))+'</td>'+cols.map((c,i)=>{const v=r[5+i];return r.length<=5?'<td'+da(c)+'></td>':v==null?'<td class="plgz"'+da(c)+'>'+fb('–')+'</td>':'<td'+da(c)+'>'+fb(v)+'</td>'}).join('');   // points only (playoff weeks): stat cells empty
   h+='</tr>'});
  return h+'</tbody></table></div></section>'}
 // smFit: the summary strip's chips (tileFit = the site's rank-tile fitter: chip height = the figure's cap height), then every column's label

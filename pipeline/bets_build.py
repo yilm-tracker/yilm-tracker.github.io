@@ -278,7 +278,7 @@ def build():
     out=[]
     for b,(st,wn,fig,note,last) in rows:
         S=b['sides'];k=b.get('kind','text');key=b.get('metric','pts')
-        fmt=(lambda v:f'{v:.1f}') if key=='pts' else (lambda v:f'{v:g}')
+        fmt=(lambda v:f'{v:.2f}') if key=='pts' else (lambda v:f'{v:g}')
         lab={'open':('Through Wk\u00a0%d'%last if (fig and last) else 'Open'),'settled':'Settled','void':'Void'}[st]
         chp={'open':'Open','settled':'Settled','void':'Void'}[st]   # BT-2: the strip's status chip
         cov=('Through Wk\u00a0%d'%last) if (st=='open' and fig and last) else ''   # coverage: in the strip, or (one form per page) on the state line

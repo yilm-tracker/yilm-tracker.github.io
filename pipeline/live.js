@@ -16,7 +16,7 @@
   // the tab was dropped (2026-11-05 heap snapshot); setup() finds them again on the next poll
   function rel(){box=null;cells=null}
   function get(u){return fetch(u,{cache:'no-store'}).then(function(r){if(!r.ok)throw r.status;return r.json()})}
-  function f1(x){return r1(x).toFixed(1)}
+  function f2(x){return r2(x).toFixed(2)}
   function grp(lab,nums){return '<span class="sit"><u>'+lab+'</u> '+nums.map(function(n){return typeof n==='number'&&n<0?'(−'+(-n)+')':String(n)}).join('-')+'</span>'}
   function statline(pos,s){  // same compact format as the build (statline.py)
     if(!s)return '';var g=function(k){return Math.round(s[k]||0)},o=[],td=function(c,y,t){return t?[c,y,t]:[c,y]};
@@ -41,7 +41,7 @@
     if(s==='pre')return [j,false,true];
     var fs=el.querySelector('.fs'),f=!!fs&&(fs.classList.contains('up')||fs.classList.contains('dn'));return [x,f,!f];   // finished = the cell's class (LV-1: the word FINAL is gone)
   }
-  function r1(x){var v=Math.round(Math.abs(x)*1e5),q=Math.floor(v/10000),r=v-q*10000;if(r>5000||(r===5000&&q%2))q++;return (x<0?-q:q)/10}   // one decimal: noise removed, nearest, exact ties to even (mu_build _r1)
+  function r2(x){var v=Math.round(Math.abs(x)*1e5),q=Math.floor(v/1000),r=v-q*1000;if(r>500||(r===500&&q%2))q++;return (x<0?-q:q)/100}   // two decimals: noise removed, nearest, exact ties to even (mu_build _r2)
   function proj(st,pp,lf){
     document.querySelectorAll('.lus').forEach(function(lu){
       var band=lu.querySelector('.ltot.lsb');if(!band||band.querySelectorAll('[data-r]').length!==2)return;  // current week only
@@ -52,11 +52,11 @@
           var sd=el.classList.contains('a')?'a':'b',r=lx(el,st,pp,lf);S[sd][0]+=r[0];S[sd][1]=S[sd][1]&&r[1];S[sd][2]=S[sd][2]||r[2]});
         if(!n)return;
         if(sel==='.lus-a')band.querySelectorAll('[data-r]').forEach(function(sp,i){var v=sp.querySelector('.llv'),q=S[i?'b':'a'];if(!v)return;
-          if(q[1]){v.className='llv fz';v.removeAttribute('title');v.textContent='Final'}else{v.className='llv';v.title='Live projection';v.textContent=f1(q[0])}});
+          if(q[1]){v.className='llv fz';v.removeAttribute('title');v.textContent='Final'}else{v.className='llv';v.title='Live projection';v.textContent=f2(q[0])}});
         // slate by slate (2026-11-13): finished slates (every game in them over, from the scores feed, not the slate chip)
         // keep the gap as it stood when they ended, G = actual points in slates up to it + pre-game projection (data-j)
         // after it; the current slate (first not finished) shows the live gap; later slates and No game: empty
-        var D=r1(r1(S.a[0])-r1(S.b[0])),X=[];
+        var D=r2(r2(S.a[0])-r2(S.b[0])),X=[];
         bk.querySelectorAll(':scope>.lsv>.slx').forEach(function(sx){
           var q={el:sx,bye:sx.classList.contains('sx-bye'),fin:true,n:0,act:[0,0],pj:[0,0],gm:[false,false]};   // gm: a starter with a game in this slate
           sx.querySelectorAll('.cv').forEach(function(el){if(el.dataset.x===undefined)return;q.n++;
@@ -71,9 +71,9 @@
           else if(k===cur){d=D;lt=[S.a[2],S.b[2]]}                                // current slate: the live gap
           else{var g=[0,0];X.forEach(function(p,m){for(var i=0;i<2;i++){g[i]+=(!p.bye&&m<=k)?p.act[i]:p.pj[i];
                 if(!p.bye&&m>k&&p.gm[i])lt[i]=true}});   // '–' only if nobody played after it
-            d=r1(r1(g[0])-r1(g[1]))}                                              // finished slate: frozen at its end
-          var tr=d===null?-1:d<=-0.05?0:d>=0.05?1:-1;
-          for(var i=0;i<2;i++){var v='+'+Math.abs(d).toFixed(1),h=i!==tr?'':lt[i]?'<i class="dlt dn" data-l="+" data-r="'+v.slice(-1)+'">'+v+'</i>':'\u2013';if(c[i].innerHTML!==h)c[i].innerHTML=h}
+            d=r2(r2(g[0])-r2(g[1]))}                                              // finished slate: frozen at its end
+          var tr=d===null?-1:d<=-0.005?0:d>=0.005?1:-1;
+          for(var i=0;i<2;i++){var v='+'+Math.abs(d).toFixed(2),h=i!==tr?'':lt[i]?'<i class="dlt dn" data-l="+" data-r="'+v.slice(-1)+'">'+v+'</i>':'\u2013';if(c[i].innerHTML!==h)c[i].innerHTML=h}
         });
       });
     });
@@ -104,9 +104,9 @@
       var cn=el.previousElementSibling; while(cn&&!cn.classList.contains('cn'))cn=cn.previousElementSibling;
       var t=cn&&cn.querySelector('.gp[data-t]');t=t?t.dataset.t:null;var s=t&&st[t];if(!s||s==='pre')return;
       var v=pp[pid]||0,j=+el.dataset.j,fin=s==='post';
-      if(fin&&!v&&!j&&row&&row.hasAttribute('data-xb')){el.classList.remove('act');el.classList.add('pjc');var nb='<span class="fs pj"><em class="fdf"></em>\u00a0<small><b class="fpj">\u2013</b></small></span>';if(el.innerHTML!==nb)el.innerHTML=nb}   // FL-1: band row, no projection, 0 points, game over: the not-started cell (mu_build _nbx), no "+0.0" box
+      if(fin&&!v&&!j&&row&&row.hasAttribute('data-xb')){el.classList.remove('act');el.classList.add('pjc');var nb='<span class="fs pj"><em class="fdf"></em><b class="fsv">\u00a0</b><small><b class="fpj">\u2013</b></small></span>';if(el.innerHTML!==nb)el.innerHTML=nb}   // FL-1: band row, no projection, 0 points, game over: the not-started cell (mu_build _nbx), no "+0.0" box
       else{el.classList.remove('pjc');el.classList.add('act');
-      var df=Math.round((v-j)*10)/10;el.innerHTML='<span class="fs '+(fin?(v>=j?'up':'dn'):'lv')+'" title="Projected '+f1(j)+'">'+'<em class="fdf">'+(fin?(df>=0?'+':'\u2212')+Math.abs(df).toFixed(1):'')+'</em>'+f1(v)+'<small><b class="fpj">'+(row&&row.hasAttribute('data-xb')&&!j?'\u2013':f1(j))+'</b></small></span>';   // LV-1: bottom line = pre-game projection (data-j), no LIVE / FINAL word; band row without one: '–'
+      var df=r2(v-j);el.innerHTML='<span class="fs '+(fin?(v>=j?'up':'dn'):'lv')+'" title="Projected '+f2(j)+'">'+'<em class="fdf">'+(fin?(df>=0?'+':'\u2212')+Math.abs(df).toFixed(2):'')+'</em><b class="fsv">'+f2(v)+'</b><small><b class="fpj">'+(row&&row.hasAttribute('data-xb')&&!j?'\u2013':f2(j))+'</b></small></span>';   // LV-1: bottom line = pre-game projection (data-j), no LIVE / FINAL word; band row without one: '–'
       }
       var gl=cn.querySelector('.gp[data-t]');
       if(gl){var w=gl.querySelector('.gwhen'),sp=gl.querySelector('.gsep');
@@ -114,15 +114,17 @@
       var z=row.querySelector('[data-sp="'+pid+'"]');
       if(z&&stats[pid]!==undefined){var h=statline(z.dataset.pos,stats[pid]);if(h){z.innerHTML=h;z.className='sln '+(z.className.indexOf('sla')>=0?'sla':'slb')}}
     });
+    var L=[];cells.forEach(function(el){var p=el.closest('.lus');if(p&&L.indexOf(p)<0)L.push(p)});
+    L.forEach(function(p){var c=p.querySelectorAll('.cr.lu .cv .fs .fsv'),six=false;for(var i=0;i<c.length&&!six;i++)six=c[i].textContent.trim().length>5;p.classList.toggle('fs6',six)});
     proj(st,pp,lf||{});
     sim(st);
-    document.querySelectorAll('.muc2 .sc[data-r]').forEach(function(sp){var r=+sp.dataset.r;if(tot[r]!==undefined&&tot[r]>0)sp.textContent=f1(tot[r])});  // game picker
+    document.querySelectorAll('.muc2 .sc[data-r]').forEach(function(sp){var r=+sp.dataset.r;if(tot[r]!==undefined&&tot[r]>0)sp.textContent=f2(tot[r])});  // game picker
     if(window.luFit)requestAnimationFrame(window.luFit);  // 2026-11-06: game lines changed (Live / Final): refit the lineup sizes
-    document.querySelectorAll('.ltot [data-r]').forEach(function(sp){var r=+sp.dataset.r,b=sp.querySelector('.lt-v');if(b&&tot[r]!==undefined&&tot[r]>0)b.textContent=f1(tot[r])});
+    document.querySelectorAll('.ltot [data-r]').forEach(function(sp){var r=+sp.dataset.r,b=sp.querySelector('.lt-v');if(b&&tot[r]!==undefined&&tot[r]>0)b.textContent=f2(tot[r])});
     // SG-1 (2026-12-15): a side game (lineups blended from several rosters, not a Sleeper roster): each total (band .lt-v, picker .sc) =
     // the points of its starters (data-xg = their ids) from players_points; written only once one of them has points, as the rosters' totals
     document.querySelectorAll('[data-xg]').forEach(function(sp){var s=0,n=0;sp.dataset.xg.split(',').forEach(function(k){if(pp[k]!==undefined){s+=pp[k];n++}});
-      var b=sp.querySelector('.lt-v')||sp;if(n&&s>0)b.textContent=f1(s)});
+      var b=sp.querySelector('.lt-v')||sp;if(n&&s>0)b.textContent=f2(s)});
     document.querySelectorAll('.ltot').forEach(function(row){var s=row.querySelectorAll('[data-r]');if(s.length!==2)return;
       var a=+s[0].querySelector('.lt-v').textContent||0,b=+s[1].querySelector('.lt-v').textContent||0;s[0].classList.toggle('up',a>b);s[1].classList.toggle('up',b>a)});
     for(var k in st){if(st[k]==='in')live++;if(st[k]==='post')done++}

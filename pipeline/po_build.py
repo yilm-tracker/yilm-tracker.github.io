@@ -34,7 +34,7 @@ def age(pid):
 SLOTS=[lg.SLAB.get(x,x) for x in lg.SLOTS]
 def best(t,w):return lg.optimal(pool(t,w),pts=lambda q:q['pj'])
 BEST={(t,w):best(t,w) for t in H for w in WEEKS}
-PT={(t,w):round(sum(q['pj'] for q in BEST[(t,w)] if q),1) for t in H for w in WEEKS}
+PT={(t,w):round(sum(q['pj'] for q in BEST[(t,w)] if q),2) for t in H for w in WEEKS}
 # finished playoff games (po_actual.json, written for a past season): real scores replace projections
 ACT=json.load(open(P+'po_actual.json')) if os.path.exists(P+'po_actual.json') else None
 _RN=dict(lg.RN)
@@ -59,7 +59,7 @@ def cell(q,side):
     ij=f'<i class="inj i-{INJ[q["inj"]]}">{INJ[q["inj"]]}</i>' if q['inj'] in INJ else ''
     sub=(f'vs {q["opp"]}' if q['opp'] else f'{q["gp"]} GP')
     return (f'<span class="cn {side}">{sq}<span class="cnm"><b><span>{e(nm)}</span>{ij}</b>'
-            f'<small>{badge(q["nfl"])}<span class="gp">{sub}</span></small></span></span><span class="cv {side}">{q["pj"]:.1f}</span>')
+            f'<small>{badge(q["nfl"])}<span class="gp">{sub}</span></small></span></span><span class="cv {side}">{q["pj"]:.2f}</span>')
 import mu_build as MB
 MB._PS[0]='s'   # PS-4: Playoffs names carry data-ps only (first-load pane in Weeks 15-17; psheet.js adds role / tabindex / label)
 RKROW=('<i aria-hidden="true"></i>','','Rank',MB.RKW)  # Matchups' Stats | Rank row without Stats: Rank keeps its grid cell (row 2, right)
@@ -88,7 +88,7 @@ def _lineup(a,b,w,k='p'):
         o+=[MB.lrow(ba[k] if k<len(ba) else None,bb[k] if k<len(bb) else None,'') for k in range(max(len(ba),len(bb)))]
     xb=MB.xbands(lambda tag:tuple([mp(q,w) for q in held(x,w,tag)] for x in (a,b)))   # IR / Taxi bands (brief Q2)
     o.append(xb)
-    h=('<div class="lus">'+hdr+'<div class="lus-a">'+''.join(o)+'</div>'+MB.optblock([p for p in sa if p],[p for p in sb if p],pa,pb,ta,tb,True,'<div class="msh lbh"><b>Bench</b><i></i><small>active players, projected</small></div>',lambda p:p[4]>0,fut=True,xb=xb)+'</div>')
+    h=MB._lus('<div class="lus">'+hdr+'<div class="lus-a">'+''.join(o)+'</div>'+MB.optblock([p for p in sa if p],[p for p in sb if p],pa,pb,ta,tb,True,'<div class="msh lbh"><b>Bench</b><i></i><small>active players, projected</small></div>',lambda p:p[4]>0,fut=True,xb=xb)+'</div>')
     return _rl(h,k)
 def form(t,n=5):return ''.join(f'<i class="fm {"w" if x[2]>x[3] else "l"}"></i>' for x in WK[t][-n:])
 def card(a,b,w,label,live=False,ab=False,sl=False):
@@ -99,9 +99,9 @@ def card(a,b,w,label,live=False,ab=False,sl=False):
         sd=seed(x);tag=f'<span class="pos sd">Seed {sd}</span>' if sd<=6 else f'<span class="pos sd out">#{sd} · out</span>'
         return f'<div class="mus {cl}">{chip(sd)}<b{_fab(x) if ab else ""}>{e(x)}</b><span class="mrec">{T[x][0]}-{T[x][1]}</span><span class="mform">{form(x)}</span></div>'
     pa=winp(a,b,w,sl);pb=100-pa
-    rows=[('Best lineup',f'{PT[(a,w)]:.1f}',f'{PT[(b,w)]:.1f}',PT[(a,w)],PT[(b,w)]),
+    rows=[('Best lineup',f'{PT[(a,w)]:.2f}',f'{PT[(b,w)]:.2f}',PT[(a,w)],PT[(b,w)]),
           ('Win chance',f'{pa}%',f'{pb}%',pa,pb),
-          ('PF / wk',f'{T[a][5]:.1f}',f'{T[b][5]:.1f}',T[a][5],T[b][5]),
+          ('PF / wk',f'{T[a][5]:.2f}',f'{T[b][5]:.2f}',T[a][5],T[b][5]),
           ('PF rank',f'#{T[a][4]}',f'#{T[b][4]}',-T[a][4],-T[b][4]),
           ('All-play',f'{T[a][10]}-{T[a][11]}',f'{T[b][10]}-{T[b][11]}',T[a][10],T[b][10]),
           ('Every-week H2H',*(lambda w,l:(f'{w}-{l}',f'{l}-{w}',w,l))(sum(p[2]>q[2] for p,q in zip(WK[a],WK[b])),sum(p[2]<q[2] for p,q in zip(WK[a],WK[b])))),
@@ -110,13 +110,13 @@ def card(a,b,w,label,live=False,ab=False,sl=False):
     if live:rows=rows[2:]
     cmp=''.join(f'<div class="mcr"><span class="{"up" if va is not None and va>vb else ""}">{x}</span><em>{l}</em><span class="{"up" if va is not None and vb>va else ""}">{y}</span></div>' for l,x,y,va,vb in rows)
     prev=[x for x in WK[a] if FULL[x[1]]==b]
-    pv=''.join(f'<div class="mprev">Week {x[0]}: <b class="{"w" if x[2]>x[3] else "l"}"{MB._hab(a if x[2]>x[3] else b)}>{e(a) if x[2]>x[3] else e(b)}</b> won {max(x[2],x[3]):.1f}–\u2060{min(x[2],x[3]):.1f}</div>' for x in prev)
+    pv=''.join(f'<div class="mprev">Week {x[0]}: <b class="{"w" if x[2]>x[3] else "l"}"{MB._hab(a if x[2]>x[3] else b)}>{e(a) if x[2]>x[3] else e(b)}</b> won {max(x[2],x[3]):.2f}–\u2060{min(x[2],x[3]):.2f}</div>' for x in prev)
     return (f'<div class="mcard"><div class="mch"><span>{label}</span></div>'
             f'<div class="mvs">{side(a,"msl")}<span class="mv2">vs</span>{side(b,"msr")}</div><div class="mcmp">{cmp}</div>{MB._mft(pv)}</div>')
 # ---------- bracket
 def team_line(t,w,winner,proj_tag=False):
     return (f'<span class="bt{" bw" if t==winner else ""}">{chip(seed(t))}<span class="bn">{e(SHORT[t])}</span>'
-            f'{"<i class=bpj>proj.</i>" if proj_tag else ""}<b>{PT[(t,w)]:.1f}</b></span>')
+            f'{"<i class=bpj>proj.</i>" if proj_tag else ""}<b>{PT[(t,w)]:.2f}</b></span>')
 import finals as _FNL
 RLAB=_FNL.RLAB
 def gtile(k,w,pair,lab):
@@ -133,7 +133,7 @@ import po_radial
 def fcard(a,b,w,label):
     xa,xb=AW[(a,w)],AW[(b,w)];wa=xa>xb
     side=lambda x,v,cl,won:(f'<div class="mus {cl}"><span class="hres {"w" if won else "l"}">{"WON" if won else "LOST"}</span><b{_fab(x)}>{e(x)}</b>'
-        f'<span class="hsc">{v:.1f}</span></div>')
+        f'<span class="hsc">{v:.2f}</span></div>')
     return (f'<div class="mcard"><div class="mch"><span>{label}</span></div>'
             f'<div class="mvs">{side(a,xa,"msl",wa)}<span class="mv2">vs</span>{side(b,xb,"msr",not wa)}</div>'
             f'{MB._rkrow("Seed",seed(a),seed(b))}{MB._hmar(abs(xa-xb))}</div>')
@@ -146,7 +146,7 @@ def flineup(a,b,w,k='b'):
     o=[MB.ptsrow(sa,sb)]+['<div class="lpv">']+[MB.lgs(MB.lrow(x,y,''),i) for i,(x,y) in enumerate(zip(sa,sb))]+['</div>',MB.sview(sa,sb)]
     ba,bb,xb=MB.hbench(A_,B_,RIDN[a],RIDN[b])   # IR / taxi at kickoff leave Bench for their bands (2026-11-17)
     if ba or bb:o+=[MB.BH_HIST]+[MB.lrow(ba[k] if k<len(ba) else None,bb[k] if k<len(bb) else None,'') for k in range(max(len(ba),len(bb)))]
-    h='<div class="lus">'+hdr+'<div class="lus-a">'+''.join(o)+xb+'</div>'+MB.optblock(sa,sb,[p for p in sa if not MB._emp(p)]+ba,[p for p in sb if not MB._emp(p)]+bb,A_[1],B_[1],False,MB.BH_HIST,xb=xb)+'</div>'
+    h=MB._lus('<div class="lus">'+hdr+'<div class="lus-a">'+''.join(o)+xb+'</div>'+MB.optblock(sa,sb,[p for p in sa if not MB._emp(p)]+ba,[p for p in sb if not MB._emp(p)]+bb,A_[1],B_[1],False,MB.BH_HIST,xb=xb)+'</div>')
     return _rl(h,k)
 import po_cols
 # PD-3 (2026-12-04): the bracket's live week PW (finals.pweek: 15 + the finished playoff weeks in po_actual.json; None when FINAL or
@@ -225,8 +225,8 @@ def _livelu(a,b,w,k='b',chk=True):
             for t,x in zip((a,b),m.groups()):
                 pts,prj,_on=_plive(t,w);_LVC[0]+=1
                 v=re.search(r'class="lt-v">([^<]*)<',x).group(1);l=re.search(r'class="llv[^"]*"[^>]*>([^<]*)<',x).group(1)
-                if not ((v==f'{pts:.1f}' if v!='–' else abs(pts)<0.05) and (l==f'{MB._r1(prj):.1f}' if l!='Final' else f'{MB._r1(prj):.1f}'==f'{pts:.1f}')):
-                    _LVC[1]+=1;print(f'WARNING po_build: Week {w} {t}: panel band {v} / {l}, bracket card {pts:.1f} / {prj:.1f}',file=sys.stderr)
+                if not ((v==f'{pts:.2f}' if v!='–' else abs(pts)<0.005) and (l==f'{MB._r2(prj):.2f}' if l!='Final' else f'{MB._r2(prj):.2f}'==f'{pts:.2f}')):
+                    _LVC[1]+=1;print(f'WARNING po_build: Week {w} {t}: panel band {v} / {l}, bracket card {pts:.2f} / {prj:.2f}',file=sys.stderr)
         except Exception as ex:print(f'WARNING po_build: Week {w} live panel check failed ({type(ex).__name__}: {ex})',file=sys.stderr)
     return _rl(h,k)
 def _bdone(a,b,w):
@@ -273,7 +273,7 @@ def _known(k,t):
 # and either team started (_plive). Built before the bracket so _livelu runs once per game.
 _LL={k:_livelu(a,b,w) for k,w,(a,b),lab in GAMES if not (FINAL or _GD(a,b,w))}
 _ON={k:bool(_LL[k]) and (_plive(a,w)[2] or _plive(b,w)[2]) for k,w,(a,b),lab in GAMES if k in _LL}
-br,BRCSS,_RH=po_cols.build(S,GAMES,win,lambda a,b,w:winp(a,b,w,True),PT,_BN,seed,e,tone,(lambda a,b,w:f'+{abs(PT[(a,w)]-PT[(b,w)]):.1f}') if FINAL else None,
+br,BRCSS,_RH=po_cols.build(S,GAMES,win,lambda a,b,w:winp(a,b,w,True),PT,_BN,seed,e,tone,(lambda a,b,w:f'+{abs(PT[(a,w)]-PT[(b,w)]):.2f}') if FINAL else None,
                            av=lambda t:f'av-{MB._AVR[t]}' if t in MB._AVR else '',live=_plive,done=lambda a,b,w:(a,w) in AW and (b,w) in AW,AB=_BA,line=BKLINE,known=_known,chipfit=True,nowp=lambda k:_ON.get(k,False))
 def _upan(k,w,a,b,lab):
     """an unplayed game's opened panel: the card + the live-week lineups (_livelu, PD-4b) or the projection panel. One decision for
