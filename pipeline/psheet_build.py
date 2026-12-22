@@ -28,17 +28,9 @@ if not N['ok']:warn('no nfl_wk data: stats tab empty')
 D=N['D'] or 0
 SCHED=collections.defaultdict(dict)   # week -> team -> (opp, 'vs' | '@')
 for w,a,h in N['sched']:SCHED[w][a]=(h,'@');SCHED[w][h]=(a,'vs')
-def scoring():
-    try:
-        f=sorted(glob.glob(ROOT+'history/paper/sleeper_20*.json'))
-        if f:return json.load(open(f[-1]))['league']['scoring_settings']
-        f=sorted(glob.glob(ROOT+'history/raw/*/core.json.gz'))
-        if f:
-            c=json.load(gzip.open(f[-1]));lo=next(v for k,v in c.items() if re.search(r'/league/\d+$',k));return lo['scoring_settings']
-    except Exception as x:warn(f'scoring settings unreadable ({x})')
-    return {}
-SS=scoring()
-def fpts(s):return round(sum(v*SS[k] for k,v in s.items() if SS.get(k) is not None and isinstance(v,(int,float)))+1e-9,2)
+SS=NX.scoring(ROOT,N.get('season'))
+fpts=lambda s:NX.fpts(s,SS)
+_DVP,_AVG,_DVPG=NX.dvp(SS)
 SD=jl('stats_detail.json',{}) or {}
 # ---- names / positions / NFL teams, first source wins
 INFO={}
@@ -169,6 +161,12 @@ for pid in sorted(ids,key=lambda x:(len(x),x)):
         elif not o:rows.append([W,'b','','',None])
         elif lv and lv[1] is not None:rows.append([W,lv[0],o[0],o[1],lv[1]]);tot+=lv[1];gp+=lv[0]=='f'
         else:rows.append([W,'u',o[0],o[1],None,kick(W,tm)])   # not yet played: the kickoff in the lineup game line's form
+    _hw=max([D]+FW+([W] if W and W>max([D]+FW) else []))
+    for w in range(_hw+1,18):
+        if not nfl:continue
+        o=SCHED[w].get(nfl)
+        if not o:rows.append([w,'b','','',None])
+        else:rows.append([w,'u',o[0],o[1],None,kick(w,nfl)])
     if not LN.get(pid) and not pa and not (LIVE.get(pid) and LIVE[pid][1] is not None):rows=[]   # no stat line this season (retired, unsigned): no game log
     # the kicker's long exists only where stats_detail has it for him: no value in any played week = no Lng column (never a column of '–')
     drop=[]
@@ -189,7 +187,7 @@ for pos,L in pool.items():
         S[pid][4]=r[0] if r and r[2]>0 else cr
         S[pid][5]=q[0] if q and q[1]>=3 else (cq if not q else None)
 LW=max([D]+FW)   # the last week with data for every player (the SEASON strip's "Wk 1–n"; psheet.js adds his own live / final live-week row)
-OUT={'v':2,'season':N.get('season'),'D':LW,'W':W if W and W>max([D]+FW) else None,'cols':COLS,'S':S}
+OUT={'v':3,'season':N.get('season'),'D':LW,'W':W if W and W>max([D]+FW) else None,'dvpg':_DVPG,'dvp':{pos:{tm:[rk,round(v,2)] for tm,(v,rk) in m.items()} for pos,m in _DVP.items()},'cols':COLS,'S':S}
 if __name__=='__main__':
     json.dump(OUT,open(P+'psheet_stats.json','w',encoding='utf-8'),separators=(',',':'),ensure_ascii=False)
     print(f'psheet: {len(S)} players, stat lines weeks 1-{D}'+(f', playoff points weeks {",".join(map(str,[w for w in FW if w>D]))}' if any(w>D for w in FW) else '')+(f' + live week {W}' if OUT['W'] else ''),file=sys.stderr)

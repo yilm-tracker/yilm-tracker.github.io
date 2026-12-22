@@ -23,7 +23,7 @@
 #   start_qbs(w)      -> {team: pid} for every team with a QB line in week w
 # Starting QB (phase 1 rule): the QB with the most pass attempts in that team's game; ties on offensive snaps, then
 # passing yards, then the lower player id (never needed on 2026 Weeks 1-10). A team whose QBs threw no pass has none.
-import gzip, json, os, sys
+import glob, gzip, json, os, re, sys
 from collections import namedtuple
 
 P = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'nfl_wk.json.gz')
@@ -114,3 +114,76 @@ def start_qbs(w, path=None):
 
 def start_qb(w, team, path=None):
     return start_qbs(w, path).get(team)
+
+
+def scoring(root=None, season=None):
+    R = root or (os.path.dirname(os.path.abspath(__file__)) + '/')
+    if '/.season/' in R:
+        R = R.split('/.season/')[0] + '/pipeline/'
+    elif not R.endswith('/'):
+        R += '/'
+    try:
+        if season:
+            p = os.path.join(R, 'history', 'paper', f'sleeper_{season}.json')
+            if os.path.exists(p):
+                return json.load(open(p, encoding='utf-8'))['league']['scoring_settings']
+        f = sorted(glob.glob(os.path.join(R, 'history', 'paper', 'sleeper_20*.json')))
+        if f:
+            return json.load(open(f[-1], encoding='utf-8'))['league']['scoring_settings']
+        if season:
+            p = os.path.join(R, 'history', 'raw', str(season), 'core.json.gz')
+            if os.path.exists(p):
+                c = json.load(gzip.open(p, 'rt', encoding='utf-8'))
+                lo = next(v for k, v in c.items() if re.search(r'/league/\d+$', k))
+                return lo['scoring_settings']
+        f = sorted(glob.glob(os.path.join(R, 'history', 'raw', '*', 'core.json.gz')))
+        if f:
+            c = json.load(gzip.open(f[-1], 'rt', encoding='utf-8'))
+            lo = next(v for k, v in c.items() if re.search(r'/league/\d+$', k))
+            return lo['scoring_settings']
+        print(f'WARNING nflx: no scoring settings found under {R}', file=sys.stderr)
+    except Exception as e:
+        print(f'WARNING nflx: scoring settings unreadable ({type(e).__name__}: {e})', file=sys.stderr)
+    return {}
+
+
+def fpts(s, ss):
+    return round(sum(v * ss[k] for k, v in s.items() if ss.get(k) is not None and isinstance(v, (int, float))) + 1e-9, 2)
+
+
+def dvp(ss=None, path=None):
+    N = load(path)
+    if not N['ok'] or not N['weeks']:
+        return {}, {}, 0
+    if ss is None:
+        ss = scoring(os.path.dirname(os.path.abspath(path or P)) + '/', N.get('season'))
+    if not ss:
+        return {}, {}, 0
+    opp_m = {}
+    gm = {}
+    for w, a, h in N['sched']:
+        if w in N['lines']:
+            opp_m[(w, a)] = h
+            opp_m[(w, h)] = a
+            gm[a] = gm.get(a, 0) + 1
+            gm[h] = gm.get(h, 0) + 1
+    if not gm:
+        return {}, {}, 0
+    tot = {}
+    for w in N['weeks']:
+        for pid, l in N['lines'][w].items():
+            if not l.s.get('gp'):
+                continue
+            pos = {'PK': 'K', 'Def': 'DEF'}.get(l.pos, l.pos)
+            if pos not in ('QB', 'RB', 'WR', 'TE', 'K', 'DEF'):
+                continue
+            o = opp_m.get((w, l.team)) or l.opp
+            if o in gm:
+                tot[(pos, o)] = tot.get((pos, o), 0.0) + fpts(l.s, ss)
+    out = {}
+    avg = {}
+    for pos in ('QB', 'RB', 'WR', 'TE', 'K', 'DEF'):
+        r = sorted(((tot.get((pos, t), 0.0) / gm[t], t) for t in gm), key=lambda x: (-x[0], x[1]))
+        out[pos] = {t: (v, i + 1) for i, (v, t) in enumerate(r)}
+        avg[pos] = sum(v for v, _ in r) / len(r) if r else 0.0
+    return out, avg, N['D']

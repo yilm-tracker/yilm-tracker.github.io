@@ -860,7 +860,7 @@ CSS=('#tab-pt:checked~.tnav .tsub label[for="tab-pt"]{background:var(--chalk);co
  # PS-4c framing: panels = the Bets panel recipe (.btp), strips = the Bets strip (.bth / .bst), declarations repeated here (YILM has no Bets CSS)
 '.pssb>.plp{margin:16px;background:var(--deck);border:2px solid var(--frame);border-radius:var(--r-panel);box-shadow:var(--sh-hard);overflow:clip}.pssb>.plp+.plp{margin-top:16px}'
 '@media(min-width:760px) and (max-width:921px){.pssb>.plp{max-width:460px;margin-left:auto;margin-right:auto}}'
-'.plh{display:flex;align-items:center;justify-content:space-between;gap:12px;height:32px;padding:0 16px;background:var(--row-divider)}'
+'.plh{display:flex;align-items:center;justify-content:space-between;gap:12px;height:32px;padding:0 16px;background:var(--row-divider)}.plpg>.plh{position:relative;z-index:3;height:34px;border-bottom:2px solid var(--frame)}'
 '.plh>b{position:relative;top:var(--plhy,-.625px);font:700 16px/1 var(--display);letter-spacing:.06em;text-transform:uppercase;color:var(--chalk);white-space:nowrap}'
 '.plq{font:600 11px/1 var(--display);letter-spacing:.14em;margin-right:var(--plqr,calc(-.14em - .33px));text-transform:uppercase;color:var(--text-dim);white-space:nowrap}'
  # SEASON body: a scoreboard of three wells (one step darker than the panel: --row-divider, RETRO.md wells), 2px frame rules between them and under the strip
@@ -883,26 +883,32 @@ CSS=('#tab-pt:checked~.tnav .tsub label[for="tab-pt"]{background:var(--chalk);co
  # week-by-week table (Stats tables: zebra from the lighter row, 1px divider, rows edge to edge, header in the label type, tabular figures right-aligned)
  '.plgw{overflow:visible}.plgx{width:100%;border-collapse:separate;border-spacing:0;font-variant-numeric:tabular-nums}'
  '.plgx th,.plgx td{padding:0 0 0 10px;white-space:nowrap;text-align:right;font:600 14px/1 var(--display);color:var(--chalk)}.plgx :is(th,td,td>b){font-variant-numeric:tabular-nums}'
- '.plgx :is(th,td):first-child{padding-left:16px}.plgx :is(th,td):last-child{padding-right:16px}'
+ '.plgx :is(th,td):first-child{padding-left:16px}.plgx :is(th,td):is(:last-child,[data-last]){padding-right:16px}'
  '.plgw{position:relative}.plgsep{position:absolute;width:1px;pointer-events:none;z-index:1}.plgsr{background:var(--row-divider)}'
   # head band (PS-4d): sticks under the sheet's header (the top of the Stats scroll area), both rows as one opaque block above the rows and
   # their rules (z-index 2); its column-group rules are drawn by the band's cells (--sx from stFit), --frame (the band is --row-divider)
   '.plgx thead th{position:sticky;top:0;z-index:2;background:none}.plgx .plgh th{top:var(--plg1,0px)}'
-  '.plgx thead tr:first-child>th:first-child::after{content:"";position:absolute;left:0;top:0;width:var(--plbw,100%);height:var(--plbz,100%);background:var(--row-divider);z-index:-1;pointer-events:none}'
+  '.plgx thead tr:first-child>th:first-child::after{content:"";position:absolute;left:0;top:-1px;width:var(--plbw,100%);height:calc(var(--plbz,100%) + 1px);background:var(--row-divider);z-index:-1;pointer-events:none}'
   '.plgx thead th.plgs::before{content:"";position:absolute;top:0;bottom:0;left:var(--sx);width:1px;background:var(--frame);pointer-events:none}'
  '.plgx [data-s]{padding-left:26px}'
  '.plgx thead th{font:600 11px/1 var(--display);letter-spacing:.06em;text-transform:uppercase;color:var(--text-dim)}'
- '.plgx .plgh th{padding-top:var(--plbh,8px);padding-bottom:var(--plbb,10.667px)}.plgx .plgg th{padding-top:var(--plbt,9.333px);padding-bottom:4px;text-align:center}.plgx .plgg+.plgh th{padding-top:6px}'
+ '.plgx .plgh th{padding-top:var(--plbh,8px);padding-bottom:var(--plbb,10.667px);box-shadow:inset 0 -1px 0 var(--frame)}.plgx .plgg th{padding-top:var(--plbt,9.333px);padding-bottom:4px;text-align:center}.plgx .plgg+.plgh th{padding-top:6px}'
  '.plgx .plgg th>span{display:block;padding-bottom:5px;box-shadow:inset 0 -1px 0 var(--line)}.plgx .plgg th:first-child,.plgx .plgg th:empty{box-shadow:none}'
  '.plgx .plgo2{text-align:left}.plgx tbody tr{background:var(--deck)}.plgx tbody td{height:40px;box-shadow:inset 0 1px 0 var(--row-divider)}'
- '.plgx tbody tr:nth-child(odd){background:var(--row-lt)}.plgx tbody tr:first-child>*{box-shadow:none}'
+ '.plgx tbody tr:nth-child(odd){background:var(--row-lt)}.plgx tbody tr:first-child>*{box-shadow:none}.plgx tbody tr:not(.ps-fut)+tr.ps-fut td{box-shadow:inset 0 2px 0 var(--frame)}'
  '.plgx td.plgk{color:var(--text-dim)}.plgx td.plgp{font-weight:700;font-size:15px}.plgx td.plgz{color:var(--text-dim)}'
  # figures' last glyph ink on the cell's right edge: b shifted right by that glyph's right side bearing (em; Barlow Condensed 600 / 700
  # tabular figures and en dash, read from the font files with fontTools); the retro theme sets its own Martian Mono table
  '.plgx td>b{position:relative;font-weight:inherit}.plgx td>b[data-e="0"]{left:0.046em}.plgx td>b[data-e="1"]{left:0.132em}.plgx td>b[data-e="2"]{left:0.038em}.plgx td>b[data-e="3"]{left:0.057em}.plgx td>b[data-e="4"]{left:0.022em}.plgx td>b[data-e="5"]{left:0.044em}.plgx td>b[data-e="6"]{left:0.044em}.plgx td>b[data-e="7"]{left:0.043em}.plgx td>b[data-e="8"]{left:0.052em}.plgx td>b[data-e="9"]{left:0.058em}.plgx td>b[data-e="–"]{left:0.026em}.plgx td.plgp>b[data-e="0"]{left:0.046em}.plgx td.plgp>b[data-e="1"]{left:0.129em}.plgx td.plgp>b[data-e="2"]{left:0.038em}.plgx td.plgp>b[data-e="3"]{left:0.054em}.plgx td.plgp>b[data-e="4"]{left:0.019em}.plgx td.plgp>b[data-e="5"]{left:0.043em}.plgx td.plgp>b[data-e="6"]{left:0.043em}.plgx td.plgp>b[data-e="7"]{left:0.043em}.plgx td.plgp>b[data-e="8"]{left:0.051em}.plgx td.plgp>b[data-e="9"]{left:0.055em}.plgx td.plgp>b[data-e="–"]{left:0.023em}'
   # vs / @ tile and logo on the figures' cap centre (PS-4b; measured from pixels: both sat 1.83-2.00px high in a 40px row)
  '.plgx .plgo .gp{position:relative;top:1.9px}'
-'.plgx td.plgm{text-align:left;padding-left:var(--plgm,10px)}.plgx .plgt{font:600 13px/1 var(--display);color:var(--text-dim);white-space:nowrap}'
+ '.plgx :is(th,td).plgr2{text-align:center;padding-left:8px;padding-right:0}'
+ '.plgx .plgrk{margin:0;width:22px;min-width:22px!important;height:18px;padding:0!important;font:700 11px/1 var(--display);font-style:normal;box-shadow:none;vertical-align:middle;border-radius:4px}'
+ '.plgx .plgrk .ct{display:block;font:inherit;color:inherit;line-height:1;text-box:trim-both cap alphabetic}'
+ 'html:not(.retro) .plgx th.plgr2,html:not(.retro) .plgx .plgg th>span{text-indent:.06em}'
+ 'html:not(.retro) .plgx .plgrk{position:relative;top:.75px;background:var(--frame)!important;color:var(--steel)}'
+ 'html:not(.retro) .plgx .plgrk.g{color:var(--win)}html:not(.retro) .plgx .plgrk.b{color:var(--fdf-dn,#ffa1ae)}'
+'.plgx td.plgm{text-align:left;padding-left:var(--plgm,10px)}.plgx .plgt{font:600 13px/1 var(--display);color:var(--label);white-space:nowrap}'
  '.plgx .plgb{font:600 11px/1 var(--display);letter-spacing:.06em;text-transform:uppercase;color:var(--text-dim)}'
  '.plgx .plgo small{display:block;margin:0}.plgx .plgo .gp{display:flex;align-items:center;white-space:nowrap}.plgx .plgo .nfl.opp{flex:none}'
  + ''.join(f'.plgx[data-drop="{k}"] :is({",".join(f"[data-d=\"{i}\"]" for i in range(1,k+1))}){{display:none}}' for k in (1,2,3)) +

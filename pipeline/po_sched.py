@@ -14,32 +14,8 @@ def _kick(w,tm):
     if d.hour>=19 and d.weekday() in (0,3,6):return {0:'MNF',3:'TNF',6:'SNF'}[d.weekday()]
     t=f'{d.hour%12 or 12}'+(f':{d.minute:02d}' if d.minute else '')+(' PM' if d.hour>=12 else ' AM')
     return t if d.weekday()==6 else f'{d:%a} {t}'
-import os
-_P=os.path.dirname(os.path.abspath(__file__))+'/'
-def _dvp():
-    """points each NFL defence gives up per game to each position, league scoring, completed weeks; rank 1 = most allowed.
-    Every player who played (pull_pts.json) is credited to the opponent his team faced that week (game pairs from kick.json)."""
-    try:pts=json.load(open(_P+'pull_pts.json'));k=json.load(open(_P+'kick.json'))
-    except Exception:return {},0
-    if not pts:return {},0
-    G=len(next(iter(pts.values()))[2]);opp={};gm={}
-    for w in range(1,G+1):
-        it=list(k.get(str(w),{}).items())
-        for i in range(0,len(it)-1,2):
-            a,b=it[i][0],it[i+1][0];opp[(w,a)]=b;opp[(w,b)]=a;gm[a]=gm.get(a,0)+1;gm[b]=gm.get(b,0)+1
-    tot={}
-    for pos,tm,wk,_ in pts.values():
-        for i,v in enumerate(wk):
-            o=opp.get((i+1,tm))
-            if v is not None and o:tot[(pos,o)]=tot.get((pos,o),0.0)+v
-    out={}
-    for pos in ('QB','RB','WR','TE','K','DEF'):
-        r=sorted(((tot.get((pos,t),0.0)/gm[t],t) for t in gm),key=lambda x:(-x[0],x[1]))
-        out[pos]={t:(v,i+1) for i,(v,t) in enumerate(r)}
-        AVG[pos]=sum(v for v,_ in r)/len(r) if r else 0.0
-    return out,G
-AVG={}   # league average allowed per game, by position
-DVP,DVPG=_dvp()
+import nflx as _NX
+DVP,AVG,DVPG=_NX.dvp()
 def _who(p):
     """the player half of a lineup row, with the game line swapped for the player's age"""
     c=MB.lcell(p,'a');c=c[:c.index('<span class="cv ')]

@@ -254,6 +254,10 @@ const r2=x=>{const v=Math.round((Math.abs(x)+1e-9)*100)/100;return (x<0&&v>0?'-'
 const ord=n=>n+(n%100>=11&&n%100<=13?'th':({1:'st',2:'nd',3:'rd'}[n%10]||'th'));
 function opp(r){if(r[1]==='b')return '<span class="plgb">Bye</span>';if(!r[2])return '';const h=r[3]==='vs';   // no r[2]: DNP with no NFL team that week, no opponent
  return '<span class="cnm plgo"><small><span class="gp"><span class="gha ht '+(h?'h':'r')+'" title="'+(h?'Home':'Road')+'">'+(h?'vs':'@')+'</span><em class="nfl opp n-'+esc(r[2])+'" role="img" aria-label="'+(h?'vs ':'at ')+esc(r[2])+'" title="'+(h?'vs ':'at ')+esc(r[2])+'"><span class="ct">'+esc(r[2])+'</span></em></span></small></span>'}
+function rk(r,pos){if(r[1]==='b'||!r[2]||!SD.dvp||!SD.dvp[pos]||!SD.dvp[pos][r[2]])return '';
+ const[rank,avg]=SD.dvp[pos][r[2]],n=Object.keys(SD.dvp[pos]).length,tn=rank<=10?'g':rank>n-10?'b':'';
+ const ttl='Points allowed to '+pos+': rank '+rank+' of '+n+' (1 = easiest, '+r2(avg)+' pts/gm)';
+ return '<i class="ch plgrk'+(tn?' '+tn:'')+'" title="'+esc(ttl)+'" aria-label="Matchup rank '+rank+' of '+n+'"><span class="ct">'+rank+'</span></i>'}
 // PS-4c framing: two framed panels on the sheet plate (the Bets panel + strip recipe): SEASON (a scoreboard of three wells) and GAME LOG
 // (strip, head band, zebra rows, column-group separators). An empty state is one SEASON panel with the message.
 const strip=(t,q)=>'<div class="plh"><b>'+t+'</b>'+(q?'<span class="plq">'+q+'</span>':'')+'</div>';
@@ -270,18 +274,19 @@ function stats(id){const p=SD&&SD.S[id];if(!p||!p[6].length)return '<section cla
   +col('GP',gp,' <span class="plso">of '+gms+'</span>')+'</div></section>';
  // group heads only over two or more columns
  const grp=[];cols.forEach((c,i)=>{const g=grp[grp.length-1];if(g&&g[0]===c[0])g[1].push(i);else grp.push([c[0],[i]])});grp.forEach(g=>{if(g[1].length<2)g[0]=''});
+ const gOf={};grp.forEach((g,gi)=>g[1].forEach(i=>gOf[i]=gi));
  const gs=new Set(cols.map((c,i)=>i===0||c[0]!==cols[i-1][0]?i:-1).filter(i=>i>=0)),   // first column of each stat group: a separator before it
-  da=c=>(dr[c[2]]?' data-d="'+dr[c[2]]+'"':'')+(gs.has(cols.indexOf(c))?' data-s="1"':'');
- h+='<section class="plp plpg" aria-label="Game log">'+strip('Game log')+'<div class="plgw"><table class="plgx plgx-'+esc(pos.toLowerCase())+'"><thead>'+(grp.some(g=>g[0])?'<tr class="plgg"><th colspan="3"></th>'+grp.map(g=>'<th colspan="'+g[1].length+'" data-g="'+g[1].join(' ')+'">'+(g[0]?'<span>'+esc(g[0])+'</span>':'')+'</th>').join('')+'</tr>':'')
-  +'<tr class="plgh"><th class="plgk" scope="col">Wk</th><th class="plgo2" scope="col">Opp</th><th class="plgp" scope="col">Pts</th>'+cols.map(c=>'<th scope="col"'+(/^(ca|fg|xp)$/.test(c[2])||c[1].length>4?'':' class="plgn"')+da(c)+' title="'+esc(TT[c[2]]||((c[0]?c[0]+' ':'')+c[1]))+'">'+esc(c[1])+'</th>').join('')+'</tr></thead><tbody>';
+  da=(c,i)=>(dr[c[2]]?' data-d="'+dr[c[2]]+'"':'')+(gs.has(i)?' data-s="1"':'');
+ h+='<section class="plp plpg" aria-label="Game log">'+strip('Game log',SD.dvp&&SD.dvp[pos]?'Rk · 1 easiest · 32 toughest':'')+'<div class="plgw"><table class="plgx plgx-'+esc(pos.toLowerCase())+'"><thead>'+(grp.some(g=>g[0])?'<tr class="plgg"><th colspan="4"></th>'+grp.map((g,gi)=>'<th colspan="'+g[1].length+'" data-g="'+g[1].join(' ')+'" data-gi="'+gi+'">'+(g[0]?'<span>'+esc(g[0])+'</span>':'')+'</th>').join('')+'</tr>':'')
+  +'<tr class="plgh"><th class="plgk" scope="col">Wk</th><th class="plgo2" scope="col">Opp</th><th class="plgr2" scope="col" title="Opponent matchup rank (1 = easiest, 32 = toughest; pts/gm allowed to '+esc(pos)+(SD.dvpg?', Wks 1–'+SD.dvpg:'')+')">Rk</th><th class="plgp" scope="col">Pts</th>'+cols.map((c,i)=>'<th scope="col"'+(/^(ca|fg|xp)$/.test(c[2])||c[1].length>4?'':' class="plgn"')+' data-gi="'+gOf[i]+'"'+(c[0]==='Rushing'&&c[2]==='rush_yd'?' data-f0="'+esc(c[1])+'" data-f1="Rush Yd"':'')+da(c,i)+' title="'+esc(TT[c[2]]||((c[0]?c[0]+' ':'')+c[1]))+'">'+esc(c[1])+'</th>').join('')+'</tr></thead><tbody>';
  const n=cols.length+1;
  rows.forEach(r=>{const st=r[1];
-  h+='<tr class="ps-'+st+'"><td class="plgk">'+fb(r[0])+'</td><td class="plgo2">'+opp(r)+'</td>';
-  if(st==='b')h+='<td class="plgp"></td>'+cols.map(c=>'<td'+da(c)+'></td>').join('');
+  h+='<tr class="ps-'+st+(r[0]>wl?' ps-fut':'')+'"><td class="plgk">'+fb(r[0])+'</td><td class="plgo2">'+opp(r)+'</td><td class="plgr2">'+rk(r,pos)+'</td>';
+  if(st==='b')h+='<td class="plgp"></td>'+cols.map((c,i)=>'<td'+da(c,i)+'></td>').join('');
   else if(st==='n')h+='<td class="plgm" colspan="'+n+'"><span class="plgb" title="Did not play">DNP</span></td>';   // played week, no stat line
   else if(st==='u')h+='<td class="plgm" colspan="'+n+'"><span class="plgt" title="Kickoff (ET)">'+esc(r[5]||'TBD')+'</span></td>';   // not yet played: kickoff
-  else if(r[4]==null)h+='<td class="plgp plgz" title="Points not known yet">'+fb('–')+'</td>'+cols.map(c=>'<td'+da(c)+'></td>').join('');   // a finished playoff week with no points in the data yet
-  else h+='<td class="plgp"'+(st==='l'?' title="Live"':'')+'>'+fb(r2(r[4]))+'</td>'+cols.map((c,i)=>{const v=r[5+i];return r.length<=5?'<td'+da(c)+'></td>':v==null?'<td class="plgz"'+da(c)+'>'+fb('–')+'</td>':'<td'+da(c)+'>'+fb(v)+'</td>'}).join('');   // points only (playoff weeks): stat cells empty
+  else if(r[4]==null)h+='<td class="plgp plgz" title="Points not known yet">'+fb('–')+'</td>'+cols.map((c,i)=>'<td'+da(c,i)+'></td>').join('');   // a finished playoff week with no points in the data yet
+  else h+='<td class="plgp"'+(st==='l'?' title="Live"':'')+'>'+fb(r2(r[4]))+'</td>'+cols.map((c,i)=>{const v=r[5+i];return r.length<=5?'<td'+da(c,i)+'></td>':v==null?'<td class="plgz"'+da(c,i)+'>'+fb('–')+'</td>':'<td'+da(c,i)+'>'+fb(v)+'</td>'}).join('');   // points only (playoff weeks): stat cells empty
   h+='</tr>'});
  return h+'</tbody></table></div></section>'}
 // smFit: the summary strip's chips (tileFit = the site's rank-tile fitter: chip height = the figure's cap height), then every column's label
@@ -304,37 +309,55 @@ function smFit(){const M=SC.querySelector('.plsm');if(!M||!M.offsetParent)return
 // figures stand on an even rhythm; the Opp column takes the slack. (2) Phones (< 760px): the smallest drop level (0 = every column)
 // at which the table fits its wrapper; group-head colspans follow the visible columns. Reads, then writes, per level.
 function stFit(){const t=SC.querySelector('.plgx');if(!t||!SC.offsetParent)return;const w=t.parentElement;t.removeAttribute('data-drop');
- const H=[...t.querySelectorAll('.plgh th')],N=H.filter(h=>h.classList.contains('plgn')),F=H.slice(2),u=1/(devicePixelRatio||1);
- // widths: Opp at its content; every figure column (Pts, stats) its own content, the narrow stat columns one shared width; then the
- // slack is shared out equally to the figure columns, on the device-pixel grid (backgrounds and figures never sit on a fractional seam)
- const K=H[0],eq=()=>{F.forEach(h=>h.style.width='');K.style.width='';t.style.width='auto';const kw=K.getBoundingClientRect().width;const v=F.filter(h=>h.offsetParent),cs=v.map(h=>getComputedStyle(h)),
-   c=v.map((h,i)=>h.getBoundingClientRect().width-parseFloat(cs[i].paddingLeft)-parseFloat(cs[i].paddingRight)),
-   m=Math.max(0,...c.filter((x,i)=>v[i].classList.contains('plgn'))),nat=t.getBoundingClientRect().width,
-   cn=c.map((x,i)=>v[i].classList.contains('plgn')?m:x),grow=cn.reduce((a,x,i)=>a+x-c[i],0),
-   s=Math.max(0,Math.floor((w.getBoundingClientRect().width-nat-grow)/v.length/u)*u);
-   v.forEach((h,i)=>h.style.width=(cn[i]+s+parseFloat(cs[i].paddingLeft)+parseFloat(cs[i].paddingRight)).toFixed(4)+'px');K.style.width=kw.toFixed(4)+'px';t.style.width='';return [m,s,nat+grow]};
- const max=Math.max(0,...H.filter(x=>x.dataset.d).map(x=>+x.dataset.d));let k=0,m=eq();
+ t.querySelectorAll('.plgg th').forEach(g=>g.style.paddingLeft='');
+ const H=[...t.querySelectorAll('.plgh th')],F=H.slice(4),u=1/(devicePixelRatio||1);
+ // dynamic data-s and group-head colspans per active drop level k (runs BEFORE eq() so 1-col survivors like QB Rush Yd never inflate narrow columns)
+ const syncS=k=>{const seen=new Set(),sIdx=new Set();let lastCi=-1,lastGi=null;
+  F.forEach((h,j)=>{const vis=!(h.dataset.d&&+h.dataset.d<=k),first=vis&&!seen.has(h.dataset.gi);if(vis){seen.add(h.dataset.gi);lastCi=4+j;lastGi=h.dataset.gi}
+   if(first){h.setAttribute('data-s','1');sIdx.add(4+j)}else h.removeAttribute('data-s')});
+  H.forEach((h,ci)=>{if(ci===lastCi)h.setAttribute('data-last','1');else h.removeAttribute('data-last')});
+  t.querySelectorAll('tbody tr').forEach(tr=>{if(tr.querySelector('.plgm'))return;[...tr.children].forEach((td,ci)=>{if(ci<4)return;if(sIdx.has(ci))td.setAttribute('data-s','1');else td.removeAttribute('data-s');if(ci===lastCi)td.setAttribute('data-last','1');else td.removeAttribute('data-last')})});
+  t.querySelectorAll('.plgg th[data-g]').forEach(g=>{const all=g.dataset.g.split(' ').map(Number),vis=all.filter(i=>{const c=H[4+i];return !(c.dataset.d&&+c.dataset.d<=k)});
+   g.colSpan=Math.max(1,vis.length);g.hidden=!vis.length;if(vis.length&&g.dataset.gi===lastGi)g.setAttribute('data-last','1');else g.removeAttribute('data-last');const sp=g.querySelector('span');if(sp)sp.hidden=vis.length<2;
+   all.forEach(i=>{const c=H[4+i];if(c.dataset.f1){const solo=vis.length===1&&vis[0]===i;c.textContent=solo?c.dataset.f1:c.dataset.f0;c.classList.toggle('plgn',!solo)}})})};
+ // widths: Wk, Opp, Rk at content; Pts capped at +4px slack; narrow stat columns one shared width; remaining slack shared across stat columns
+ const K=H[0],R=H[2],P=H[3],eq=()=>{F.forEach(h=>h.style.width='');K.style.width='';R.style.width='';P.style.width='';t.style.width='auto';
+   const kw=K.getBoundingClientRect().width,rw=R.getBoundingClientRect().width,pw=P.getBoundingClientRect().width;
+   const v=F.filter(h=>h.offsetParent),cs=v.map(h=>getComputedStyle(h)),
+    c=v.map((h,i)=>h.getBoundingClientRect().width-parseFloat(cs[i].paddingLeft)-parseFloat(cs[i].paddingRight)),
+    m=Math.max(0,...c.filter((x,i)=>v[i].classList.contains('plgn'))),nat=t.getBoundingClientRect().width,
+    cn=c.map((x,i)=>v[i].classList.contains('plgn')?m:x),grow=cn.reduce((a,x,i)=>a+x-c[i],0),
+    rem=w.getBoundingClientRect().width-nat-grow,
+    ps=rem>0?Math.min(4,Math.floor(rem/(v.length+1)/u)*u):0,
+    s=v.length?Math.max(0,Math.floor((rem-ps)/v.length/u)*u):0;
+   v.forEach((h,i)=>h.style.width=(cn[i]+s+parseFloat(cs[i].paddingLeft)+parseFloat(cs[i].paddingRight)).toFixed(4)+'px');
+   K.style.width=kw.toFixed(4)+'px';R.style.width=rw.toFixed(4)+'px';P.style.width=(pw+ps).toFixed(4)+'px';t.style.width='';return [m,s,nat+grow]};
+ const max=Math.max(0,...H.filter(x=>x.dataset.d).map(x=>+x.dataset.d));let k=0;syncS(0);let m=eq();
  const fits=()=>t.getBoundingClientRect().width<=w.getBoundingClientRect().width+.05&&t.style.width===''&&m[1]>=0;
  const nat=()=>{t.style.width='auto';const o=t.querySelector('.plgh .plgo2'),ow=o.style.width;o.style.width='1px';const r=t.getBoundingClientRect().width;o.style.width=ow;t.style.width='';return r};
- if(innerWidth<760)while(nat()>w.getBoundingClientRect().width+.05&&k<max){k++;t.dataset.drop=k;m=eq()}
- t.querySelectorAll('.plgg th[data-g]').forEach(g=>{const n=g.dataset.g.split(' ').filter(i=>{const c=H[3+ +i];return !(c.dataset.d&&+c.dataset.d<=k)}).length;g.colSpan=Math.max(1,n);g.hidden=!n});
+ if(innerWidth<760)while((nat()>w.getBoundingClientRect().width+.05||m[2]>w.getBoundingClientRect().width+.05)&&k<max){k++;t.dataset.drop=k;syncS(k);m=eq()}
  // DNP / kickoff cells (colspan from the Pts column) start where the column's widest Pts figure starts
- {const P=[...t.querySelectorAll('tbody td.plgp>b')],hp=H[2].getBoundingClientRect(),cs=getComputedStyle(H[2]);t.style.removeProperty('--plgm');
+ {const P=[...t.querySelectorAll('tbody td.plgp>b')],hp=H[3].getBoundingClientRect(),cs=getComputedStyle(H[3]);t.style.removeProperty('--plgm');
   if(P.length){const wm=Math.max(...P.map(b=>b.getBoundingClientRect().width));t.style.setProperty('--plgm',(hp.right-parseFloat(cs.paddingRight)-wm-hp.left).toFixed(3)+'px')}}
  // column-group separators (PS-4c): one 1px rule before the first column of each stat group, at the middle of the gap between the
  // previous column's rightmost figure and this column's leftmost one (so the ink gaps either side are equal), device-pixel snapped,
  // the full height of the head band (frame colour: the band is the divider colour) and of the rows (--row-divider)
- {w.querySelectorAll('.plgsep').forEach(e=>e.remove());t.querySelectorAll('thead th').forEach(c=>{c.classList.remove('plgs');c.style.removeProperty('--sx')});const wr=w.getBoundingClientRect(),th=t.querySelector('thead').getBoundingClientRect(),tb=t.getBoundingClientRect(),G=[];
+ {w.querySelectorAll('.plgsep').forEach(e=>e.remove());t.querySelectorAll('thead th').forEach(c=>{c.classList.remove('plgs');c.style.removeProperty('--sx')});const wr=w.getBoundingClientRect(),G=[];
   const ink=(i,side)=>{let v=side?-1e9:1e9;t.querySelectorAll('tr').forEach(tr=>{const c=[...tr.children];let k=0,cell=null;for(const x of c){if(k===i&&x.colSpan===1){cell=x;break}k+=x.colSpan}
     if(!cell||!cell.textContent.trim()||!cell.offsetParent||tr.parentElement.tagName==='THEAD'&&tr.classList.contains('plgg'))return;const R=document.createRange();R.selectNodeContents(cell);const r=R.getBoundingClientRect();if(!r.width)return;v=side?Math.max(v,r.right):Math.min(v,r.left)});return v};
   H.forEach((h,i)=>{if(!h.dataset.s||!h.offsetParent)return;let p=i-1;while(p>=0&&!H[p].offsetParent)p--;const a=ink(p,1),b=ink(i,0),x=Math.round(((a+b)/2-.5-wr.left)/u)*u;
    G.push([+(x-(a-wr.left)).toFixed(3),+((b-wr.left)-x-1).toFixed(3)]);
-   // rows: one segment per run of rows without a merged cell (a DNP / kickoff row reads as one cell: no rule through its text)
+   // rows: one segment per run of rows without a merged cell or Bye row (DNP / kickoff / Bye read cleanly with no rule through them)
    // head band (PS-4d: sticky): the rule is drawn by the band's own cells (::before at --sx), so it moves with the band
    const sb=c=>{if(!c)return;const r=c.getBoundingClientRect();c.classList.add('plgs');c.style.setProperty('--sx',(x-(r.left-wr.left)).toFixed(3)+'px')};
-   sb(h);sb(t.querySelector('.plgg th[data-g^="'+(i-3)+' "],.plgg th[data-g="'+(i-3)+'"]'));
+   const gh=t.querySelector('.plgg th[data-gi="'+h.dataset.gi+'"]');
+   sb(h);sb(gh);
+   // super-header span alignment (PS-6 Pass 2): align span left edge flush with first visible column's leftmost ink (clamped so it never clips/widens)
+   if(gh&&!gh.hidden){const sp=gh.querySelector('span');if(sp&&!sp.hidden){const gr=gh.getBoundingClientRect(),pr=parseFloat(getComputedStyle(gh).paddingRight)||0,R=document.createRange();R.selectNodeContents(sp);
+     const sw=R.getBoundingClientRect().width,sx=x-(gr.left-wr.left),maxPl=Math.max(0,gr.width-pr-sw),pl=Math.min(Math.max(sx+9,b-gr.left),maxPl);
+     gh.style.paddingLeft=Math.max(0,pl).toFixed(3)+'px'}}
    const segs=[];let s0=null,s1=null;
-   [...t.tBodies[0].rows].forEach(tr=>{const r=tr.getBoundingClientRect();if(tr.querySelector('.plgm')){if(s0!==null)segs.push(['plgsep plgsr',s0-wr.top,s1-s0]);s0=null}else{if(s0===null)s0=r.top;s1=r.bottom}});
+   [...t.tBodies[0].rows].forEach(tr=>{const r=tr.getBoundingClientRect();if(tr.querySelector('.plgm')||tr.classList.contains('ps-b')){if(s0!==null)segs.push(['plgsep plgsr',s0-wr.top,s1-s0]);s0=null}else{if(s0===null)s0=r.top;s1=r.bottom}});
    if(s0!==null)segs.push(['plgsep plgsr',s0-wr.top,s1-s0]);
    segs.forEach(([c,top,hh])=>{const e=document.createElement('i');e.className=c;e.setAttribute('aria-hidden','true');e.style.cssText='left:'+x.toFixed(3)+'px;top:'+top.toFixed(3)+'px;height:'+hh.toFixed(3)+'px';w.appendChild(e)})});
   t.dataset.sep=JSON.stringify(G)}
