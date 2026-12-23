@@ -38,7 +38,7 @@ def _game(p,bye=False,opt=False):
     tt=' title="In the best projected lineup this week"' if opt else ''
     return (f'<span class="psg cnm{cl}"{tt}><span class="psm"><small><span class="gp psl">{MB._gline(p[9],p[6])}</span></small></span>'
             f'{dv}<span class="pst">{_kick(p[10],p[3])}</span></span>')
-def build(H,SHORT,e,WEEKS,mp,setlineup,pool,dd,byes=2,opt=lambda t,w:set()):
+def build(H,SHORT,e,WEEKS,mp,setlineup,pool,dd,byes=2,opt=lambda t,w:set(),held=lambda t,w,tag:[]):
     """returns (radios, picker html, panels html, css); dd(k,lab) is the team drop-down used by Matchup"""
     n=len(H);w0=WEEKS[0]
     radios=''.join(f'<input type="radio" name="ps" id="ps-{i}" class="lr"{" checked" if i==0 else ""}>' for i in range(n))
@@ -57,16 +57,28 @@ def build(H,SHORT,e,WEEKS,mp,setlineup,pool,dd,byes=2,opt=lambda t,w:set()):
         st=[q for q in setlineup(t,w0) if q]
         ids={q['pid'] for q in st}
         order=['QB','RB','WR','TE','K','DEF']
-        bn=sorted([q for q in pool(t,w0) if q['pid'] not in ids],key=lambda q:(order.index(q['pos']) if q['pos'] in order else 9,-q['pj']))
+        sk=lambda q:(order.index(q['pos']) if q['pos'] in order else 9,-q['pj'],q['name'])
+        bn=sorted([q for q in pool(t,w0) if q['pid'] not in ids],key=sk)
         OP={w:opt(t,w) for w in WEEKS}
-        def row(q):
-            ps=[mp(next((x for x in pool(t,w) if x['pid']==q['pid']),q),w) for w in WEEKS]
-            return f'<div class="cr lu psr">{_who(ps[0])}'+''.join(_game(p,by and p[10]==w0,(not (by and p[10]==w0)) and p[0] in OP[p[10]]) for p in ps)+'</div>'
-        st_m=f'{len(st)} player{"s" if len(st)!=1 else ""} · Wk {w0} bye' if by else f'{len(st)} player{"s" if len(st)!=1 else ""}'
-        body=f'<div class="psblk"><div class="psst"><b>Starters</b><small>{st_m}</small></div>{hd}'+''.join(row(q) for q in st)+'</div>'
-        if bn:
-            bn_m=f'{len(bn)} player{"s" if len(bn)!=1 else ""} · Wk {w0} bye' if by else f'{len(bn)} player{"s" if len(bn)!=1 else ""}'
-            body+=f'<div class="psblk"><div class="psst"><b>Bench</b><small>{bn_m}</small></div>{hd}'+''.join(row(q) for q in bn)+'</div>'
+        def row(q,src=pool,allow_opt=True,xg=False):
+            ps=[]
+            for w in WEEKS:
+                p=mp(next((x for x in src(t,w) if x['pid']==q['pid']),q),w)
+                if xg:p=MB._xg(p)
+                ps.append(p)
+            return f'<div class="cr lu psr">{_who(ps[0])}'+''.join(_game(p,by and p[10]==w0,allow_opt and (not (by and p[10]==w0)) and p[0] in OP[p[10]]) for p in ps)+'</div>'
+        def card(lab,xs,src=pool,allow_opt=True,xg=False,held_cls=False):
+            n_m=f'{len(xs)} player{"s" if len(xs)!=1 else ""}'
+            m=f'{n_m} · Not eligible' if held_cls else (f'{n_m} · Wk {w0} bye' if by else n_m)
+            cl=' psheld' if held_cls else ''
+            return f'<div class="psblk{cl}"><div class="psst"><b>{lab}</b><small>{m}</small></div>{hd}'+''.join(row(q,src,allow_opt,xg) for q in xs)+'</div>'
+        body=card('Starters',st)
+        res=[]
+        if bn:res.append(card('Bench',bn))
+        for tag,lab in (('IR','Injured reserve'),('TX','Taxi squad')):
+            xs=sorted(held(t,w0,tag),key=sk)
+            if xs:res.append(card(lab,xs,src=lambda tt,ww,_tag=tag:held(tt,ww,_tag),allow_opt=False,xg=True,held_cls=True))
+        if res:body+='<div class="pscol">'+''.join(res)+'</div>'
         pan.append(f'<div class="psp psp-{i}">{body}</div>')
     pick=('<div class="cpk psk">'+dd('s','')+RK+'</div>'+(
           f'<div class="pskey">'
@@ -91,9 +103,9 @@ def build(H,SHORT,e,WEEKS,mp,setlineup,pool,dd,byes=2,opt=lambda t,w:set()):
          '.pskey .pssw{display:inline-block;width:16px;height:12px;box-sizing:border-box;background:var(--row-lt);border:1px solid var(--frame);border-radius:3px;box-shadow:inset 0 0 0 1px var(--label),1px 1px 0 0 var(--frame);flex:none}'
          '.pskey .pskw{white-space:nowrap}.pskey .pskw b{font-family:var(--display);font-weight:700;color:var(--chalk);margin-right:4px}'
          '.psblk{border:2px solid var(--frame);border-radius:var(--r-panel);box-shadow:var(--sh-hard);overflow:clip;background:var(--row-divider);position:relative}'
-         '.psblk+.psblk{margin-top:16px}'
+         '.psblk+.psblk,.psblk+.pscol{margin-top:16px}.pscol{display:flex;flex-direction:column;gap:16px;min-width:0}.pscol>.psblk+.psblk{margin-top:0!important}.pscol>.psblk:not(.psheld)+.psblk.psheld{margin-top:8px!important}'
          '.psst{display:flex;align-items:center;justify-content:space-between;gap:8px;height:34px;box-sizing:border-box;padding:0 12px 2px;background:var(--row-divider);box-shadow:inset 0 -2px 0 0 var(--frame)}'
-         '.psst b{font-family:var(--display);font-weight:700;font-size:15px;line-height:1;letter-spacing:.04em;text-transform:uppercase;color:var(--chalk)}'
+         '.psst b{font-family:var(--display);font-weight:700;font-size:15px;line-height:1;letter-spacing:.04em;text-transform:uppercase;color:var(--chalk)}.psblk.psheld .psst b{color:var(--text-dim)}'
          '.psst small{font-family:var(--display);font-weight:600;font-size:11px;line-height:1;letter-spacing:.06em;text-transform:uppercase;color:var(--steel);white-space:nowrap}'
          '.psblk .cr.lu.psr{display:grid;grid-template-columns:minmax(98px,1.08fr) repeat(3,minmax(0,1fr))!important;grid-template-areas:none!important;column-gap:0!important;row-gap:0!important;align-items:stretch;'
          'margin:0!important;padding:0 2px 0 0!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:transparent;min-height:70px;position:relative}'
@@ -170,7 +182,7 @@ def build(H,SHORT,e,WEEKS,mp,setlineup,pool,dd,byes=2,opt=lambda t,w:set()):
          '.psk,.pskey,.psx{max-width:1040px;margin-left:auto;margin-right:auto}'
          '.psk{grid-template-columns:minmax(260px,320px) max-content!important;justify-content:flex-start;column-gap:20px}'
          '.pskey{flex-direction:row;flex-wrap:nowrap;align-items:center;justify-content:flex-start;gap:18px}.pskey .pskg{width:auto;flex:none;justify-content:flex-start;gap:18px}.pskey .pskr{gap:14px}'
-         '.psblk+.psblk{margin-top:0!important}'
+         '.psblk+.psblk,.psblk+.pscol{margin-top:0!important}.pscol{gap:18px}'
          '.psblk .cr.lu.psr{grid-template-columns:152px repeat(3,minmax(0,1fr))!important;min-height:72px}'
          '@supports (width:round(1.5px,1px)){.psblk .cr.lu.psr{grid-template-columns:minmax(0,1fr) repeat(3,round(down,calc((100% - 152px)/3),1px))!important}}'
          '.psblk .cr.lu.psr.psh>span:not(:first-child){padding:0 4px 0 10px}'
