@@ -64,7 +64,7 @@ def build(H,SHORT,e,WEEKS,mp,setlineup,pool,dd,byes=2,opt=lambda t,w:set(),held=
             ps=[]
             for w in WEEKS:
                 p=mp(next((x for x in src(t,w) if x['pid']==q['pid']),q),w)
-                if xg:p=MB._xg(p)
+                p=MB._xg(p)
                 ps.append(p)
             return f'<div class="cr lu psr">{_who(ps[0])}'+''.join(_game(p,by and p[10]==w0,allow_opt and (not (by and p[10]==w0)) and p[0] in OP[p[10]]) for p in ps)+'</div>'
         def card(lab,xs,src=pool,allow_opt=True,xg=False,held_cls=False):
@@ -100,7 +100,7 @@ def build(H,SHORT,e,WEEKS,mp,setlineup,pool,dd,byes=2,opt=lambda t,w:set(),held=
          '.pskey .pski,.pskey .psko{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}'
          '.pskey .ch{margin:0;width:20px;min-width:0;height:17px;padding:0;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-style:normal;font-weight:700}'
          '.pskey .ch .ct,.psv .psk2 .ct{display:block;font:inherit;color:inherit;line-height:1;text-box:trim-both cap alphabetic}'
-         '.pskey .pssw{display:inline-block;width:16px;height:12px;box-sizing:border-box;background:var(--row-lt);border:1px solid var(--frame);border-radius:3px;box-shadow:inset 0 0 0 1px var(--label),1px 1px 0 0 var(--frame);flex:none}'
+         '.pskey,.psblk{--opt-bg:#0e4d4f;--opt-bd:#62dedc}.pskey .pssw{display:inline-block;width:18px;height:13px;box-sizing:border-box;background:var(--opt-bg);border:1px solid var(--frame);border-radius:3px;box-shadow:inset 0 0 0 1px var(--opt-bd),1px 1px 0 0 var(--frame);flex:none}'
          '.pskey .pskw{white-space:nowrap}.pskey .pskw b{font-family:var(--display);font-weight:700;color:var(--chalk);margin-right:4px}'
          '.psblk{border:2px solid var(--frame);border-radius:var(--r-panel);box-shadow:var(--sh-hard);overflow:clip;background:var(--row-divider);position:relative}'
          '.psblk+.psblk,.psblk+.pscol{margin-top:16px}.pscol{display:flex;flex-direction:column;gap:16px;min-width:0}.pscol>.psblk+.psblk{margin-top:0!important}.pscol>.psblk:not(.psheld)+.psblk.psheld{margin-top:8px!important}'
@@ -133,7 +133,7 @@ def build(H,SHORT,e,WEEKS,mp,setlineup,pool,dd,byes=2,opt=lambda t,w:set(),held=
          '.psblk .cr.lu.psr:not(.psh)>.psg{align-self:stretch;margin:2px;padding:6px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:3.5px;min-width:0;line-height:1;box-sizing:border-box;border-radius:4px;background:var(--deck);border:1px solid var(--frame);box-shadow:1px 1px 0 0 var(--frame)}'
          '.psblk .cr.lu.psr:nth-child(3)>.psg{margin-top:3px}.psblk .cr.lu.psr:last-child>.psg{margin-bottom:4px}'
          '.psblk .cr.lu.psr:not(.psh):nth-child(odd)>.psg:not(.psy){background:var(--row-lt)}'
-         '.psblk .cr.lu.psr:not(.psh)>.psg.psopt:not(.psy){box-shadow:inset 0 0 0 1px var(--label),1px 1px 0 0 var(--frame)}'
+         '.psblk .cr.lu.psr:not(.psh)>.psg.psopt:not(.psy){background:var(--opt-bg);box-shadow:inset 0 0 0 1px var(--opt-bd),1px 1px 0 0 var(--frame)}'
          '.psg.psg-bye{align-items:center}'
          '.psg .psm{display:flex;align-items:center;justify-content:flex-start;gap:4px;width:100%;min-width:0}'
          '.psg .psm>small{display:flex;align-items:center;margin:0!important;height:auto;line-height:1;min-width:0}'
@@ -162,6 +162,7 @@ def build(H,SHORT,e,WEEKS,mp,setlineup,pool,dd,byes=2,opt=lambda t,w:set(),held=
          'html:not(.retro) .pane-po .psblk .cr.lu.psr>.psg.psy .psa,html:not(.retro) .pane-po .psblk .cr.lu.psr>.psg.psy .pst,html:not(.retro) .pane-po .psblk .cr.lu.psr>.psg.psy .psv .psk2{color:var(--text-dim)!important}'
          'html:not(.retro) .pane-po .psblk .cr.lu.psr>.psg.cnm.psy .gp .gha.ht{background:var(--frame)!important;color:var(--text-dim)!important;box-shadow:none!important}'
          'html:not(.retro) .pane-po .psblk .cr.lu.psr>.psg.psy .nfl.opp{opacity:.55}'
+         'html:not(.retro) .pane-po .psblk .cr.lu.psr:not(.psh)>.psg.psopt:not(.psy) .pst{color:var(--label)}'
          '@media(max-width:440px){'
          '.psblk .cr.lu.psr:not(.psh)>.cn{--lnf:13.5px;padding:8px 4px 8px 39px!important}'
          'html:not(.retro) .pane-po .psblk .cr.lu.psr:not(.psh)>.cn{padding-right:6px!important}'
