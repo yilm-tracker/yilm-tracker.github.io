@@ -1843,6 +1843,11 @@ html:not(.retro) :is(.pane-mu,.pane-po) .fs6 .cr.lu:not(.psr) .cv{font-size:14px
   html:not(.retro) .pane-pt .ptx:has(>.ptsw)>.ptv-p>.ptqw{width:calc(100% - 336px);margin:2px 0 16px auto}
   html:not(.retro) .pane-pt .ptx:has(>.ptsw)>.key{grid-row:3;grid-column:1}
 }
+@media (min-width:1100px) and (max-width:1199.98px){
+  html:not(.retro) .mup .lus>.msh.lsh+.lctl{padding-inline:10px;column-gap:5px!important}
+  html:not(.retro) .mup .lus>.msh.lsh+.lctl .pseg label{padding-inline:5px!important;font-size:11.5px!important}
+  html:not(.retro) .mup .lus>.msh.lsh+.lctl .lt{letter-spacing:.06em}
+}
 
 
 
