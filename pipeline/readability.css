@@ -1849,6 +1849,85 @@ html:not(.retro) :is(.pane-mu,.pane-po) .fs6 .cr.lu:not(.psr) .cv{font-size:14px
   html:not(.retro) .mup .lus>.msh.lsh+.lctl .lt{letter-spacing:.06em}
 }
 
+/* 2026-12-24 Sitewide Desktop Companion Pairings — Wave 2 (Classic / YILM, >= 1100px; Retro in retro/theme.css) */
+@media (min-width:1100px){
+  /* --- Rosters --- */
+  html:not(.retro) .pane-ro{max-width:1080px;margin-left:auto;margin-right:auto}
+  html:not(.retro) .rox .rctl{display:flex!important;flex-wrap:nowrap;align-items:center;justify-content:flex-start;column-gap:8px;row-gap:0;margin:12px 0 10px}
+  html:not(.retro) .rox .rctl>:nth-child(2){order:1;text-align:left;margin:0;white-space:nowrap}
+  html:not(.retro) .rox .rctl>:nth-child(1){order:2;flex:none;margin-right:16px!important}
+  html:not(.retro) .rox .rctl>:nth-child(3){order:3;text-align:left;margin:0;white-space:nowrap}
+  html:not(.retro) .rox .rctl>:nth-child(4){order:4;flex:none;margin-right:16px!important}
+  html:not(.retro) .rox .rctl>:nth-child(7){order:5;text-align:left;margin:0;white-space:nowrap}
+  html:not(.retro) .rox .rctl>:nth-child(8){order:6;flex:none;margin-right:16px!important}
+  html:not(.retro) .rox .rctl>:nth-child(6){order:7;text-align:left;margin:0;white-space:nowrap}
+  html:not(.retro) .rox .rctl>:nth-child(5){order:8;flex:none}
+  html:not(.retro) .rox :is(#ro-0:checked~.rop-0,#ro-1:checked~.rop-1,#ro-2:checked~.rop-2,#ro-3:checked~.rop-3,
+    #ro-4:checked~.rop-4,#ro-5:checked~.rop-5,#ro-6:checked~.rop-6,#ro-7:checked~.rop-7,
+    #ro-8:checked~.rop-8,#ro-9:checked~.rop-9,#ro-10:checked~.rop-10,#ro-11:checked~.rop-11){
+    display:grid!important;grid-template-columns:minmax(0,1.20fr) minmax(0,1fr);grid-template-rows:auto auto 1fr;column-gap:24px;align-items:start
+  }
+  html:not(.retro) .rox .rop>.rtop{grid-column:1;grid-row:1;min-width:0}
+  html:not(.retro) .rox .rop>.rcol{grid-column:1;grid-row:2;min-width:0}
+  html:not(.retro) .rox .rop>:is(.rbpos,.rbl){grid-column:1;grid-row:3;min-width:0}
+  html:not(.retro) .rox .rop>.ras{grid-column:2;grid-row:1 / 4;margin-top:6px;min-width:0;align-self:start}
+  @media (min-height:840px){html:not(.retro) .rox .rop>.ras{position:sticky;top:calc(var(--tnh,102.58px) + 16px)}}
+  html:not(.retro) :is(.pane-ro,.pane-th) .glw{width:fit-content;margin-left:auto;margin-right:auto}
+
+  /* --- Team Hub > Data --- */
+  html:not(.retro) .thx2 .tqdv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:stretch}
+  html:not(.retro) .thx2 .tqhero{grid-column:1 / -1;order:1;flex-direction:row;align-items:center;justify-content:space-between;gap:20px;margin:0;padding:12px 16px}
+  html:not(.retro) .thx2 .tqhero .tqod{flex:none;min-width:340px}
+  html:not(.retro) .thx2 .tqhero .tqod:not(.tqo2){min-width:420px}
+  html:not(.retro) .thx2 .tqkg.tq-kpi{grid-column:1 / -1;order:2;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0}
+  html:not(.retro) .thx2 .tqsec{display:flex;flex-direction:column;min-width:0;background:var(--deck);border:2px solid var(--frame);border-radius:var(--r-panel);box-shadow:var(--sh-hard);padding:0 16px 14px;overflow:clip}
+  html:not(.retro) .thx2 .tqsec>.sxh.tqh{margin:0 -16px 12px;padding:10px 16px;background:var(--ink);border-bottom:2px solid var(--frame);gap:3px}
+  html:not(.retro) .thx2 .tqsec>.sxh.tqh b{font-size:16px;color:var(--chalk)}
+  html:not(.retro) .thx2 .tqsec>.sxh.tqh span{font-size:11.5px;color:var(--steel)}
+  html:not(.retro) .thx2 .tqsec.tqsec-full{grid-column:1 / -1}
+  html:not(.retro) .thx2 .tqsec-form{order:10}
+  html:not(.retro) .thx2 .tqsec-pos{order:11}
+  html:not(.retro) .thx2 .tqsec-wk{order:20}
+  html:not(.retro) .thx2 .tqsec-ew{order:30}
+  html:not(.retro) .thx2 .tqsec-sw{order:31}
+  html:not(.retro) .thx2 .tqsec-star{order:40}
+  html:not(.retro) .thx2 .tqsec-age{order:41}
+  html:not(.retro) .thx2 .tqsec-td{order:50}
+  html:not(.retro) .thx2 .tqsec-dp{order:60}
+  html:not(.retro) .thx2 .tqsec-hr{order:61}
+  html:not(.retro) .thx2 .tqsec-pf{order:70}
+  html:not(.retro) .thx2 .tqsec-ms{order:71}
+  html:not(.retro) .thx2 .tqsec-mg{order:80}
+  html:not(.retro) .thx2 .tqsec-hg{order:81}
+  html:not(.retro) .thx2 .tqsec-rem{order:90}
+  html:not(.retro) .thx2 .tqsec-bye{order:95}
+  html:not(.retro) .thx2 .tqsec-pt{order:100}
+  html:not(.retro) .thx2 .tqsec-rec{order:101}
+  html:not(.retro) .thx2 .tqsec :is(.tqk,.tqhr,.tqdp>div){background:var(--ink);border:1px solid var(--line)!important;border-radius:var(--r-panel)!important;box-shadow:none!important}
+  html:not(.retro) .thx2 .tqsec-dp .tqdp{flex:1;align-items:stretch}
+  html:not(.retro) .thx2 .tqsec-dp .tqdp>div{justify-content:space-evenly;padding:12px 0 10px;gap:8px}
+  html:not(.retro) .thx2 .tqsec-dp .tqmini{width:12px;height:48px}
+  html:not(.retro) .thx2 .tqsec-form .tqgrid{margin-top:auto}
+  html:not(.retro) .thx2 .tqew{column-gap:24px;background:linear-gradient(var(--line),var(--line)) center / 2px 100% no-repeat}
+  @media (max-width:1239.98px){html:not(.retro) .thx2 .tqew{column-gap:18px}}
+  html:not(.retro) .thx2 .tqsec .tqpr:last-child,html:not(.retro) .thx2 .tqsec .sxt .sxr:last-child{border-bottom:0}
+  html:not(.retro) .thx2 .tqsec .tqkg:last-child{margin-bottom:0}
+  html:not(.retro) .thx2 .tqsec .tqnone{padding:6px 0 2px}
+  html:not(.retro) .thx2 .tqsec-pf .sxt.tqcg+.sxt.tqcg,html:not(.retro) .thx2 .tqsec-pf .tqnone+.sxt.tqcg{margin-top:10px}
+  html:not(.retro) .thx2 .tqcg .wl,html:not(.retro) .thx2 .tqdp .ch.tqdr,html:not(.retro) .thx2 .trm small{font-size:11px!important}
+
+  /* --- Team Hub > Trends --- */
+  html:not(.retro) .thx2 .tqsk{display:grid;grid-template-columns:minmax(0,1fr) 436px;column-gap:16px;align-items:center;top:var(--tnh,102.58px);padding:10px 0 12px;margin-bottom:4px}
+  html:not(.retro) .thx2 .tqwk{margin:0!important;--wkpt:0px;--wkpb:0px;--wkpl:0px;--wkpr:0px;background:none}
+  html:not(.retro) .thx2 .trd{min-width:0;width:100%;box-sizing:border-box;background:none;border:0!important;padding:0;border-radius:0}
+  html:not(.retro) .thx2 .trc{width:100%;box-sizing:border-box;margin:0}
+  html:not(.retro) .thx2 .tcs{gap:16px}
+  html:not(.retro) .thx2 .tch{display:flex;flex-direction:column}
+  html:not(.retro) .thx2 .tchh{align-items:center}
+  html:not(.retro) .thx2 .tch .tsvg{margin-top:auto}
+}
+
+
 
 
 
