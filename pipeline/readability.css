@@ -1824,5 +1824,26 @@ html:not(.retro) :is(.pane-mu,.pane-po) .fs6 .cr.lu:not(.psr) .cv{font-size:14px
 /* 2026-12-22 SC-2 DTAB 1100-1239 LUCK/TOT-EFF HEADER GAP */
 @media (min-width:1100px) and (max-width:1239px){.dtt th[data-k="ef"]{padding-left:7px!important}}
 
+/* 2026-12-23 Sitewide Desktop Cap-or-Pair — Wave 1 (Classic / YILM, >= 1100px; Retro in retro/theme.css) */
+@media (min-width:1100px){
+  html:not(.retro) .pane-lb{max-width:608px;margin-left:auto;margin-right:auto}
+  html:not(.retro) .pane-lb .lbc{flex-wrap:wrap;row-gap:10px;overflow-x:visible;mask-image:none;-webkit-mask-image:none;padding-bottom:10px}
+  html:not(.retro) .pane-pl{max-width:688px;margin-left:auto;margin-right:auto}
+  html:not(.retro) .pane-pl .own{padding:.22em .22em .22em 0;margin:-.22em -.22em -.22em 0}
+  html:not(.retro) .pane-wr{max-width:872px;margin-left:auto;margin-right:auto}
+  html:not(.retro) :is(.plx .lbc.plc,.wrx .wpf){border-radius:var(--r-panel)}
+  html:not(.retro) .pane-cm{max-width:860px;margin-left:auto;margin-right:auto}
+  html:not(.retro) :is(.pane-lb,.pane-pl,.pane-cm) .glw{width:fit-content;margin-left:auto;margin-right:auto}
+  html:not(.retro) .pane-pt{max-width:1040px;margin-left:auto;margin-right:auto}
+  html:not(.retro) .pane-pt:has(.ptv-p:not([hidden])){max-width:760px}
+  html:not(.retro) .pane-pt .ptx:has(>.ptsw){display:grid;grid-template-columns:minmax(0,1fr)}
+  html:not(.retro) .pane-pt .ptx:has(>.ptsw)>.posh{grid-row:1;grid-column:1}
+  html:not(.retro) .pane-pt .ptx:has(>.ptsw)>.ptsw{grid-row:2;grid-column:1;justify-self:start;align-self:start;width:320px;max-width:320px;margin:0;position:relative;z-index:2}
+  html:not(.retro) .pane-pt .ptx:has(>.ptsw)>.ptv{grid-row:2;grid-column:1;min-width:0}
+  html:not(.retro) .pane-pt .ptx:has(>.ptsw)>.ptv-p>.ptqw{width:calc(100% - 336px);margin:2px 0 16px auto}
+  html:not(.retro) .pane-pt .ptx:has(>.ptsw)>.key{grid-row:3;grid-column:1}
+}
+
+
 
 

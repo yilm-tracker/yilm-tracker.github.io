@@ -1148,7 +1148,7 @@ for w in FW:
         p=_fsim(a,b,w)[2];return max(1,min(99,round(p*100))) if 0<p<1 else round(p*100)
     fc=f'<div class="mpk fwc{w}" role="tablist" aria-label="Game">'+''.join(prow_(f'fw{w}-{i}',a,b,seed(a),seed(b),streak(a),streak(b),None,None,False,rec(a),rec(b),_fpw(a,b),_fp(a),_fp(b),form(a),form(b),_fp(a),_fp(b),False,cw=False) for i,(a,b) in enumerate(gl))+'</div>'
     fut=f'<div class="mwx mwx-{w}">'+fr+fc+''.join(panel(i,a,b,w) for i,(a,b) in enumerate(gl))+'</div>'+fut
-    css+=''.join(f'#fw{w}-{i}:checked~.fwc{w} label[for="fw{w}-{i}"]{{border-color:var(--chalk);box-shadow:inset 0 0 0 1px var(--chalk),var(--sh-hard)}}#fw{w}-{i}:checked~.fwp{w}-{i}{{display:block}}' for i in range(len(gl)))
+    css+=''.join(f'#fw{w}-{i}:checked~.fwc{w} label[for="fw{w}-{i}"]{{border-color:var(--chalk);box-shadow:inset 0 0 0 1px var(--chalk),var(--sh-hard)}}#fw{w}-{i}:checked~.fwp{w}-{i}{{display:block}}@media (min-width:1100px){{#fw{w}-{i}:checked~.fwp{w}-{i}{{display:grid}}}}' for i in range(len(gl)))
 WM=max(FW or [WT])   # top of the week menu (2026-11-13: every remaining regular-season week)
 if POM:WM=WT=W if PLW else max(POW or [DONE])   # MU-15: the live playoff week, else the last finished one (Week 17 after the championship)
 hist=''
@@ -1168,7 +1168,7 @@ for w in range(DONE,0,-1):
     hc=f'<div class="mpk hwc{w}" role="tablist">'+''.join(prow_(f'hw{w}-{i}',a,b,_hx(a)[4],_hx(b)[4],streak(a,w),streak(b,w),R2[str(RID[a])][1],R2[str(RID[b])][1],True,_rw(a,w),_rw(b,w),None,_hpj(R2[str(RID[a])]),_hpj(R2[str(RID[b])]),_hfm(a,w),_hfm(b,w)) for i,(a,b) in enumerate(gl))+'</div>'
     hpn=''.join(f'<div class="mup hwp{w}-{i}">{hlineups(R2[str(RID[a])],R2[str(RID[b])],RID[a],RID[b])}{hcard(w,a,b,R2[str(RID[a])],R2[str(RID[b])])}</div>' for i,(a,b) in enumerate(gl))
     hist+=f'<div class="mwx mwx-{w}">'+hr+hc+hpn+'</div>'
-    css+=''.join(f'#hw{w}-{i}:checked~.hwc{w} label[for="hw{w}-{i}"]{{border-color:var(--chalk);box-shadow:inset 0 0 0 1px var(--chalk)}}#hw{w}-{i}:checked~.hwp{w}-{i}{{display:block}}' for i in range(len(gl)))
+    css+=''.join(f'#hw{w}-{i}:checked~.hwc{w} label[for="hw{w}-{i}"]{{border-color:var(--chalk);box-shadow:inset 0 0 0 1px var(--chalk)}}#hw{w}-{i}:checked~.hwp{w}-{i}{{display:block}}@media (min-width:1100px){{#hw{w}-{i}:checked~.hwp{w}-{i}{{display:grid}}}}' for i in range(len(gl)))
 # MU-15: finished playoff weeks (po_actual.json 'w', same row format as hist.json): the past-week component, picker grouped
 # Playoffs / Consolation, the seed chip (regular-season seed) in place of the week score rank, the round in the card header
 if POW:META.update({k:v for k,v in (POA.get('m') or {}).items() if k not in META})
@@ -1182,7 +1182,7 @@ for w in sorted(POW):
         _hpj(R2[str(RID[a])]),_hpj(R2[str(RID[b])]),_pfm(a,w),_pfm(b,w),sdk=True,bye=isb),() if hb else B2)+'</div>')
     hpn=''.join(f'<div class="mup hwp{w}-{i}{" byem" if isb else ""}">{hlineups(R2[str(RID[a])],R2[str(RID[b])],RID[a],RID[b],bye=isb)}{pcard(w,a,b,R2[str(RID[a])],R2[str(RID[b])],rn,bye=isb)}</div>' for i,(a,b,g,rn,isb) in enumerate(PIF))
     pof=f'<div class="mwx mwx-{w}">'+hr+hc+hpn+'</div>'+pof
-    css+=''.join(f'#hw{w}-{i}:checked~.hwc{w} label[for="hw{w}-{i}"]{{border-color:var(--chalk);box-shadow:inset 0 0 0 1px var(--chalk)}}#hw{w}-{i}:checked~.hwp{w}-{i}{{display:block}}' for i in range(len(PIF)))
+    css+=''.join(f'#hw{w}-{i}:checked~.hwc{w} label[for="hw{w}-{i}"]{{border-color:var(--chalk);box-shadow:inset 0 0 0 1px var(--chalk)}}#hw{w}-{i}:checked~.hwp{w}-{i}{{display:block}}@media (min-width:1100px){{#hw{w}-{i}:checked~.hwp{w}-{i}{{display:grid}}}}' for i in range(len(PIF)))
 hist=pof+hist
 wr=''.join(f'<input type="radio" name="mwk" id="mw-{w}" class="lr"{" checked" if w==WT else ""}>' for w in range(1,WM+1))
 _wtg=lambda w:"Proj" if w>W and not FIN else "Now" if w==W and (PLW or not POM) else "Final"   # menu tag; the label's tier class follows it (2026-11-18, brief PL-1)
