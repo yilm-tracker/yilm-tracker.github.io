@@ -1905,19 +1905,21 @@ html:not(.retro) :is(.pane-mu,.pane-po) .fs6 .cr.lu:not(.psr) .cv{font-size:14px
   html:not(.retro) .thx2 .tqsec-rec{order:101}
   html:not(.retro) .thx2 .tqsec :is(.tqk,.tqhr,.tqdp>div){background:var(--ink);border:1px solid var(--line)!important;border-radius:var(--r-panel)!important;box-shadow:none!important}
   html:not(.retro) .thx2 .tqsec-dp .tqdp{flex:1;align-items:stretch}
-  html:not(.retro) .thx2 .tqsec-dp .tqdp>div{justify-content:space-evenly;padding:12px 0 10px;gap:8px}
-  html:not(.retro) .thx2 .tqsec-dp .tqmini{width:12px;height:48px}
-  html:not(.retro) .thx2 .tqsec-form .tqgrid{margin-top:auto}
+  html:not(.retro) .thx2 .tqsec-dp .tqdp>div{justify-content:space-evenly;padding:10px 0 8px;gap:6px}
+  html:not(.retro) .thx2 .tqsec-dp .tqmini{width:12px;height:38px}
   html:not(.retro) .thx2 .tqew{column-gap:24px;background:linear-gradient(var(--line),var(--line)) center / 2px 100% no-repeat}
-  @media (max-width:1239.98px){html:not(.retro) .thx2 .tqew{column-gap:18px}}
+  @media (max-width:1239.98px){html:not(.retro) .thx2 .tqew{column-gap:20px}}
   html:not(.retro) .thx2 .tqsec .tqpr:last-child,html:not(.retro) .thx2 .tqsec .sxt .sxr:last-child{border-bottom:0}
   html:not(.retro) .thx2 .tqsec .tqkg:last-child{margin-bottom:0}
   html:not(.retro) .thx2 .tqsec .tqnone{padding:6px 0 2px}
   html:not(.retro) .thx2 .tqsec-pf .sxt.tqcg+.sxt.tqcg,html:not(.retro) .thx2 .tqsec-pf .tqnone+.sxt.tqcg{margin-top:10px}
   html:not(.retro) .thx2 .tqcg .wl,html:not(.retro) .thx2 .tqdp .ch.tqdr,html:not(.retro) .thx2 .trm small{font-size:11px!important}
+  html:not(.retro) .thx2 .tqsec .tqwl.l{color:var(--loss-txt,#ffa1ae)!important}
+  html:not(.retro) .thx2 .tqsec-wk .sxr:last-child>span:last-child:empty{background:none!important;border:0!important;box-shadow:none!important}
 
   /* --- Team Hub > Trends --- */
   html:not(.retro) .thx2 .tqsk{display:grid;grid-template-columns:minmax(0,1fr) 436px;column-gap:16px;align-items:center;top:var(--tnh,102.58px);padding:10px 0 12px;margin-bottom:4px}
+  @media (min-width:1240px){html:not(.retro) .thx2 .tqsk{grid-template-columns:minmax(0,1fr) 480px}}
   html:not(.retro) .thx2 .tqwk{margin:0!important;--wkpt:0px;--wkpb:0px;--wkpl:0px;--wkpr:0px;background:none}
   html:not(.retro) .thx2 .trd{min-width:0;width:100%;box-sizing:border-box;background:none;border:0!important;padding:0;border-radius:0}
   html:not(.retro) .thx2 .trc{width:100%;box-sizing:border-box;margin:0}
