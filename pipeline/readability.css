@@ -2044,3 +2044,7 @@ html:not(.retro) :is(.pane-mu,.pane-po) .fs6 .cr.lu:not(.psr) .cv{font-size:14px
 @media (min-width:1320px){
   html:not(.retro) .pane-sx .lbc.sxnav:not(#_):not(:has(>label:nth-child(16))){max-width:1320px}
 }
+@media (min-width:1100px) and (max-width:1239.98px){
+  html:not(.retro) .pane-sx .sxb-msp .sxt.nsm{--cols:minmax(0,1fr) 54px 56px 56px 54px!important}
+  html:not(.retro) .pane-sx .sxb-msp .sxt.nsm>.sxr{column-gap:8px}
+}
