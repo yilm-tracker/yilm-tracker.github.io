@@ -189,15 +189,16 @@ POA={'bracket':C[f'{L}/winners_bracket'],'losers':C[f'{L}/losers_bracket'],'w':{
 for w in [x for x in (REG+1,REG+2,REG+3) if DONE==REG and wk_done(x)]:
     home=set(PO['HOME'][str(w)]);pw=PO['PO'][str(w)];POA['w'][str(w)]={}
     def ent(pid,pp):
+        if not pid or pid=='0':return '0||0|0|'
         pj,opp,tm=(pw.get(pid) or [0,None,None])
         tm=tm or (M8.get(pid) or [None,None,None])[2] or (A8.get(pid) or [None,''])[1] or ''
         o='' if not opp else (opp if tm in home else '@'+opp)
         return f"{pid}|{tm}|{pj}|{pp}|{o}"
     for m in C[f'{L}/matchups/{w}']:
         if m['matchup_id'] is None:continue
-        pp=m.get('players_points') or {};st=[x for x in m['starters'] if x and x!='0']
-        assert abs(sum(pp.get(x,0) for x in st)-m['points'])<0.02,(w,m['roster_id'])
-        POA['w'][str(w)][str(m['roster_id'])]=[m['matchup_id'],m['points'],','.join(ent(x,pp.get(x,0)) for x in st),','.join(ent(x,v) for x,v in pp.items() if x not in st)]
+        pp=m.get('players_points') or {};st=[(x or '0') for x in (m['starters'] or [])];st_r=[x for x in st if x!='0']
+        assert abs(sum(pp.get(x,0) for x in st_r)-m['points'])<0.02,(w,m['roster_id'])
+        POA['w'][str(w)][str(m['roster_id'])]=[m['matchup_id'],m['points'],','.join(ent(x,pp.get(x,0)) for x in st),','.join(ent(x,v) for x,v in pp.items() if x not in st_r)]
         for x in pp:
             if x not in HM and x not in POA['m']:
                 mm=M8.get(x) or PL.get(x) and [PL[x].get('full_name') or x,PL[x].get('position')]

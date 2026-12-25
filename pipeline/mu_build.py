@@ -2,6 +2,7 @@ import os as _dt_os;__DTP__=_dt_os.path.dirname(_dt_os.path.abspath(__file__)).r
 # Matchups section: one option per game this week (5). Each shows a side-by-side card for both teams,
 # then a switch between the two teams' results so far and remaining schedule (with NFL bye counts from current rosters).
 import json,re,html
+from itertools import zip_longest as _zl
 P=__DTP__+''
 import sys as _s0;_s0.path.insert(0,P);import lg
 s=open(P+'data_block.js',encoding='utf-8').read()
@@ -545,7 +546,7 @@ def ptsrow(sa,sb,big=True,ra=None,rb=None):
     da=f' data-r="{ra}"' if ra else '';db=f' data-r="{rb}"' if rb else ''
     if big:  # scoreboard band: live points large, the pre-game projection under each
         la,lb=_llv(sa),_llv(sb)   # live projection: points so far plus what is left to play
-        fin=lambda X:bool(X) and all(lval(p)[1] for p in X if not _emp(p))   # every starter on that side has finished (an empty slot never holds it open: live.js skips it too, brief ES-1b)
+        fin=lambda X:(lambda r:bool(r) and all(lval(p)[1] for p in r))([p for p in X if p and not _emp(p)])   # every starter on that side has finished (an empty slot never holds it open: live.js skips it too, brief ES-1b)
         lva=('<small class="llv fz">Final</small>' if fin(sa) else f'<small class="llv" title="Live projection">{_r2(la):.2f}</small>')
         lvb=('<small class="llv fz">Final</small>' if fin(sb) else f'<small class="llv" title="Live projection">{_r2(lb):.2f}</small>')
         return (f'<div class="mcr ltot lsb"><span class="{"up" if ua else ""}"{da}><span class="ltr"><small class="lpg" title="Pre-game projection">({_r2(pa):.2f})</small><b class="lt-v">{fa}</b></span>{lva}</span>'
@@ -594,7 +595,7 @@ def optblock(sa,sb,pool_a,pool_b,ta,tb,proj=False,bhead='',bkeep=lambda p:True,b
     o=[f'<div class="mcr ltot"><span class="{"up" if not bye and va>vb else ""}">{va:.2f}</span><em>{lab}</em><span class="{"up" if not bye and vb>va else ""}">{vb:.2f}</span></div>',
        ptsrow(sa,sb,False),res]
     o.append('<div class="lpv">')
-    for i,(x,y) in enumerate(zip(oa,ob)):
+    for i,(x,y) in enumerate(_zl(oa,ob)):
         r=lgs(lrow(x,y,'',(_SL(i),)*2),i)   # a slot the pool cannot fill: the empty-slot row (brief ES-1)
         if x and x[0] not in sid_a:r=_swp(r,'a')
         if y and y[0] not in sid_b:r=_swp(r,'b')
@@ -630,7 +631,7 @@ def _lineups(a,b,w=None,ctl=None,bye=False):
     note='boxed = final · grey = projected' if w is None else f'set lineup = starters as set in Sleeper now · {_FL.src(w)}'
     hdr=f'<div class="msh lsh">Lineups</div>{CTL([(VSW,'Order','Lineup',LSW),(LDW,'Stats','Rank',RKW),(LCW,'Colors','','')] if ctl is None else ctl)}<div class="lnote">{note}</div>'
     o=[ptsrow(nn(A['st']),nn(B['st']),True,*((RID[a],RID[b]) if w is None and ctl is None else (None,None)))]
-    o+=['<div class="lpv">']+[lgs(lrow(pa,pb,sl if sl!='FLEX' else 'FLX',(_SL(i),)*2),i) for i,(pa,pb,sl) in enumerate(zip(A['st'],B['st'],SLOTS))]+['</div>',sview(nn(A['st']),nn(B['st']),fut=w is not None,bye=bye)]
+    o+=['<div class="lpv">']+[lgs(lrow(pa,pb,(sl if sl!='FLEX' else 'FLX') if sl else '',(_SL(i),)*2),i) for i,(pa,pb,sl) in enumerate(_zl(A['st'],B['st'],SLOTS))]+['</div>',sview(nn(A['st']),nn(B['st']),fut=w is not None,bye=bye)]
     keep=lambda p:_TAG.get(p[0],'')=='' and (p[4]>0 or (p[3] in DONEG and p[5]>0))   # IR / taxi never on Bench (brief Q2; a finished IR / taxi player with points used to be)
     bn=lambda X:sorted([p for p in X['bn'] if keep(p)],key=lambda p:-lval(p)[0])
     ba,bb=bn(A),bn(B)
@@ -888,8 +889,8 @@ def _lwin(a,b):
     return max(1,min(99,round(50*(1+erf((ea-eb)/sqrt(2*(va+vb)))))))
 _pj=lambda t:_r2(_lp(t)[0])   # live projected total (Sleeper's figure under the score)
 _pg=lambda t:_r2(sum(p[4] for p in LW['out'][str(RID[t])]['st'] if p))   # pre-game projection
-_tdone=lambda t:all(lval(p)[1] for p in LW['out'][str(RID[t])]['st'] if p)   # every starter on this team has finished
-_mdone=lambda a,b:all(lval(p)[1] for t in (a,b) for p in LW['out'][str(RID[t])]['st'] if p)
+_tdone=lambda t:(lambda r:bool(r) and all(lval(p)[1] for p in r))([p for p in LW['out'][str(RID[t])]['st'] if p and not _emp(p)])   # every starter on this team has finished
+_mdone=lambda a,b:(lambda r:bool(r) and all(lval(p)[1] for p in r))([p for t in (a,b) for p in LW['out'][str(RID[t])]['st'] if p and not _emp(p)])
 _cur=lambda t:round(sum(p[5] for p in LW['out'][str(RID[t])]['st'] if p),2)  # points scored so far
 # MU-15: playoff week figures (the bracket card's rule, OC-1): before kickoff the bracket's Best lineup and win chance; once either
 # team has started (a starter finished or with points, po_build._plive's test) no win chance and no pre-game rows
@@ -1032,7 +1033,7 @@ def sglineups(A,B):
         hdr=f'<div class="msh lsh">Lineups</div>{CTL([(VSW,"Order","",'<div class="lsw pseg lgx" aria-hidden="true"><label>Actual</label><label>Optimal</label></div>'),(LDW,"Stats","Rank",RKW),(LCW,"Colors","","")])}<div class="lnote">boxed = final · grey = projected</div>'
         band=ptsrow(nn(sa),nn(sb),True,'sga','sgb')
         for k,S in (('sga',A),('sgb',B)):band=band.replace(f'data-r="{k}"',f'data-r="{k}" data-xg="{",".join(p[0] for p in _sgst(S))}"',1)
-        o=[band,'<div class="lpv">']+[lgs(lrow(pa,pb,''),i) for i,(pa,pb) in enumerate(zip(sa,sb))]+['</div>',sview(nn(sa),nn(sb))]
+        o=[band,'<div class="lpv">']+[lgs(lrow(pa,pb,''),i) for i,(pa,pb) in enumerate(_zl(sa,sb))]+['</div>',sview(nn(sa),nn(sb))]
         return _lus('<div class="lus">'+hdr+'<div class="lus-a">'+''.join(o)+'</div></div>')
     finally:_SGO.clear()
 def _sgpre(A,B):return _PSM.h2h(_sgh(A,False),_sgh(B,False))
@@ -1106,7 +1107,7 @@ def hlineups(A,B,ra=None,rb=None,bye=False):
     ta,tb=A[1],B[1];pa,pb=sum(x[4] for x in sa),sum(x[4] for x in sb)
     hdr=f'<div class="msh lsh">Lineups</div>{CTL([(VSW,'Order','Lineup',LSW),(LDW,'Stats','Rank',RKW),(LCW,'Colors','','')])}<div class="lnote">green = beat projection · red = fell short</div>'
     o=[ptsrow(sa,sb)]
-    o+=['<div class="lpv">']+[lgs(lrow(x,y,''),i) for i,(x,y) in enumerate(zip(sa,sb))]+['</div>',sview(sa,sb,bye=bye)]
+    o+=['<div class="lpv">']+[lgs(lrow(x,y,'',(_SL(i),)*2),i) for i,(x,y) in enumerate(_zl(sa,sb))]+['</div>',sview(sa,sb,bye=bye)]
     ba,bb,xb=hbench(A,B,ra,rb)
     if ba or bb:
         o.append(BH_HIST)

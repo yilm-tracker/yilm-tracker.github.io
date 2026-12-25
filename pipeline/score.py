@@ -10,18 +10,18 @@ if 'starters' in L:
     # roster (2026-11-08: Malik Washington, dropped by roster 1 and added by roster 7, still on roster 1's bench in
     # wk9.json, so pullLive did not send him as extra and roster 7 was 3.10 short). Take his row from extra, else from the
     # roster that still lists him, else a minimal row (never drop a starter), and take him off his old roster.
-    rows={p[0]:(r,p) for r,X in wk['out'].items() for p in X['st']+X['bn']}
+    rows={p[0]:(r,p) for r,X in wk['out'].items() for p in X['st']+X['bn'] if p and p[0] and p[0]!='0'}
     ST={r:set(i for i in ids if i and i!='0') for r,ids in L['starters'].items()}
     for rid,ids in L['starters'].items():
-        X=wk['out'][rid];have={p[0]:p for p in X['st']+X['bn']}
+        X=wk['out'][rid];have={p[0]:p for p in X['st']+X['bn'] if p and p[0] and p[0]!='0'}
         for i in ids:
             if not i or i=='0' or i in have:continue
             if i in L.get('extra',{}):have[i]=list(L['extra'][i])
             elif i in rows:have[i]=list(rows[i][1])
             if i in have:continue
             have[i]=[i,'','Player '+i,'',0,0,None,None];print('WARNING score.py: no data for starter',i,'of roster',rid,file=sys.stderr)
-        X['st']=[have[i] for i in ids if i in have]
-        X['bn']=[p for k,p in have.items() if k not in ids]
+        X['st']=[['0','','','',0,0,None,None] if (not i or i=='0') else have[i] for i in ids if not i or i=='0' or i in have]
+        X['bn']=[p for k,p in have.items() if k not in ST[rid]]
     # a player who starts for one roster is on no other roster's rows (his old roster's bench row goes)
     OWN={i:r for r,ids in ST.items() for i in ids}
     for r,X in wk['out'].items():
@@ -33,6 +33,7 @@ PPR=L.get('ppr') or {}
 for rid,X in wk['out'].items():
     own=PPR.get(rid)
     for p in X['st']+X['bn']:
+        if not p or not p[0] or p[0]=='0':continue
         v=own.get(p[0]) if own is not None else L['pp'].get(p[0])
         if v is not None and abs(v-p[5])>1e-9:p[5]=round(v,2);n+=1
     X['pts']=L['tp'].get(rid,X['pts'])  # Sleeper's team total is authoritative
