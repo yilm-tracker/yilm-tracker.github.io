@@ -1929,7 +1929,118 @@ html:not(.retro) :is(.pane-mu,.pane-po) .fs6 .cr.lu:not(.psr) .cv{font-size:14px
   html:not(.retro) .thx2 .tch .tsvg{margin-top:auto}
 }
 
+/* 2026-12-24 Sitewide Desktop Stats Subviews — Wave 3 (Classic / YILM, >= 1100px; Retro in retro/theme.css) */
+@media (min-width:1100px){
+  /* Nav keys: centered wrapping row(s) inside FR-4 variant G --deck band (33px key + 10px row-gap = 43px exact whole px) */
+  html:not(.retro) .pane-sx .lbc.sxnav:not(#_){display:flex;flex-wrap:wrap;justify-content:center;row-gap:10px;column-gap:8px;width:fit-content;max-width:744px;margin:0 auto 4px;padding:8px 12px 11px!important;border-radius:var(--r-panel);overflow-x:visible;mask-image:none;-webkit-mask-image:none}
 
+  /* Compact centered Glossary toggle & readable .key */
+  html:not(.retro) .pane-sx .glw{width:fit-content;margin-left:auto;margin-right:auto}
+  html:not(.retro) .pane-sx .key{width:min(960px,100%);margin-left:auto;margin-right:auto;gap:8px;line-height:1.45}
 
+  /* Single-panel centered width caps (rk & cs stay full 1320px; pos scales by --np: 1040px BBP 6-pos, 808px YILM 4-pos) */
+  html:not(.retro) .pane-sx .sxp-pos .posx{max-width:min(1040px,calc(344px + var(--np,6) * 116px));margin-left:auto;margin-right:auto;box-sizing:border-box}
+  html:not(.retro) .pane-sx .sxp-pos .pr{grid-template-columns:minmax(240px,268px) repeat(var(--np,6),minmax(0,1fr));column-gap:16px}
+  html:not(.retro) .pane-sx .sxp-pos .ptnote{margin:6px -22px 0;padding:10px 22px 2px;border-top:0;box-shadow:inset 0 1px 0 var(--line);color:var(--steel);font-size:12px;line-height:1.4}
+  html:not(.retro) .pane-sx .sxp-frm .sxc{max-width:680px;margin-left:auto;margin-right:auto;box-sizing:border-box;padding:14px 16px 12px}
+  html:not(.retro) .pane-sx .sxp-frm .sxt.nsf{--cols:minmax(0,1fr) 60px 42px 42px 40px!important}
+  html:not(.retro) .pane-sx .sxp-frm .sxt>.sxr{margin-inline:-16px;padding-inline:16px;column-gap:12px}
+  html:not(.retro) .pane-sx .sxp-yo .sxc{max-width:680px;margin-left:auto;margin-right:auto;box-sizing:border-box;padding:14px 16px 12px}
+  html:not(.retro) .pane-sx .sxp-yo .stb:last-child{border-bottom:0;padding-bottom:0}
+  html:not(.retro) .pane-sx .sxp-odds .sxc{max-width:720px;margin-left:auto;margin-right:auto;box-sizing:border-box;padding:14px 16px 12px}
+  html:not(.retro) .pane-sx .sxp-drf .sxc{max-width:640px;margin-left:auto;margin-right:auto;box-sizing:border-box;padding:14px 16px 12px}
+  html:not(.retro) .pane-sx .sxp-drf .sxt>.sxr{margin-inline:-16px;padding-inline:16px}
 
+  /* Multi-section frameless 2-column grid + Wave 2 Classic framed .sxb cards */
+  html:not(.retro) .pane-sx :is(.sxp-sch,.sxp-ew,.sxp-lu,.sxp-prj,.sxp-mg,.sxp-pt,.sxp-st,.sxp-by,.sxp-hr,.sxp-rec,.sxp-trd)>.sxc{background:none!important;border:0!important;box-shadow:none!important;border-radius:0!important;padding:0!important;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
+  html:not(.retro) .pane-sx :is(.sxb:not(.sxb-hrhd,.sxb-trhd,.sxb-rhd),.rc2>.sxb-rc){background:var(--deck);border:2px solid var(--frame);border-radius:var(--r-panel);box-shadow:var(--sh-hard);padding:0 16px 12px;overflow:clip;display:flex;flex-direction:column;min-width:0;box-sizing:border-box}
+  html:not(.retro) .pane-sx :is(.sxb:not(.sxb-hrhd,.sxb-trhd,.sxb-rhd),.rc2>.sxb-rc)>.sxh{margin:0 -16px 10px!important;padding:10px 16px;background:var(--ink);border-bottom:2px solid var(--frame);gap:3px}
+  html:not(.retro) .pane-sx :is(.sxb:not(.sxb-hrhd,.sxb-trhd,.sxb-rhd),.rc2>.sxb-rc)>.sxh b{font-size:16px!important;letter-spacing:.04em;color:var(--chalk)}
+  html:not(.retro) .pane-sx :is(.sxb:not(.sxb-hrhd,.sxb-trhd,.sxb-rhd),.rc2>.sxb-rc)>.sxh span{font-size:11.5px;color:var(--steel)}
+  html:not(.retro) .pane-sx :is(.sxb:not(.sxb-hrhd,.sxb-trhd,.sxb-rhd),.rc2>.sxb-rc) .sxt>.sxr{margin-left:-16px;margin-right:-16px;padding-left:16px;padding-right:16px;column-gap:10px}
+  html:not(.retro) .pane-sx :is(.sxb:not(.sxb-hrhd,.sxb-trhd,.sxb-rhd),.rc2>.sxb-rc) :is(.sxr,.gml,.ppl,.stb,.dcl2,.bnl):last-child{border-bottom:0;margin-bottom:0}
+  html:not(.retro) .pane-sx .sxb .dcl2{background:var(--ink);border:1px solid var(--line)!important;border-radius:var(--r-panel)!important;box-shadow:none!important}
+  html:not(.retro) .pane-sx .sxb .hx-card{border-color:var(--line)!important}
+  html:not(.retro) .pane-sx .sxb .wl,html:not(.retro) .pane-sx .trgrid .txr em,html:not(.retro) .pane-sx .trgrid .txf small,html:not(.retro) .pane-sx .sxb .sxv small,html:not(.retro) .pane-sx .sxb-swp .ssw small{font-size:11px!important}
+  html:not(.retro) .pane-sx .sxp-pt .odnote.nsn{margin:8px -16px 0;padding:10px 16px 0;border-top:0;box-shadow:inset 0 1px 0 var(--line);color:var(--steel);font-size:12px;line-height:1.4}
 
+  /* Full-width section header banners (Trades, Home / Road, Records) */
+  html:not(.retro) .pane-sx :is(.sxb-hrhd,.sxb-trhd,.sxb-rhd){grid-column:1 / -1;padding:10px 16px;background:var(--ink);border:2px solid var(--frame);border-radius:var(--r-panel);box-shadow:var(--sh-hard);box-sizing:border-box}
+  html:not(.retro) .pane-sx :is(.sxb-hrhd,.sxb-trhd,.sxb-rhd)>.sxh{margin:0!important;padding:0;background:none;border:0;gap:3px}
+  html:not(.retro) .pane-sx :is(.sxb-hrhd,.sxb-trhd,.sxb-rhd)>.sxh b{font-size:20px!important;letter-spacing:.04em;color:var(--chalk)}
+  html:not(.retro) .pane-sx :is(.sxb-hrhd,.sxb-trhd,.sxb-rhd)>.sxh span{font-size:11.5px;color:var(--steel)}
+  html:not(.retro) .pane-sx .sxb-hrhd{display:flex;flex-direction:row;justify-content:space-between;align-items:center;gap:16px}
+  html:not(.retro) .pane-sx .sxb-hrhd>.sxh{flex:1;min-width:0}
+  html:not(.retro) .pane-sx .sxb-hrhd .hx-lg{margin:0;flex:none}
+
+  /* Per-subview grid placements (1-for-1 parity with approved Retro Pass 2) */
+  /* Schedules */
+  html:not(.retro) .pane-sx .sxb-swp{grid-column:1 / -1;order:1}
+  html:not(.retro) .pane-sx .sxb-swp .ssb{max-width:560px;width:100%;margin-inline:auto;box-sizing:border-box}
+  html:not(.retro) .pane-sx .sxb-swp .sxm{width:fit-content;max-width:100%;margin-inline:auto}
+  html:not(.retro) .pane-sx .sxb-slk{order:2;align-self:start}
+  html:not(.retro) .pane-sx .sxb-msp{order:3;align-self:start}
+  html:not(.retro) .pane-sx .sxb-msg{grid-column:1 / -1;order:4}
+  html:not(.retro) .pane-sx .sxb-msg .msghd{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:28px}
+  html:not(.retro) .pane-sx .sxb-msg .msghd:not(:has(>.gmh-r)){grid-template-columns:1fr}
+  html:not(.retro) .pane-sx .sxb-msg .msghd .gmh-r{display:grid}
+  html:not(.retro) .pane-sx .sxb-msg .msg-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:28px;position:relative}
+  html:not(.retro) .pane-sx .sxb-msg .msg-grid:not(:has(>.gml:nth-child(2))){grid-template-columns:1fr}
+  html:not(.retro) .pane-sx .sxb-msg .msg-grid:has(>.gml:nth-child(2))::before{content:"";position:absolute;left:50%;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--line);pointer-events:none}
+  html:not(.retro) .pane-sx .sxb-msg .msg-grid>.gml:is(:last-child,:nth-last-child(2):nth-child(odd)){border-bottom:0;margin-bottom:0}
+  html:not(.retro) .pane-sx .sxb-shf{order:5;align-self:start}
+  html:not(.retro) .pane-sx .sxb-shg{order:6;align-self:start}
+  html:not(.retro) .pane-sx .sxb-sos{grid-column:1 / -1;order:7}
+  html:not(.retro) .pane-sx .sxb-sos .sxm{width:fit-content;max-width:100%;margin-inline:auto}
+
+  /* Every week */
+  html:not(.retro) .pane-sx .sxb-ewm{grid-column:1 / -1;width:fit-content;min-width:min(640px,100%);max-width:100%;justify-self:center}
+  html:not(.retro) .pane-sx .sxb-ewm .ewb{max-width:560px;width:100%;margin-inline:auto;box-sizing:border-box}
+  html:not(.retro) .pane-sx .sxb-ewm .sxm.ewm{width:fit-content;max-width:100%;margin-inline:auto}
+  html:not(.retro) .pane-sx .sxb-ewl{grid-column:1 / -1;justify-self:center;width:min(640px,100%)}
+
+  /* Trades */
+  html:not(.retro) .pane-sx .trgrid{grid-column:1 / -1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
+  html:not(.retro) .pane-sx .trgrid>.trx:not(#z){margin:0!important;background:var(--deck)!important;border:2px solid var(--frame)!important;border-radius:var(--r-panel)!important;box-shadow:var(--sh-hard)!important;overflow:clip;display:flex;flex-direction:column}
+  html:not(.retro) .pane-sx .trgrid>.trx .txh{background:var(--ink);border-bottom:2px solid var(--frame)}
+  html:not(.retro) .pane-sx .trgrid>.trx:has(.txn3){grid-column:1 / -1;justify-self:center;width:min(980px,100%)}
+
+  /* Lineups */
+  html:not(.retro) .pane-sx .sxb-pf{order:1;align-self:stretch}
+  html:not(.retro) .pane-sx .sxb-wl{order:2;align-self:stretch}
+  html:not(.retro) .pane-sx .sxb-dcl{order:3;align-self:start}
+  html:not(.retro) .pane-sx .sxb-chg{order:4;align-self:start}
+
+  /* Projections */
+  html:not(.retro) .pane-sx .sxp-prj>.sxc{grid-template-rows:auto 1fr}
+  html:not(.retro) .pane-sx .sxb-vsp{grid-column:1;grid-row:1 / 3;align-self:start}
+  html:not(.retro) .pane-sx .sxb-ov{grid-column:2;grid-row:1;align-self:start}
+  html:not(.retro) .pane-sx .sxb-un{grid-column:2;grid-row:2;align-self:start}
+
+  /* Margins */
+  html:not(.retro) .pane-sx .sxp-mg>.sxc{grid-template-rows:auto 1fr}
+  html:not(.retro) .pane-sx .sxb-mgt{grid-column:1;grid-row:1}
+  html:not(.retro) .pane-sx .sxb-blo{grid-column:1;grid-row:2}
+  html:not(.retro) .pane-sx .sxb-clg{grid-column:2;grid-row:1 / 3}
+
+  /* Stars & TD reliance */
+  html:not(.retro) .pane-sx :is(.sxb-std,.sxb-tdr){align-self:start}
+
+  /* Byes (in-season) */
+  html:not(.retro) .pane-sx .sxb-bym{grid-column:1 / -1}
+  html:not(.retro) .pane-sx .sxb-bym .sxm.bym{width:fit-content;max-width:100%;margin-inline:auto}
+  html:not(.retro) .pane-sx .sxb-bnl{grid-column:1 / -1;justify-self:center;width:min(760px,100%)}
+
+  /* Home / Road */
+  html:not(.retro) .pane-sx :is(.sxb-hr1,.sxb-hr2){align-self:start}
+  html:not(.retro) .pane-sx :is(.sxb-hr3,.sxb-hr4){align-self:stretch}
+  html:not(.retro) .pane-sx .sxb-hr4 .hx-grp{grid-template-columns:minmax(0,1fr) 106px 106px;column-gap:10px;font-size:11px!important}
+  html:not(.retro) .pane-sx .sxb-hr4 .hx-pj .sxhd>span:not(:first-child){justify-self:stretch}
+  html:not(.retro) .pane-sx .sxb-hr5{grid-column:1 / -1;justify-self:center;width:calc((100% - 16px) / 2)}
+
+  /* Records */
+  html:not(.retro) .pane-sx .sxp-rec .rc2{grid-column:1 / -1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:stretch}
+}
+@media (min-width:1320px){
+  html:not(.retro) .pane-sx .lbc.sxnav:not(#_):not(:has(>label:nth-child(16))){max-width:1320px}
+}
