@@ -252,6 +252,26 @@ const DROP={QB:{rush_td:1,ca:2},RB:{rec_tgt:1,rush_att:2,rec_td:3},WR:{rush_yd:1
 const fb=v=>{v=String(v);return '<b data-e="'+esc(v.slice(-1))+'">'+esc(v)+'</b>'};
 const r2=x=>{const v=Math.round((Math.abs(x)+1e-9)*100)/100;return (x<0&&v>0?'-':'')+v.toFixed(2)};
 const ord=n=>n+(n%100>=11&&n%100<=13?'th':({1:'st',2:'nd',3:'rd'}[n%10]||'th'));
+function sc(k,v,pos){
+ if(v==null||v==='–')return ['plgz',''];
+ if(k==='pts_allow')return v<=6?['plgmi','6 or fewer points allowed']:v>=35?['plgng','35+ points allowed']:['',''];
+ if(v===0||v==='0-0')return ['plgz',''];
+ if(k==='pass_td'||k==='rush_td'||k==='rec_td'||k==='td')return v>=1?['plgtd','1+ TD']:['plgz',''];
+ if(k==='pass_int')return v>=1?['plgng','Interception thrown']:['plgz',''];
+ if(k==='pass_yd')return v>=300?['plgmi','300+ passing yards']:['',''];
+ if(k==='rush_yd')return v>=100?['plgmi','100+ rushing yards']:['',''];
+ if(k==='rec_yd')return v>=100?['plgmi','100+ receiving yards']:['',''];
+ if(k==='rec'){const th=pos==='RB'?6:8;return v>=th?['plgmi',th+'+ receptions']:['','']}
+ if(k==='rec_tgt'){const th=pos==='RB'?8:10;return v>=th?['plgmi',th+'+ targets']:['','']}
+ if(k==='sack')return v>=5?['plgmi','5+ sacks']:['',''];
+ if(k==='int')return v>=2?['plgmi','2+ interceptions']:['',''];
+ if(k==='fum_rec')return v>=2?['plgmi','2+ fumble recoveries']:['',''];
+ if(k==='lng')return v>=50?['plgmi','50+ yard field goal']:['',''];
+ if(k==='fg'||k==='xp'){const[m,a]=String(v).split('-').map(Number);if(!a)return ['plgz',''];
+  if(k==='xp')return m<a?['plgng','Missed extra point']:['',''];
+  return m>=4&&a-m<=1?['plgmi','4+ field goals made']:(m===0||(a-m>=2&&m<3))?['plgng',a-m===1?'Missed field goal':'Missed field goals']:['','']}
+ return ['',''];
+}
 function opp(r){if(r[1]==='b')return '<span class="plgb">Bye</span>';if(!r[2])return '';const h=r[3]==='vs';   // no r[2]: DNP with no NFL team that week, no opponent
  return '<span class="cnm plgo"><small><span class="gp"><span class="gha ht '+(h?'h':'r')+'" title="'+(h?'Home':'Road')+'">'+(h?'vs':'@')+'</span><em class="nfl opp n-'+esc(r[2])+'" role="img" aria-label="'+(h?'vs ':'at ')+esc(r[2])+'" title="'+(h?'vs ':'at ')+esc(r[2])+'"><span class="ct">'+esc(r[2])+'</span></em></span></small></span>'}
 function rk(r,pos){if(r[1]==='b'||!r[2]||!SD.dvp||!SD.dvp[pos]||!SD.dvp[pos][r[2]])return '';
@@ -286,7 +306,7 @@ function stats(id){const p=SD&&SD.S[id];if(!p||!p[6].length)return '<section cla
   else if(st==='n')h+='<td class="plgm" colspan="'+n+'"><span class="plgb" title="Did not play">DNP</span></td>';   // played week, no stat line
   else if(st==='u')h+='<td class="plgm" colspan="'+n+'"><span class="plgt" title="Kickoff (ET)">'+esc(r[5]||'TBD')+'</span></td>';   // not yet played: kickoff
   else if(r[4]==null)h+='<td class="plgp plgz" title="Points not known yet">'+fb('–')+'</td>'+cols.map((c,i)=>'<td'+da(c,i)+'></td>').join('');   // a finished playoff week with no points in the data yet
-  else h+='<td class="plgp"'+(st==='l'?' title="Live"':'')+'>'+fb(r2(r[4]))+'</td>'+cols.map((c,i)=>{const v=r[5+i];return r.length<=5?'<td'+da(c,i)+'></td>':v==null?'<td class="plgz"'+da(c,i)+'>'+fb('–')+'</td>':'<td'+da(c,i)+'>'+fb(v)+'</td>'}).join('');   // points only (playoff weeks): stat cells empty
+  else h+='<td class="plgp"'+(st==='l'?' title="Live"':'')+'>'+fb(r2(r[4]))+'</td>'+cols.map((c,i)=>{if(r.length<=5)return '<td'+da(c,i)+'></td>';const v=r[5+i],[cl,tt]=sc(c[2],v,pos);return '<td'+(cl?' class="'+cl+'"':'')+(tt?' title="'+tt+'"':'')+da(c,i)+'>'+fb(v==null?'–':v)+'</td>'}).join('');   // points only (playoff weeks): stat cells empty
   h+='</tr>'});
  return h+'</tbody></table></div></section>'}
 // smFit: the summary strip's chips (tileFit = the site's rank-tile fitter: chip height = the figure's cap height), then every column's label
