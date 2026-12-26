@@ -86,7 +86,7 @@ def row(o,pos):
 radios=(''.join(f'<input type="radio" name="plp" id="pl-{p.lower()}" class="lr"{" checked" if p=="QB" else ""}>' for p in ORD)
         +'<input type="radio" name="pls" id="pl-sp" class="lr" checked><input type="radio" name="pls" id="pl-sg" class="lr">'
         +'<input type="radio" name="plcol" id="plc-p" class="lr"><input type="radio" name="plcol" id="plc-t" class="lr" checked>')
-chips='<div class="lbc roc plc" role="tablist" aria-label="Position">'+''.join(f'<label for="pl-{p.lower()}">{p}</label>' for p in ORD)+'</div>'
+chips=f'<div class="lbc roc plc" role="tablist" aria-label="Position" style="--pln:{len(ORD)}">'+''.join(f'<label for="pl-{p.lower()}">{p}</label>' for p in ORD)+'</div>'
 seg=('<div class="plrow"><div class="pseg plcs" role="group" aria-label="Tile colours"><label for="plc-p">Position</label><label for="plc-t">Team</label></div>'
      '<div class="pseg plseg" role="group" aria-label="Sort"><label for="pl-sp">Pts</label><label for="pl-sg">/ Gm</label></div></div>')
 blocks=''.join(f'<div class="plb plb-{p.lower()}" role="tabpanel" aria-label="{NAMES[p]}"><div class="rtop"><b>{NAMES[p]}</b><span><span class="pl-pt">Top {min(TOP,chk[p][0])} by points</span><span class="pl-pg">Top {min(TOP,chk[p][1])} by points per game</span></span></div>'
@@ -103,7 +103,7 @@ css=(''.join(f'.plx .plc label[for="pl-{i}"]{{color:{PC[i]};border-color:color-m
  +'.plx .plb{display:none}.plx .pll{display:flex;flex-direction:column}.plx .plr{order:var(--a)}#pl-sg:checked~.plb .plr{order:var(--b)}'
  +'#pl-sp:checked~.plb .xa,#pl-sg:checked~.plb .xb{display:none}'
  +'.plx .kb,.plx .pl-pg{display:none}#pl-sg:checked~.plb .kb,#pl-sg:checked~.rsub .pl-pg,#pl-sg:checked~.plb .pl-pg{display:inline}#pl-sg:checked~.plb .ka,#pl-sg:checked~.rsub .pl-pt,#pl-sg:checked~.plb .pl-pt{display:none}'
- +'.plx .plc{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}.plx .plc label{text-align:center;padding-inline:0}'
+ +'.plx .plc{display:grid;grid-template-columns:repeat(var(--pln,6),minmax(0,1fr));gap:6px}.plx .plc label{text-align:center;padding-inline:0}'
  +'.plx .plrow{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:10px 0 12px}.plx .plrow .pseg{display:inline-flex;margin:0}'
  +team_tiles('#plc-t:checked~.plb')+'.plx .rr2>.pq{box-shadow:inset -1px 0 0 rgba(255,255,255,.08)}'
  +'.plx .rr2{grid-template-columns:minmax(0,1fr) 56px 48px!important}'
