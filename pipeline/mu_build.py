@@ -984,31 +984,52 @@ def _gpk(G,lab,bye=()):
 # side's ids, data-xg). One more picker tile after the last round strip ("Side game"), one card, one lineup (Order / Stats / Rank /
 # Colors switches; no Optimal, Bench or IR / Taxi: a side has no roster). Win chance = psim.h2h on the two lists (its own seed, memoised:
 # no real game's figures change).
-SGX=None
-if PLW and PG is not None:
+_SGJ=None;_OWN={};SGX=None
+if POM:
     try:_SGJ=json.load(open(P+'sidegame.json',encoding='utf-8'))
     except FileNotFoundError:_SGJ=None
     except Exception as _x:print(f'WARNING mu_build: sidegame.json not read ({_x!r})',file=_sy.stderr);_SGJ=None
-    if _SGJ and int(_SGJ.get('week') or 0)==W:
-        try:
-            try:_OWN=json.load(open(P+'owners.json',encoding='utf-8'))
-            except Exception:_OWN={}
-            _SGS=[]
-            for _sd in _SGJ['sides'][:2]:
-                L=[];O={}
-                for _sgk,_pid,_tm in _sd['lineup']:
-                    _tm=norm(_tm);_pid=str(_pid);row=None
-                    for _r in ([str(RID[_tm])] if _tm in RID else [])+[str(x) for x in RN2]:
-                        X=LW['out'].get(_r) or {}
-                        row=next((list(q) for q in (X.get('st') or [])+(X.get('bn') or []) if q and str(q[0])==_pid),None)
-                        if row:
-                            if _r!=str(RID.get(_tm)):print(f'WARNING mu_build: side game {_sd["name"]}: {_pid} is on {RN2[int(_r)]}, not {_tm}',file=_sy.stderr)
-                            break
-                    if not row:print(f'WARNING mu_build: side game {_sd["name"]}: {_sgk} {_pid} not in wk{W}.json; empty slot',file=_sy.stderr);L.append(None);continue
-                    L.append(row);O[_pid]=(_OWN.get(_tm) or SHORT0.get(_tm,_tm),_tm)
-                _SGS.append(dict(name=_sd['name'],teams=[norm(t) for t in _sd.get('teams',[])],slots=[x[0] for x in _sd['lineup']],L=L,O=O))
-            if len(_SGS)==2:SGX=dict(label=_SGJ.get('label') or 'Side game',S=_SGS)
-        except Exception as _x:print(f'WARNING mu_build: side game not built ({type(_x).__name__}: {_x})',file=_sy.stderr);SGX=None
+    if _SGJ:
+        try:_OWN=json.load(open(P+'owners.json',encoding='utf-8'))
+        except Exception:_OWN={}
+if PLW and PG is not None and _SGJ and int(_SGJ.get('week') or 0)==W:
+    try:
+        _SGS=[]
+        for _sd in _SGJ['sides'][:2]:
+            L=[];O={}
+            for _sgk,_pid,_tm in _sd['lineup']:
+                _tm=norm(_tm);_pid=str(_pid);row=None
+                for _r in ([str(RID[_tm])] if _tm in RID else [])+[str(x) for x in RN2]:
+                    X=LW['out'].get(_r) or {}
+                    row=next((list(q) for q in (X.get('st') or [])+(X.get('bn') or []) if q and str(q[0])==_pid),None)
+                    if row:
+                        if _r!=str(RID.get(_tm)):print(f'WARNING mu_build: side game {_sd["name"]}: {_pid} is on {RN2[int(_r)]}, not {_tm}',file=_sy.stderr)
+                        break
+                if not row:print(f'WARNING mu_build: side game {_sd["name"]}: {_sgk} {_pid} not in wk{W}.json; empty slot',file=_sy.stderr);L.append(None);continue
+                L.append(row);O[_pid]=(_OWN.get(_tm) or SHORT0.get(_tm,_tm),_tm)
+            _SGS.append(dict(name=_sd['name'],teams=[norm(t) for t in _sd.get('teams',[])],slots=[x[0] for x in _sd['lineup']],L=L,O=O))
+        if len(_SGS)==2:SGX=dict(label=_SGJ.get('label') or 'Side game',S=_SGS)
+    except Exception as _x:print(f'WARNING mu_build: side game not built ({type(_x).__name__}: {_x})',file=_sy.stderr);SGX=None
+def _sg_fin(w,R2):
+    try:
+        _SGS=[]
+        for _sd in _SGJ['sides'][:2]:
+            L=[];O={}
+            for _sgk,_pid,_tm in _sd['lineup']:
+                _tm=norm(_tm);_pid=str(_pid);ent=None
+                _r0=str(RID[_tm]) if _tm in RID else None
+                for _r in ([_r0] if _r0 else [])+[k for k in R2 if k!=_r0]:
+                    X=R2.get(_r)
+                    if not X:continue
+                    ent=next((q for q in X[2].split(',')+X[3].split(',') if q and q.startswith(_pid+'|')),None)
+                    if ent:
+                        if _r!=_r0:print(f'WARNING mu_build: side game {_sd["name"]}: {_pid} is on {RN2[int(_r)]}, not {_tm}',file=_sy.stderr)
+                        break
+                if not ent:print(f'WARNING mu_build: side game {_sd["name"]}: {_sgk} {_pid} not in week {w}; empty slot',file=_sy.stderr);L.append(None);continue
+                L.append(hp(ent));O[_pid]=(_OWN.get(_tm) or SHORT0.get(_tm,_tm),_tm)
+            _SGS.append(dict(name=_sd['name'],teams=[norm(t) for t in _sd.get('teams',[])],slots=[x[0] for x in _sd['lineup']],L=L,O=O))
+        return dict(label=_SGJ.get('label') or 'Side game',S=_SGS) if len(_SGS)==2 else None
+    except Exception as _x:print(f'WARNING mu_build: side game week {w} not built ({type(_x).__name__}: {_x})',file=_sy.stderr);return None
 def _sgst(S):return [p for p in S['L'] if p]
 def _sgh(S,live):
     """a side as psim.h2h players: before kickoff the projections; live = points so far + the share of each game left (_slu's rule)"""
@@ -1026,38 +1047,64 @@ def _sgsl(S):
         if p is None:q=_E(['0','','','',0,0,None,None]);q.slot=_SLAB.get(sl,sl);o.append(q)
         else:o.append(p)
     return o
-def sglineups(A,B):
+def sglineups(A,B,final=False):
     sa,sb=_sgsl(A),_sgsl(B);nn=lambda L:[p for p in L if p and not _emp(p)]
     _SGO.clear();_SGO.update(A['O']);_SGO.update(B['O'])
     try:
-        hdr=f'<div class="msh lsh">Lineups</div>{CTL([(VSW,"Order","",'<div class="lsw pseg lgx" aria-hidden="true"><label>Actual</label><label>Optimal</label></div>'),(LDW,"Stats","Rank",RKW),(LCW,"Colors","","")])}<div class="lnote">boxed = final · grey = projected</div>'
-        band=ptsrow(nn(sa),nn(sb),True,'sga','sgb')
-        for k,S in (('sga',A),('sgb',B)):band=band.replace(f'data-r="{k}"',f'data-r="{k}" data-xg="{",".join(p[0] for p in _sgst(S))}"',1)
-        o=[band,'<div class="lpv">']+[lgs(lrow(pa,pb,''),i) for i,(pa,pb) in enumerate(_zl(sa,sb))]+['</div>',sview(nn(sa),nn(sb))]
+        note='green = beat projection · red = fell short' if final else 'boxed = final · grey = projected'
+        hdr=f'<div class="msh lsh">Lineups</div>{CTL([(VSW,"Order","Colors",LCW),(LDW,"Stats","Rank",RKW)])}<div class="lnote">{note}</div>'
+        if final:
+            band=ptsrow(nn(sa),nn(sb))
+            rows=[lgs(lrow(pa,pb,'',(_SL(i),)*2),i) for i,(pa,pb) in enumerate(_zl(sa,sb))]
+        else:
+            band=ptsrow(nn(sa),nn(sb),True,'sga','sgb')
+            for k,S in (('sga',A),('sgb',B)):band=band.replace(f'data-r="{k}"',f'data-r="{k}" data-xg="{",".join(p[0] for p in _sgst(S))}"',1)
+            rows=[lgs(lrow(pa,pb,''),i) for i,(pa,pb) in enumerate(_zl(sa,sb))]
+        o=[band,'<div class="lpv">']+rows+['</div>',sview(nn(sa),nn(sb))]
         return _lus('<div class="lus">'+hdr+'<div class="lus-a">'+''.join(o)+'</div></div>')
     finally:_SGO.clear()
 def _sgpre(A,B):return _PSM.h2h(_sgh(A,False),_sgh(B,False))
 def _sglw(A,B):return _PSM.h2h(_sgh(A,True),_sgh(B,True))[2] if _sgon(A,B) else _sgpre(A,B)[2]
-def sgcard(A,B,lab):
+def sgcard(A,B,lab,w=None,final=False):
+    wk=w or W
+    def tm(S):   # SG-1b: the side's teams, one ruled card row like the figure rows: short names stacked, the label centred on the row
+        return '<span><span class="xgtl">'+''.join(f'<b>{e(SHORT0.get(t,t))}</b>' for t in S['teams'])+'</span></span>'
+    trow=f'<div class="mcr xgtm">{tm(A)}<em>Teams</em>{tm(B)}</div>'
+    if final:
+        va=_r2(sum(p[5] for p in _sgst(A)));vb=_r2(sum(p[5] for p in _sgst(B)));wa=va>vb
+        side=lambda x,v,cl,won:f'<div class="mus {cl}"><span class="hres {"w" if won else "l"}">{"WON" if won else "LOST"}</span><b>{e(x["name"])}</b><span class="hsc">{v:.2f}</span></div>'
+        return (f'<div class="mcard xgc"><div class="mch"><span>Week {wk} · {e(lab)} · Final</span></div>'
+                f'<div class="mvs">{side(A,va,"msl",wa)}<span class="mv2">vs</span>{side(B,vb,"msr",not wa)}</div>'
+                f'<div class="mcmp">{trow}</div>{_hmar(abs(va-vb))}</div>')
     on=_sgon(A,B);pj=lambda S:_r2(sum(p[4] for p in _sgst(S)))
     rows=[]
     if not on:
         ma,mb,pw=_sgpre(A,B)
         rows+=[('Proj pts',f'{pj(A):.2f}',f'{pj(B):.2f}',pj(A),pj(B),' msim'),('Win chance',f'{pw}%',f'{100-pw}%',pw,100-pw,' msim')]
     rows.append((HRLAB,hrval(hr_count(_sgst(A))),hrval(hr_count(_sgst(B))),None,None,''))
-    cmp=''.join(f'<div class="mcr{c}"><span class="{"up" if va is not None and va>vb else ""}">{x}</span><em>{l}</em><span class="{"up" if va is not None and vb>va else ""}">{y}</span></div>' for l,x,y,va,vb,c in rows)
-    def tm(S):   # SG-1b: the side's teams, one ruled card row like the figure rows: short names stacked, the label centred on the row
-        return '<span><span class="xgtl">'+''.join(f'<b>{e(SHORT0.get(t,t))}</b>' for t in S['teams'])+'</span></span>'
-    cmp=f'<div class="mcr xgtm">{tm(A)}<em>Teams</em>{tm(B)}</div>'+cmp
-    hd=f'Week {W} · {lab}'
+    cmp=trow+''.join(f'<div class="mcr{c}"><span class="{"up" if va is not None and va>vb else ""}">{x}</span><em>{l}</em><span class="{"up" if va is not None and vb>va else ""}">{y}</span></div>' for l,x,y,va,vb,c in rows)
+    hd=f'Week {wk} · {lab}'
     return (f'<div class="mcard xgc{" mstd" if on else ""}" data-lv="{e(hd)}"><div class="mch"><span>{hd}{" · Live" if on and not _sgdone(A,B) else ""}</span></div>'
             f'<div class="mvs"><div class="mus msl"><b>{e(A["name"])}</b></div><span class="mv2">vs</span><div class="mus msr"><b>{e(B["name"])}</b></div></div><div class="mcmp">{cmp}</div></div>')
-def sgtile(i,A,B):
+def sgtile(i,A,B,fr=None,final=False):
     """the side game's picker tile: prow_'s markup (no picture, seed, record, streak or last 5: a side has none); the owners' names
     on the record line"""
-    on=_sgon(A,B);pw=_sglw(A,B)
+    fr=fr or f'mu-{i}'
     pts=lambda S:sum(p[5] for p in _sgst(S));pre=lambda S:sum(p[4] for p in _sgst(S));llv=lambda S:_llv(_sgst(S))
-    va,vb=pts(A),pts(B)
+    if final:
+        va,vb=_r2(pts(A)),_r2(pts(B));ua,ub=va>vb,vb>va
+        def half(S,cl,v,won):
+            lab,cls=('Won','w') if won else ('Lost','l')
+            ow=' · '.join(_OWNM.get(t,SHORT0.get(t,t)) for t in S['teams'])
+            av=''.join(f'<i class="av av-{_AVR[t]}"></i>' for t in reversed(S['teams']) if t in _AVR)
+            return (f'<span class="gs {cl}"><span class="g4t"><span class="g4a xgav" aria-hidden="true">{av}</span><i class="gsd xgph" aria-hidden="true"></i><span class="g4o" title="Pre-game projection">({_r2(pre(S)):.2f})</span>'
+                    f'<span class="sc{" hi" if won else ""}">{v:.2f}</span>'
+                    f'<span class="gpj fz" title="">Final</span></span>'
+                    f'<span class="g4w"><span class="g4p {cls}">{lab}</span><span class="g4b"><i class="{cls}" style="width:100%"></i></span></span>'
+                    f'<b class="gn">{e(S["name"])}</b><span class="gb"><span class="xgow">{e(ow)}</span><i class="stk xgph" aria-hidden="true"></i></span></span>')
+        return (f'<label for="{fr}" class="g4 xgt fin">{half(A,"gl",va,ua)}<span class="g4m"><i class="g4vs">vs</i></span>'
+                f'{half(B,"gr",vb,ub)}</label>')
+    on=_sgon(A,B);pw=_sglw(A,B)
     def half(S,k,cl,w):
         lab,cls,wd=(f'{w}% win','w' if w>50 else 'l' if w<50 else 'e',w)
         low='Final' if all(lval(p)[1] for p in _sgst(S)) else f'{_r2(llv(S)):.2f}'   # the band's figures (_r2), so tile, band and card agree
@@ -1068,7 +1115,7 @@ def sgtile(i,A,B):
                 f'<span class="gpj{" fz" if low=="Final" else ""}" title="{"" if low=="Final" else "Live projection"}">{low}</span></span>'
                 f'<span class="g4w"><span class="g4p {cls}">{lab}</span><span class="g4b"><i class="{cls}" style="width:{wd}%"></i></span></span>'
                 f'<b class="gn">{e(S["name"])}</b><span class="gb"><span class="xgow">{e(ow)}</span><i class="stk xgph" aria-hidden="true"></i></span></span>')   # xgph: hidden seed / streak boxes, so the tile has the real tiles' rows
-    return (f'<label for="mu-{i}" class="g4 xgt{" mstd" if on else ""}">{half(A,"sga","gl",pw)}<span class="g4m"><i class="g4vs">vs</i></span>'
+    return (f'<label for="{fr}" class="g4 xgt{" mstd" if on else ""}">{half(A,"sga","gl",pw)}<span class="g4m"><i class="g4vs">vs</i></span>'
             f'{half(B,"sgb","gr",100-pw)}</label>')
 try:_OWNM=json.load(open(P+'owners.json',encoding='utf-8'))
 except Exception:_OWNM={}
@@ -1121,9 +1168,14 @@ def pcard(w,a,b,A,B,rn,bye=False):
     def side(x,X,cl,won):
         bd=chip(seed(x)) if bye else f'<span class="hres {"w" if won else "l"}">{"WON" if won else "LOST"}</span>'
         return f'<div class="mus {cl}">{bd}<b{_fab(x)}>{e(x)}</b><span class="hsc">{X[1]:.2f}</span></div>'
+    if bye:
+        pa,pb=_hpj(A),_hpj(B)
+        cmp=f'<div class="mcmp"><div class="mcr"><span>{pa:.2f}</span><em>Proj pts</em><span>{pb:.2f}</span></div><div class="mcr"><span>{_dif(A[1],pa)}</span><em>Vs proj</em><span>{_dif(B[1],pb)}</span></div></div>'
+    else:
+        cmp=_rkrow("Seed",seed(a),seed(b))
     return (f'<div class="mcard{" byec" if bye else ""}"><div class="mch"><span>Week {w} · {rn} · Final</span></div>'
             f'<div class="mvs">{side(a,A,"msl",wa)}<span class="mv2">{"bye" if bye else "vs"}</span>{side(b,B,"msr",not wa)}</div>'
-            f'{_rkrow("Seed",seed(a),seed(b))}{"" if bye else _hmar(abs(A[1]-B[1]))}</div>')
+            f'{cmp}{"" if bye else _hmar(abs(A[1]-B[1]))}</div>')
 def hcard(w,a,b,A,B):
     xa=WK[a][w-1];xb=WK[b][w-1]
     side=lambda x,X,cl,won:(f'<div class="mus {cl}"><span class="hres {"w" if won else "l"}">{"WON" if won else "LOST"}</span><b{_fab(x)}>{e(x)}</b>'
@@ -1173,17 +1225,21 @@ for w in range(DONE,0,-1):
 # MU-15: finished playoff weeks (po_actual.json 'w', same row format as hist.json): the past-week component, picker grouped
 # Playoffs / Consolation, the seed chip (regular-season seed) in place of the week score rank, the round in the card header
 if POW:META.update({k:v for k,v in (POA.get('m') or {}).items() if k not in META})
-pof=''
+pof='';HAS_SG=False
 for w in sorted(POW):
     HW[0]=w;R2=POW[w];PGF=_pgames(w,{r:v[0] for r,v in R2.items()})
     B2=_pbyes(w,PGF);hb=len(B2)==2 and all(str(RID[t]) in R2 for t in B2)
     PIF=_with_bye(PGF,B2 if hb else [])
-    hr=''.join(f'<input type="radio" name="hw{w}" id="hw{w}-{i}" class="lr"{" checked" if i==0 else ""}>' for i in range(len(PIF)))
+    SGW=_sg_fin(w,R2) if (_SGJ and int(_SGJ.get('week') or 0)==w) else None
+    if SGW:HAS_SG=True
+    n_w=len(PIF)+(1 if SGW else 0)
+    hr=''.join(f'<input type="radio" name="hw{w}" id="hw{w}-{i}" class="lr"{" checked" if i==0 else ""}>' for i in range(n_w))
     hc=(f'<div class="mpk hwc{w}" role="tablist">'+_gpk(PIF,lambda i,a,b,isb:prow_(f'hw{w}-{i}',a,b,seed(a),seed(b),_pstk(a,w),_pstk(b,w),R2[str(RID[a])][1],R2[str(RID[b])][1],True,_rw(a,w),_rw(b,w),None,
-        _hpj(R2[str(RID[a])]),_hpj(R2[str(RID[b])]),_pfm(a,w),_pfm(b,w),sdk=True,bye=isb),() if hb else B2)+'</div>')
-    hpn=''.join(f'<div class="mup hwp{w}-{i}{" byem" if isb else ""}">{hlineups(R2[str(RID[a])],R2[str(RID[b])],RID[a],RID[b],bye=isb)}{pcard(w,a,b,R2[str(RID[a])],R2[str(RID[b])],rn,bye=isb)}</div>' for i,(a,b,g,rn,isb) in enumerate(PIF))
+        _hpj(R2[str(RID[a])]),_hpj(R2[str(RID[b])]),_pfm(a,w),_pfm(b,w),sdk=True,bye=isb),() if hb else B2)+(_pstrip(SGW['label'])+sgtile(len(PIF),*SGW['S'],fr=f'hw{w}-{len(PIF)}',final=True) if SGW else '')+'</div>')
+    hpn=(''.join(f'<div class="mup hwp{w}-{i}{" byem" if isb else ""}">{hlineups(R2[str(RID[a])],R2[str(RID[b])],RID[a],RID[b],bye=isb)}{pcard(w,a,b,R2[str(RID[a])],R2[str(RID[b])],rn,bye=isb)}</div>' for i,(a,b,g,rn,isb) in enumerate(PIF))
+         +(f'<div class="mup hwp{w}-{len(PIF)} xgm">{sglineups(*SGW["S"],final=True)}{sgcard(*SGW["S"],SGW["label"],w=w,final=True)}</div>' if SGW else ''))
     pof=f'<div class="mwx mwx-{w}">'+hr+hc+hpn+'</div>'+pof
-    css+=''.join(f'#hw{w}-{i}:checked~.hwc{w} label[for="hw{w}-{i}"]{{border-color:var(--chalk);box-shadow:inset 0 0 0 1px var(--chalk)}}#hw{w}-{i}:checked~.hwp{w}-{i}{{display:block}}@media (min-width:1100px){{#hw{w}-{i}:checked~.hwp{w}-{i}{{display:grid}}}}' for i in range(len(PIF)))
+    css+=''.join(f'#hw{w}-{i}:checked~.hwc{w} label[for="hw{w}-{i}"]{{border-color:var(--chalk);box-shadow:inset 0 0 0 1px var(--chalk)}}#hw{w}-{i}:checked~.hwp{w}-{i}{{display:block}}@media (min-width:1100px){{#hw{w}-{i}:checked~.hwp{w}-{i}{{display:grid}}}}' for i in range(n_w))
 hist=pof+hist
 wr=''.join(f'<input type="radio" name="mwk" id="mw-{w}" class="lr"{" checked" if w==WT else ""}>' for w in range(1,WM+1))
 _wtg=lambda w:"Proj" if w>W and not FIN else "Now" if w==W and (PLW or not POM) else "Final"   # menu tag; the label's tier class follows it (2026-11-18, brief PL-1)
@@ -1340,11 +1396,10 @@ css+=('.mpk{grid-template-columns:1fr!important;gap:8px}.mpk label:last-child:nt
       '.g4 .gsd.gold{color:#e8c15a;background:rgba(232,193,90,.14)}.g4 .gsd.g{color:var(--win);background:rgba(63,214,155,.12)}.g4 .gsd.b{color:#ff8a9a;background:rgba(255,93,115,.12)}'
       '.g4 .g4vs.g4by{width:auto!important;padding:0 6px}html:not(.retro) .g4 .g4vs.g4by{text-indent:.06em}.mpk label.g4.byet{padding-top:12px;padding-bottom:11px}.g4.byet .gn{margin-top:12px}.g4.byet.fin .sc{color:var(--chalk)}.byem .ltot>span,.byem .ltot [data-r],.byem .ltot [data-r] .lt-v{color:var(--chalk)!important}.mcard.byec .mvs{column-gap:12px}'
       '@media(max-width:384px){.mpk label.g4{padding:10px 8px 9px;column-gap:5px}.g4 .g4vs{width:26px}.g4 .gn{font-size:15px}.g4 .sc{font-size:17.5px}.g4 .g4a{width:26px;height:26px}.g4 .g4t{column-gap:3px}.g4 .g4o{font-size:10.5px}.g4 .g4p{font-size:11.5px}.g4 .gfm{display:none}}')
-if SGX:   # SG-1 side game: lineup stays Actual (no Optimal), the tile's owners line (XG-1: no owner line in the rows)
+if SGX or HAS_SG:   # SG-1 side game: lineup stays Actual (no Optimal), the tile's owners line (XG-1: no owner line in the rows)
     css+=('#lo-o:checked~.mwx .xgm .lus-a{display:block}'
           '.g4.xgt .xgow{min-width:0;white-space:nowrap}'
           # SG-1b: tile = the real tile's rows (hidden seed and streak boxes); the avatar slot holds the side's three pictures
-          '.xgm .lctl>.lgx{visibility:hidden}'   # SG-1b: the Lineup switch's slot kept empty (a hidden copy holds the column's width, as on a real lineup)
           '.g4.xgt .xgph{visibility:hidden}.g4.xgt .gb .stk.xgph{width:0!important;padding:0;margin:0;overflow:hidden}'
           '.g4.xgt .xgav{position:relative;display:block}.g4.xgt .xgav>.av{position:absolute;width:62.5%;height:62.5%}'
           '.g4.xgt .xgav>.av:nth-child(1){left:0;top:0}.g4.xgt .xgav>.av:nth-child(2){right:0;top:0}.g4.xgt .xgav>.av:nth-child(3){left:18.75%;bottom:0}'

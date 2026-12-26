@@ -187,15 +187,14 @@ node('playoffs');py('po_write.py')
 PO=J('pull_po.json');HM=J('hist.json')['m'];A8=J('pull_pts.json');M8=J('pull8.json')['META']
 POA={'bracket':C[f'{L}/winners_bracket'],'losers':C[f'{L}/losers_bracket'],'w':{},'m':{}}
 for w in [x for x in (REG+1,REG+2,REG+3) if DONE==REG and wk_done(x)]:
-    home=set(PO['HOME'][str(w)]);pw=PO['PO'][str(w)];POA['w'][str(w)]={}
+    home=set(PO['HOME'][str(w)]);sch={t:o for h,a,*_ in (PO.get('SCH') or {}).get(str(w),[]) for t,o in ((h,a),(a,h))};pw=PO['PO'][str(w)];POA['w'][str(w)]={}
     def ent(pid,pp):
         if not pid or pid=='0':return '0||0|0|'
         pj,opp,tm=(pw.get(pid) or [0,None,None])
-        tm=tm or (M8.get(pid) or [None,None,None])[2] or (A8.get(pid) or [None,''])[1] or ''
+        tm=tm or (M8.get(pid) or [None,None,None])[2] or (A8.get(pid) or [None,''])[1] or '';opp=opp or sch.get(tm)
         o='' if not opp else (opp if tm in home else '@'+opp)
         return f"{pid}|{tm}|{pj}|{pp}|{o}"
     for m in C[f'{L}/matchups/{w}']:
-        if m['matchup_id'] is None:continue
         pp=m.get('players_points') or {};st=[(x or '0') for x in (m['starters'] or [])];st_r=[x for x in st if x!='0']
         assert abs(sum(pp.get(x,0) for x in st_r)-m['points'])<0.02,(w,m['roster_id'])
         POA['w'][str(w)][str(m['roster_id'])]=[m['matchup_id'],m['points'],','.join(ent(x,pp.get(x,0)) for x in st),','.join(ent(x,v) for x,v in pp.items() if x not in st_r)]
