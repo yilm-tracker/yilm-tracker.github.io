@@ -42,7 +42,7 @@ for (pid,name,pos,team,inj,pts,gp,rk,proj,opp,home,ko,ad,*rest) in ROWS:
     short=(parts[0][0]+'. '+parts[1]) if len(parts)==2 and pos!='DEF' else nm.rsplit(' ',1)[-1] if pos=='DEF' else nm  # DEF short form = the team nickname (Nicklaus, 2026-11-14)
     it=INJ.get(inj or '','')
     mu=''
-    if opp:mu=f'<span class="wha">{"vs" if home else "@"}</span>{badge(opp)}'+(f'<span class="wko">· {kick(ko)}</span>' if ko else '')
+    if opp:mu=f'<span class="wha {"h" if home else "r"}">{"vs" if home else "at"}</span>{badge(opp)}'+(f'<span class="wko">· {kick(ko)}</span>' if ko else '')
     else:mu='<span class="wko">Bye</span>'
     rows.append((proj,pts,ppg,ad,f'<div class="wrr" data-p="{pos}" data-n="{e(nm.lower())}" data-s="{proj:.2f},{pts:.2f},{ppg:.3f},{ad}">'
       f'<i class="wpt" style="--pc:{PC[pos]}"><b>{pos}</b><span class="rkt">{rk if rk else "–"}</span><span class="rkg">{rg if rg else "–"}</span></i>'
@@ -115,7 +115,9 @@ css="""
 .winj{font:700 10.5px/1 var(--display);font-style:normal;color:var(--loss);letter-spacing:.04em}
 .wnm small{display:flex;align-items:center;gap:5px;margin-top:4px;font:500 12px/1 var(--body);color:var(--steel);white-space:nowrap}
 .wnm small .nfl{transform:scale(.85)}
-.wha{color:var(--steel)}
+.wnm small .wha{display:inline;padding:0;border:0;cursor:inherit;position:static;color:var(--steel)}
+.wnm small .wha.h{color:var(--win);font-weight:700}
+.wnm small .wha.r{color:var(--text-dim);font-weight:700}
 .wv{justify-self:end;font:600 14px/1 var(--body);color:var(--label);font-variant-numeric:tabular-nums;white-space:nowrap}
 .wv.wpj{font:700 17px/1 var(--display);color:var(--chalk)}
 .wv.wpj small{font:600 9px/1 var(--display);letter-spacing:.08em;color:var(--steel);margin-left:4px;text-transform:uppercase}

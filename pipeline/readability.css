@@ -1747,7 +1747,7 @@ html:not(.retro) .wrx .wpf:not(#_){margin-left:-12px;margin-right:-12px;padding-
    .ddm menu surface aligned to --ink matching its summary trigger.
    Part B/C: bare negative/accent/QB text, past bye weeks, Compare losing-side values, opacity & specificity fixes. */
 :root{--sky:#75c4e7;--loss-txt:#ffa1ae;--accent-txt:#fda0ae;--qb-txt:#faa0bc}
-.sk.w,.sk.l,.dtt .dsk.w,.dtt .dsk.l,.res.w,.res.l,.tqid .stk.w,.tqid .stk.l,.wl.w,.wl.l,.tqt,.tqt.gold,.tqt.g,.tqt.w,.tqt.b,.tqt.l,.tqt.tby,.tqt.tpo,.txw,.dch2 .dsw,.dxl>u,.cnm .gp .gha.ht.h,.cnm .gp .gha.ht.r{background:var(--row-divider)}
+.sk.w,.sk.l,.dtt .dsk.w,.dtt .dsk.l,.res.w,.res.l,.tqid .stk.w,.tqid .stk.l,.wl.w,.wl.l,.tqt,.tqt.gold,.tqt.g,.tqt.w,.tqt.b,.tqt.l,.tqt.tby,.tqt.tpo,.txw,.dch2 .dsw,.dxl>u{background:var(--row-divider)}
 .mcard .hres.w,.mcard .hres.l,label.g4 .stk.w,label.g4 .stk.l{background:var(--frame)}
 .ddm{background:var(--ink)}
 .wl.w{color:var(--win)}
@@ -2048,3 +2048,26 @@ html:not(.retro) :is(.pane-mu,.pane-po) .fs6 .cr.lu:not(.psr) .cv{font-size:14px
   html:not(.retro) .pane-sx .sxb-msp .sxt.nsm{--cols:minmax(0,1fr) 54px 56px 56px 54px!important}
   html:not(.retro) .pane-sx .sxb-msp .sxt.nsm>.sxr{column-gap:8px}
 }
+
+/* 2026-12-26 GL-4 BARE BOLD vs / at (YILM Classic Matchups, Playoffs lineups, The Wire; scoped html:not(.retro)) */
+html:not(.retro) .cnm .gp .gha.ht{display:inline-block;width:14px;height:17px;margin:0 4.5px 0 0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;font-family:var(--body);font-weight:600;font-size:13px;line-height:17px;letter-spacing:0;text-align:left;vertical-align:middle}
+html:not(.retro) .cnm .gp .gha.ht.h{color:#7fdcb6}
+html:not(.retro) .cnm .gp .gha.ht.r{color:#b9c1ff;font-size:0}
+html:not(.retro) .cnm .gp .gha.ht.r::after{content:"at";display:block;font-size:13px;line-height:17px;letter-spacing:0;white-space:nowrap}
+html:not(.retro) .cr.lu .cnm:not(.psg) .gp .gsep{margin:0 3px!important}
+html:not(.retro) .cr.lu .cn.b .cnm:not(.psg) .gp .gha.ht{width:auto;margin-right:4.5px;text-align:right}
+@supports (text-box:trim-both cap alphabetic){
+  html:not(.retro) .cr.lu .cnm:not(.psg) .gp :is(.gsep,.gwhen){display:inline-block;vertical-align:middle;height:17px;line-height:17px;position:relative;top:calc(-1.4px*var(--rh))}
+  html:not(.retro) .cr.lu .cnm:not(.psg) .gp .gsep{translate:0 -.5px}
+  html:not(.retro) .cr.lu .cnm:not(.psg) .gp .gha.ht:is(.h,.r){padding:0!important;text-box:normal;font-size:0!important;line-height:0;translate:none;position:relative;top:calc(-1.4px*var(--rh))}
+  html:not(.retro) .cr.lu .cnm:not(.psg) .gp .gha.ht:is(.h,.r)::before{content:"vs";display:block;visibility:hidden;font-family:var(--body);font-weight:600;font-size:13px;line-height:1;letter-spacing:0;white-space:nowrap;height:0;overflow:hidden}
+  html:not(.retro) .cr.lu .cn.b .cnm:not(.psg) .gp .gha.ht.r::before{content:"at"}
+  html:not(.retro) .cr.lu .cnm:not(.psg) .gp .gha.ht:is(.h,.r)::after{position:absolute;left:0;bottom:4px;display:block;font-family:var(--body);font-weight:600;font-size:13px;line-height:1;letter-spacing:0;white-space:nowrap;text-box:trim-end text alphabetic;translate:0 -1.1px}
+  html:not(.retro) .cr.lu .cnm:not(.psg) .gp .gha.ht.h::after{content:"vs"}
+  html:not(.retro) .cr.lu .cnm:not(.psg) .gp .gha.ht.r::after{content:"at"}
+  html:not(.retro) .cr.lu .cn.b .cnm:not(.psg) .gp .gha.ht:is(.h,.r)::after{left:auto;right:0}
+}
+html:not(.retro) .wrx .wnm small .wha{display:inline-block;flex:none;width:13.5px;font-family:var(--body);font-weight:600;font-size:12.5px;line-height:1;letter-spacing:0;text-align:left;translate:0 -.8px}
+html:not(.retro) .wrx .wnm small .wha.h{color:#7fdcb6}
+html:not(.retro) .wrx .wnm small .wha.r{color:#b9c1ff}
+@media (min-width:760px){html:not(.retro) .wrx .wnm small .wha{width:14px;font-size:13px}}
