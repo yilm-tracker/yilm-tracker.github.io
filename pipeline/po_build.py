@@ -183,7 +183,7 @@ def _plive(t,w):
         except Exception as _ex:print(f'WARNING po_build: Week {PW} live row of {t} not used ({type(_ex).__name__}: {_ex})',file=sys.stderr)
     return 0.0,PT[(t,w)],False
 # the bracket's pairings (moved below _plive, WP-3c review: win() reads the live week's started state and set-lineup win %)
-S=H[:6]
+S=_FNL.teams(P,H)
 def win(a,b,w):
     """the team that advances from game (a, b) of week w: a played game = its winner (PT holds the scores); a game of the live week PW
     that has not started (WP-3c review) = the higher set-lineup win % (winp(..., sl=True), the figure its card and chips show;
@@ -191,8 +191,7 @@ def win(a,b,w):
     if w==PW and not FINAL and not ((a,w) in AW and (b,w) in AW) and not (_plive(a,w)[2] or _plive(b,w)[2]) and _FLW.setok(w):
         p=winp(a,b,w,True);return a if p>50 or (p==50 and seed(a)<seed(b)) else b
     return a if PT[(a,w)]>=PT[(b,w)] else b
-import finals as _FNL   # MU-15b: game labels from finals.RLAB (one source with Matchups' playoff weeks; same strings as before)
-_BR=_FNL.bracket(H,win);(q1,q2),(s1,s2),(f,)=_BR[15],_BR[16],_BR[17]   # MU-16: the pairs from finals.bracket (S = H[:6]), the one source Matchups' live playoff week reads; same win() calls, same order
+_BR=_FNL.bracket(H,win,P=P);(q1,q2),(s1,s2),(f,)=_BR[15],_BR[16],_BR[17]   # MU-16 / MU-17: the pairs from finals.bracket (S = _FNL.teams(P, H)), the one source Matchups' live playoff week reads; same win() calls, same order
 GAMES=[('qf1',15,q1,_FNL.RLAB[15]),('qf2',15,q2,_FNL.RLAB[15]),('sf1',16,s1,_FNL.RLAB[16]),('sf2',16,s2,_FNL.RLAB[16]),('fin',17,f,_FNL.RLAB[17])]
 # PD-4b (2026-12-05): the opened game panel of an unplayed game of the live week PW shows Matchups' current-week lineups
 # (mu_build.lineups with the Playoffs control rows: live points per row, Points band with the live projection, real slate
@@ -308,7 +307,7 @@ def bpanel(i,j):
     lab=''.join(f'<span class="pwl pwl-{w}">Week {w} · {RND[w]}</span>' for w in WEEKS)
     return f'<div class="ppn pp-{i}-{j}">{card(a,b,15,lab,ab=True)}{lineup(a,b,15)}</div>'
 import po_sched
-_SR,_SPICK,_SPAN,_SCSS=po_sched.build(H,SHORT,e,WEEKS,mp,setlineup,pool,dd,opt=lambda t,w:{q['pid'] for q in BEST[(t,w)] if q},byes=lg.BYE_N,held=held,slots=SLOTS,best=lambda t,w:BEST[(t,w)])
+_SR,_SPICK,_SPAN,_SCSS=po_sched.build(H,SHORT,e,WEEKS,mp,setlineup,pool,dd,opt=lambda t,w:{q['pid'] for q in BEST[(t,w)] if q},byes=S[:lg.BYE_N],held=held,slots=SLOTS,best=lambda t,w:BEST[(t,w)])
 _PW0=PW if PW in WEEKS else 17
 radios=('<input type="radio" name="pview" id="pv-b" class="lr" checked><input type="radio" name="pview" id="pv-c" class="lr"><input type="radio" name="pview" id="pv-s" class="lr">'+_SR+''.join(f'<input type="radio" name="bk" id="bk-{k}" class="lr"{" checked" if n==0 else ""}>' for n,(k,*_) in enumerate(GAMES))+
         ''.join(f'<input type="radio" name="pa" id="pa-{i}" class="lr"{" checked" if i==0 else ""}>' for i in range(lg.N))+
@@ -383,13 +382,14 @@ def placings():
     return ('<section class="lbx pfpp" aria-labelledby="pfph"><div class="posh"><b id="pfph">Final placings</b></div>'
             '<div class="lbd">Playoff results, then regular-season seed</div>'
             '<div class="pfpx">'+col('',ps[:half])+'<i class="pfpd" aria-hidden="true"></i>'+col(' pfpc2',ps[half:])+'</div></section>'+fit)
+_PSUB='bracket from Sleeper' if _FNL.custom(P,H) else 'seeds by record, then points for'
 if FINAL:
     sec=('<section class="pox" aria-labelledby="poh">'+radios+
-         '<div class="posh"><b id="poh">Playoffs</b></div><div class="prsub">Final · seeds by record, then points for</div>'+br+
+         f'<div class="posh"><b id="poh">Playoffs</b></div><div class="prsub">Final · {_PSUB}</div>'+br+
          '<div class="bkx">'+bpan+'</div>'+FCFIT+placings()+'</section>')
 else:
     sec=('<section class="pox" aria-labelledby="poh">'+radios+
-     f'<div class="posh"><b id="poh">Playoffs</b></div><div class="prsub">{f"Week {PW}" if PW else "If the season ended today"} · seeds by record, then points for</div>'
+     f'<div class="posh"><b id="poh">Playoffs</b></div><div class="prsub">{f"Week {PW}" if PW else "If the season ended today"} · {_PSUB}</div>'
      '<div class="pseg pvw" role="group" aria-label="Playoff view"><label for="pv-b">Bracket</label><label for="pv-c">Matchup</label><label for="pv-s">Schedule</label></div>'+br+
      '<div class="bkx">'+bpan+'</div>'+FCFIT+
      '<div class="cpk ppk">'+dd('a','A')+dd('b','B')+'</div>'+wk+

@@ -86,7 +86,7 @@ def _stabilize(prev,cur,slots):
     return res
 def build(H,SHORT,e,WEEKS,mp,setlineup,pool,dd,byes=2,opt=lambda t,w:set(),held=lambda t,w,tag:[],slots=None,best=None):
     """returns (radios, picker html, panels html, css); dd(k,lab) is the team drop-down used by Matchup"""
-    n=len(H);w0=WEEKS[0];has_opt=bool(slots) and best is not None
+    n=len(H);w0=WEEKS[0];has_opt=bool(slots) and best is not None;bye_set=set(H[:byes]) if isinstance(byes,int) else set(byes)
     radios=''.join(f'<input type="radio" name="ps" id="ps-{i}" class="lr"{" checked" if i==0 else ""}>' for i in range(n))
     radios+='<input type="radio" name="slrank" id="srk-t" class="lr" checked><input type="radio" name="slrank" id="srk-g" class="lr">'  # Rank Pts / Gm (brief A6), scoped like the other Playoffs switches
     if has_opt:radios+='<input type="radio" name="psmode" id="psmd-r" class="lr" checked><input type="radio" name="psmode" id="psmd-o" class="lr">'
@@ -122,7 +122,7 @@ def build(H,SHORT,e,WEEKS,mp,setlineup,pool,dd,byes=2,opt=lambda t,w:set(),held=
         return f'<span class="{cl}"{tt}>{r1}{r2}{r3}</span>'
     pan=[]
     for i,t in enumerate(H):
-        by=i<byes   # seeds 1-2: no Week 15 game
+        by=t in bye_set   # bye teams: no Week 15 game
         def wkhd(w):
             if by and w==w0:return f'<span class="psy">Wk {w}<i class="psby-tag">Bye</i></span>'
             return f'<span>Wk {w}</span>'

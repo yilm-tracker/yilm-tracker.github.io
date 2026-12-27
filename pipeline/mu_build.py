@@ -64,12 +64,13 @@ def _prnd(w,a,b):
     the Wild Card round."""
     import finals as _FN
     r,ids=w-REGW,{RID[a],RID[b]}
-    for m in POA.get('bracket') or []:
+    WB=POA.get('bracket') or _FN.brackets(P)[0]
+    for m in WB:
         if m.get('r')==r and {m.get('t1'),m.get('t2')}==ids:
             p=m.get('p')
             if p in (None,1):return (0,r),_FN.RLAB.get(w,'Playoffs')
             return (1,p),_FN.plab(p)
-    if not POA.get('bracket') and r==1 and seed(a)<=_POT and seed(b)<=_POT:return (0,1),_FN.RLAB[w]
+    if not WB and r==1 and seed(a)<=_POT and seed(b)<=_POT:return (0,1),_FN.RLAB[w]
     return (2,0),'Consolation'
 def _pgames(w,mids):
     """a playoff week's games from {roster id: matchup id}: better seed first in each game; ordered by round (winners-bracket rounds,
@@ -86,8 +87,10 @@ def _pgames(w,mids):
 def _pbyes(w,G):
     """Week 15's byes: playoff seeds (league po_teams) with no game that week, best seed first; none in other weeks"""
     if w!=REGW+1:return []
+    import finals as _FN
     on={t for a,b,*_ in G for t in (a,b)}
-    return [t for t in H[:_POT] if t not in on]
+    by=_FN.byes(P,H)
+    return [t for t in (by or H[:_POT]) if t not in on]
 # Card team names (MU-15 B / MU-15c): _PSN, _BAB, _CARDF, _fab and fcfit live in cardname.py (FR-2d: Compare reads them too)
 from cardname import _PSN,_BAB,_CARDF,_fab,fcfit
 def _bsh(t):
@@ -672,7 +675,7 @@ def _ppair(w,mids):
         if not (pa and pb):raise KeyError(f'Week {x} {a} v {b} has no result in po_actual.json')
         return a if pa[1]>=pb[1] else b
     try:
-        bg=[tuple(g) for g in _FN.bracket(H,_won,w)[w]];WB,LB=_FN.brackets(P);r=w-REGW
+        bg=[tuple(g) for g in _FN.bracket(H,_won,w,P=P)[w]];WB,LB=_FN.brackets(P);r=w-REGW
         tm=lambda m:m.get('t1') in RN2 and m.get('t2') in RN2 and m.get('t1')!=m.get('t2')
         bg+=[(RN2[m['t1']],RN2[m['t2']]) for m in WB if m.get('r')==r and m.get('p') not in (None,1) and tm(m)]
         on={t for g in bg for t in g};by=set(_pbyes(w,bg));on|=by

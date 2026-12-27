@@ -10,11 +10,55 @@ def plab(p):return f'{p}{"st" if p==1 else "nd" if p==2 else "rd" if p==3 else "
 # MU-16 (2026-12-15): the ONE source of the winners bracket's pairs, read by po_build.py (the bracket, GAMES) and mu_build.py
 # (Matchups' live playoff week). Sleeper's /matchups/<week> ids for a playoff week can be placeholders until its games are set
 # (2026 Week 15 on both leagues: seed 1 v seed 5 and so on), so Matchups takes its pairs from here, not from those ids.
-def bracket(H,win,upto=17):
-    """MU-16: the winners bracket's main games by week as the Playoffs tab draws them (6 teams, seeds 1-2 bye, fixed bracket):
-    {15: [(seed 3, seed 6), (seed 4, seed 5)], 16: [(seed 1, the 4/5 winner), (seed 2, the 3/6 winner)], 17: [(the semi-final
-    winners)]}, weeks 15..upto. win(a, b, w) = the team that advances from game (a, b) of week w; called only for the weeks before
-    upto, in this order: 3/6, 4/5, then the two semi-finals (po_build.py's order, so its output is unchanged)."""
+def _wbslots(P,H):
+    if not P:return None
+    try:
+        W,_=brackets(P);RN={int(k):v for k,v in json.load(open(P+'cmp_extra.json',encoding='utf-8'))['rn'].items()}
+        main=[m for m in W if m.get('p') in (None,1)]
+        r1=[m for m in main if m.get('r')==1];r2=[m for m in main if m.get('r')==2];r3=[m for m in main if m.get('r')==3]
+        if len(r1)!=2 or len(r2)!=2:return None
+        bym={m['m']:m for m in main if 'm' in m};fm=r3[0] if len(r3)==1 else None
+        f1,f2=((fm.get('t1_from') or {}).get('w') if fm else None),((fm.get('t2_from') or {}).get('w') if fm else None)
+        if f1 in bym and f2 in bym and f1!=f2 and bym[f1].get('r')==2 and bym[f2].get('r')==2:sf1,sf2=bym[f1],bym[f2]
+        else:sf1,sf2=sorted(r2,key=lambda m:m.get('m',0))
+        def _semi(sm):
+            for sk,fk,ok in (('t1','t1_from','t2_from'),('t2','t2_from','t1_from')):
+                if sm.get(fk):continue
+                rid=sm.get(sk);qw=(sm.get(ok) or {}).get('w')
+                if rid in RN and RN[rid] in H and qw in bym and bym[qw].get('r')==1:return RN[rid],bym[qw]
+            return None,None
+        b1,q2m=_semi(sf1);b2,q1m=_semi(sf2)
+        if not(b1 and b2 and q1m and q2m and q1m is not q2m):return None
+        def _pair(qm):
+            a,b=qm.get('t1'),qm.get('t2')
+            if a not in RN or b not in RN or RN[a] not in H or RN[b] not in H:return None
+            ta,tb=RN[a],RN[b]
+            return (ta,tb) if H.index(ta)<H.index(tb) else (tb,ta)
+        q1,q2=_pair(q1m),_pair(q2m)
+        if not(q1 and q2):return None
+        tms=[b1,b2,q1[0],q2[0],q2[1],q1[1]]
+        if len(set(tms))!=6:return None
+        return {'byes':(b1,b2),'q1':q1,'q2':q2,'sf1':sf1,'sf2':sf2,'fin':fm,'rn':RN,'teams':tms}
+    except Exception:return None
+def teams(P,H):return wb['teams'] if (wb:=_wbslots(P,H)) else H[:6]
+def byes(P,H):return list(wb['byes']) if (wb:=_wbslots(P,H)) else []
+def custom(P,H):return bool(wb and (wb['byes']!=(H[0],H[1]) or wb['q1']!=(H[2],H[5]) or wb['q2']!=(H[3],H[4]))) if len(H)>=6 and (wb:=_wbslots(P,H)) else False
+def bracket(H,win,upto=17,P=None):
+    """MU-16 / MU-17: the winners bracket's main games by week as the Playoffs tab draws them (from Sleeper's winners_bracket
+    when P is given and valid, else 6 teams, seeds 1-2 bye, fixed bracket):
+    {15: [qf1, qf2], 16: [sf1, sf2], 17: [fin]}, weeks 15..upto. win(a, b, w) = the team that advances from game (a, b) of week w."""
+    if P and (wb:=_wbslots(P,H)):
+        b1,b2=wb['byes'];q1,q2=wb['q1'],wb['q2'];RN=wb['rn'];B={15:[q1,q2]}
+        def _p(m,fb):
+            if m and m.get('t1') in RN and m.get('t2') in RN and m['t1']!=m['t2'] and RN[m['t1']] in H and RN[m['t2']] in H:
+                return (RN[m['t1']],RN[m['t2']])
+            return fb()
+        if upto>15:
+            s1=_p(wb['sf1'],lambda:None);s2=_p(wb['sf2'],lambda:None)
+            w1=win(*q1,15) if not s2 else None;w2=win(*q2,15) if not s1 else None
+            B[16]=[s1 or (b1,w2),s2 or (b2,w1)]
+            if upto>16:B[17]=[_p(wb['fin'],lambda:(win(*B[16][0],16),win(*B[16][1],16)))]
+        return B
     S=H[:6];q1=(S[2],S[5]);q2=(S[3],S[4]);B={15:[q1,q2]}
     if upto>15:
         w1=win(*q1,15);w2=win(*q2,15);B[16]=[(S[0],w2),(S[1],w1)]
@@ -53,9 +97,12 @@ def seeds(P,H,byes=True):
     Playoff size from league.json (lg.py's source) when present, else 6 teams / 2 byes (BBP, lg.py's own fallback)."""
     try:L=json.load(open(P+'league.json',encoding='utf-8'));po,by=int(L['po_teams']),int(L.get('po_byes',2))
     except Exception:po,by=6,2
+    wb=_wbslots(P,H)
+    po_s=set(wb['teams']) if wb else set(H[:po])
+    by_s=set(wb['byes']) if wb else set(H[:by])
     R=reached(P)  # PD-2: alive = the round a playoff team is in; out = 'Out · <round it went out in>' ({} before any playoff result)
-    if not byes:S={t:[i+1,'In' if i<po else 'Missed'] for i,t in enumerate(H)}
-    else:S={t:[i+1,'Bye' if i<by else 'Wild card' if i<po else 'Missed'] for i,t in enumerate(H)}
+    if not byes:S={t:[i+1,'In' if t in po_s else 'Missed'] for i,t in enumerate(H)}
+    else:S={t:[i+1,'Bye' if t in by_s else 'Wild card' if t in po_s else 'Missed'] for i,t in enumerate(H)}
     for t,(rd,out) in R.items():
         if t not in S:continue
         if out:S[t]=[S[t][0],'Out · '+rd,'Lost in the '+rd.lower()]   # PD-2: [seed, value, title]; the page dims it (.z)
@@ -106,7 +153,8 @@ def finals(P,H):
     for m in br:
         if m.get('p') in (1,3,5) and m.get('w'):pl[m['p']]=RN[m['w']];pl[m['p']+1]=RN[m['l']]
     if len(pl)<6:return {}
-    for i,t in enumerate(H[6:]):pl[7+i]=t
+    placed=set(pl.values())
+    for i,t in enumerate(t for t in H if t not in placed):pl[7+i]=t
     main=[m for m in br if m.get('p') in (None,1)];top=max(m['r'] for m in main);deep={}
     for m in main:
         for k in ('t1','t2'):

@@ -118,7 +118,7 @@ def build(S,GAMES,win,winp,PT,SHORT,seed,e,tone,final=None,av=lambda t:'',live=N
          '.pbr,.pbr2{display:flex;align-items:center;gap:6px;line-height:1;min-width:0}.pbsp{flex:1}'
          '.pbav{display:inline-flex;align-items:flex-end;gap:5px;flex:none;height:28px}.pbav .pbsd{position:static;margin:0;transform:none;height:18px;min-width:20px;padding:0 5px;font-size:12px;font-weight:600;line-height:18px;text-align:center;font-style:normal}'
          '.pbx .ch.gold{background:rgba(244,196,81,.12)!important;color:#f4c451;box-shadow:inset 0 0 0 1px rgba(244,196,81,.45)}'
-         '.pbx .ch.pbsd:not(.g):not(.gold){color:var(--label)}.pbx .ch.pbsd.g{background:color-mix(in srgb,var(--win) 6%,transparent)}'
+         '.pbx .ch.pbsd:not(.g):not(.gold):not(.b){color:var(--label)}.pbx .ch.pbsd.g{background:color-mix(in srgb,var(--win) 6%,transparent)}.pbx .ch.pbsd.b{background:color-mix(in srgb,var(--loss) 6%,transparent);color:var(--loss-txt,var(--loss))}'
          '.pbav .pba{display:inline-block;width:28px;height:28px;flex:none;border-radius:50%;background-color:var(--deck-2);background-position:center;background-size:cover;background-repeat:no-repeat;box-shadow:0 0 0 1px var(--line)}'
          '.pbs{font-family:var(--display);font-weight:700;font-size:16px;font-variant-numeric:tabular-nums;color:var(--steel)}'
          '.pbwp{font-family:var(--display);font-weight:700;font-size:11.5px;letter-spacing:.03em;color:var(--steel)}.pbwp.w{color:var(--win)}.pbwp.l{color:var(--steel)}'
