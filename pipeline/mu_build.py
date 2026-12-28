@@ -1246,18 +1246,44 @@ for w in sorted(POW):
 hist=pof+hist
 wr=''.join(f'<input type="radio" name="mwk" id="mw-{w}" class="lr"{" checked" if w==WT else ""}>' for w in range(1,WM+1))
 _wtg=lambda w:"Proj" if w>W and not FIN else "Now" if w==W and (PLW or not POM) else "Final"   # menu tag; the label's tier class follows it (2026-11-18, brief PL-1)
-_WKC={"Proj":"wkf","Now":"wkn","Final":"wkp"}   # future / now / past: styled only in the retro theme (retro/theme.css); Classic and YILM have no rule
+_WKC={"Proj":"wkf","Now":"wkn","Final":"wkp"}   # future / now / past: styled in both Classic (readability.css) and Retro (retro/theme.css)
+_wrow=lambda w:f'<label for="mw-{w}" class="{_WKC[_wtg(w)]}"><span>Week {w}</span><i>{_wtg(w)}</i></label>'
+if WM>REGW:
+    _witems=('<div class="wgrp" aria-hidden="true"><span>Playoffs</span></div>'
+             +''.join(_wrow(w) for w in range(WM,REGW,-1))
+             +'<div class="wgrp wgrp-reg" aria-hidden="true"><span>Regular season</span></div>'
+             +''.join(_wrow(w) for w in range(REGW,0,-1)))
+else:
+    _witems=''.join(_wrow(w) for w in range(WM,0,-1))
 dd=('<details class="dd wdd"><summary>'+''.join(f'<span class="sv wsv-{w}">Week {w}</span>' for w in range(1,WM+1))+
-    '<svg viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>'
-    '<div class="ddm">'+''.join(f'<label for="mw-{w}" class="{_WKC[_wtg(w)]}"><i>{_wtg(w)}</i>Week {w}</label>' for w in range(WM,0,-1))+'</div></details>')
-sec=('<section class="mux" aria-labelledby="muh">'+'<input type="radio" name="lcol" id="lc-p" class="lr" checked><input type="radio" name="lcol" id="lc-t" class="lr"><input type="radio" name="lopt" id="lo-a" class="lr" checked><input type="radio" name="lopt" id="lo-o" class="lr"><input type="radio" name="lview" id="lv-p" class="lr" checked><input type="radio" name="lview" id="lv-s" class="lr"><input type="radio" name="ldet" id="ld-l" class="lr" checked><input type="radio" name="ldet" id="ld-d" class="lr"><input type="radio" name="lrank" id="rk-t" class="lr" checked><input type="radio" name="lrank" id="rk-g" class="lr">'+wr+f'<div class="posh"><b id="muh">Matchups</b><span id="mlive" class="mlive" data-w="{W}" hidden></span>{dd}</div>'+fut+cur+hist+'</section>')
+    '<svg viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>'
+    f'<div class="ddm">{_witems}</div></details>')
+wctl=('<div class="wctl" role="group" aria-label="Week selector">'
+      '<button type="button" class="wstep wprev" aria-label="Previous week"><svg viewBox="0 0 6 10" aria-hidden="true"><path d="M4.8 1.2L1.2 5l3.6 3.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>'
+      f'{dd}'
+      '<button type="button" class="wstep wnext" aria-label="Next week"><svg viewBox="0 0 6 10" aria-hidden="true"><path d="M1.2 1.2L4.8 5 1.2 8.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>'
+      '</div>')
+sec=('<section class="mux" aria-labelledby="muh">'+'<input type="radio" name="lcol" id="lc-p" class="lr" checked><input type="radio" name="lcol" id="lc-t" class="lr"><input type="radio" name="lopt" id="lo-a" class="lr" checked><input type="radio" name="lopt" id="lo-o" class="lr"><input type="radio" name="lview" id="lv-p" class="lr" checked><input type="radio" name="lview" id="lv-s" class="lr"><input type="radio" name="ldet" id="ld-l" class="lr" checked><input type="radio" name="ldet" id="ld-d" class="lr"><input type="radio" name="lrank" id="rk-t" class="lr" checked><input type="radio" name="lrank" id="rk-g" class="lr">'+wr+f'<div class="posh"><b id="muh">Matchups</b><span id="mlive" class="mlive" data-w="{W}" hidden></span>{wctl}</div>'+fut+cur+hist+'</section>')
 # team names in the game boxes: the largest size (up to 16px) that fits each half, re-fitted when a week is shown or the width changes
 sec+=('<script>(function(){function fit(){document.querySelectorAll(".g4 .gn").forEach(function(el){if(!el.clientWidth)return;'
       'if(el.dataset.fw==el.clientWidth)return;el.dataset.fw=el.clientWidth;el.style.fontSize="";var f=parseFloat(getComputedStyle(el).fontSize);'
       'var rg=document.createRange();rg.selectNodeContents(el);while(rg.getBoundingClientRect().width>el.clientWidth-0.5&&f>11){f-=0.5;el.style.fontSize=f+"px"}})}'
       'fit();document.addEventListener("change",function(){requestAnimationFrame(fit)});window.addEventListener("resize",function(){requestAnimationFrame(fit)});'
       'if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){document.querySelectorAll(".g4 .gn").forEach(function(el){el.dataset.fw=""});fit()})})()</script>')
-css+=''.join(f'#mw-{w}:checked~.posh .wsv-{w}{{display:inline}}#mw-{w}:checked~.mwx-{w}{{display:block}}@media (min-width:1100px){{#mw-{w}:checked~.mwx-{w}{{display:grid}}}}#mw-{w}:checked~.posh label[for="mw-{w}"]{{background:var(--chalk);color:var(--ink)}}#mw-{w}:checked~.posh label[for="mw-{w}"] i{{color:inherit}}' for w in range(1,WM+1))
+sec+=('<script>(function(){function sync(){var m=document.querySelector(".pane-mu .mux");if(!m)return;var r=m.querySelector(\'input[name="mwk"]:checked\');if(!r)return;'
+      'var w=+r.id.slice(3),wm=m.querySelectorAll(\'input[name="mwk"]\').length,pv=m.querySelector(".wprev"),nx=m.querySelector(".wnext");'
+      'if(pv){pv.disabled=w<=1;pv.setAttribute("aria-label",w>1?"Previous week, Week "+(w-1):"Previous week")}'
+      'if(nx){nx.disabled=w>=wm;nx.setAttribute("aria-label",w<wm?"Next week, Week "+(w+1):"Next week")}}'
+      'if(!window.__wm1){window.__wm1=1;'
+      'document.addEventListener("click",function(e){var b=e.target&&e.target.closest&&e.target.closest(".pane-mu .wctl .wstep");if(!b||b.disabled)return;'
+      'var m=b.closest(".mux");if(!m)return;var r=m.querySelector(\'input[name="mwk"]:checked\'),wm=m.querySelectorAll(\'input[name="mwk"]\').length;if(!r)return;'
+      'var n=+r.id.slice(3)+(b.classList.contains("wprev")?-1:1);if(n<1||n>wm)return;var dd=m.querySelector(".wdd");if(dd&&dd.open)dd.open=false;'
+      'var t=m.querySelector("#mw-"+n);if(t)t.click()});'
+      'document.addEventListener("change",function(e){if(e.target&&e.target.name==="mwk")sync()});'
+      'document.addEventListener("panebuilt",sync)}'
+      'sync()})()</script>')
+css+=''.join(f'#mw-{w}:checked~.posh .wsv-{w}{{display:inline}}#mw-{w}:checked~.mwx-{w}{{display:block}}@media (min-width:1100px){{#mw-{w}:checked~.mwx-{w}{{display:grid}}}}#mw-{w}:checked~.posh label[for="mw-{w}"]{{background:var(--chalk);color:var(--ink);box-shadow:none}}html:not(.retro) #mw-{w}:checked~.posh label[for="mw-{w}"]{{border-radius:4px}}#mw-{w}:checked~.posh label[for="mw-{w}"] i{{color:inherit}}html:not(.retro) #mw-{w}:checked~.posh label.wkn[for="mw-{w}"] i{{background:var(--ink);color:var(--sky);padding:3px 5px;border-radius:3px}}' for w in range(1,WM+1))
+css+=f'#mw-1:checked~.posh .wprev,#mw-{WM}:checked~.posh .wnext{{pointer-events:none;background:var(--wstep-dis-bg);color:var(--wstep-dis-fg);box-shadow:none;cursor:default}}'
 sec+=fcfit('.mux','__fcfM')
 sec+=fcfit('.mux','__fcfR',':is(.msw>label,.msch .mop>span:first-of-type)')   # FR-2d: the Results switch and list names, the card-name rule (full -> data-ab -> 11px -> data-cf)
 # WP-3: the card's pre-game sim rows leave once a game has started (mstd on the card, from the build (_gst) or from live.js on a

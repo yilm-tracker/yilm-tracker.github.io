@@ -2071,3 +2071,48 @@ html:not(.retro) .wrx .wnm small .wha{display:inline-block;flex:none;width:13.5p
 html:not(.retro) .wrx .wnm small .wha.h{color:#7fdcb6}
 html:not(.retro) .wrx .wnm small .wha.r{color:#b9c1ff}
 @media (min-width:760px){html:not(.retro) .wrx .wnm small .wha{width:14px;font-size:13px}}
+
+/* WM-1: Matchups week selector (Option A) */
+.mux .posh>b{line-height:1;text-box:trim-both cap alphabetic}
+.mux .posh .mlive{margin-right:4px}
+@media (max-width:759.98px){.mux .posh .mlive{order:3;flex:0 0 100%;margin:-4px 0 0;text-align:left;font-size:11.5px;line-height:1.2}}
+.mux .posh .wctl{display:inline-flex;align-items:center;gap:6px;position:relative;flex:none}
+.mux .posh .wctl>.wdd{position:static}
+.mux .posh .wctl .wstep{width:34px;height:34px;padding:0;margin:0;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex:none;line-height:1}
+.mux .posh .wctl .wstep svg{width:6px;height:10px;display:block;flex:none}
+.mux .posh .wctl .wdd summary{height:34px;box-sizing:border-box;padding:0 10px;gap:7px;justify-content:center;align-items:center}
+.mux .posh .wctl .wdd summary svg{margin-left:0}
+.mux .posh .wctl .wdd summary .sv{font-size:14px;line-height:1;letter-spacing:.08em;text-box:trim-both cap alphabetic;font-variant-numeric:tabular-nums}
+.mux .posh .wctl .wdd:not([open]) .ddm{display:none}
+.mux .posh .wctl .wdd[open] .ddm{display:flex;flex-direction:column;gap:2px}
+.mux .posh .wctl .wdd .ddm{left:auto;right:0;top:calc(100% + 6px);width:100%;min-width:170px;box-sizing:border-box}
+.mux .posh .wctl .wdd .ddm .wgrp{display:flex;align-items:center;gap:8px;padding:3px 10px;font-family:var(--display);font-weight:700;font-size:11px;line-height:1;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap;user-select:none;flex:none}
+.mux .posh .wctl .wdd .ddm .wgrp>span{font:inherit;letter-spacing:inherit;color:inherit;line-height:1;text-box:trim-both cap alphabetic}
+.mux .posh .wctl .wdd .ddm .wgrp::after{content:"";flex:1;height:1px}
+.mux .posh .wctl .wdd .ddm .wgrp.wgrp-reg{margin-top:4px;padding-top:9px;border-top:2px solid var(--frame)}
+.mux .posh .wctl .wdd .ddm label{display:flex;align-items:center;justify-content:space-between;gap:10px;height:30px;min-height:30px;box-sizing:border-box;padding:0 10px;font-family:var(--display);font-weight:700;font-size:14px;letter-spacing:.06em;text-transform:uppercase;font-variant-numeric:tabular-nums;flex:none}
+.mux .posh .wctl .wdd .ddm label>span{font:inherit;letter-spacing:inherit;color:inherit;line-height:1;text-box:trim-both cap alphabetic}
+.mux .posh .wctl .wdd .ddm label>i{width:auto;flex:none;text-align:right;line-height:1;text-box:trim-both cap alphabetic;letter-spacing:.08em}
+.mux .posh .wctl .wdd .ddm label.wkf+label.wkn,.mux .posh .wctl .wdd .ddm label.wkn+label.wkp,.mux .posh .wctl .wdd .ddm label.wkf+label.wkp{margin-top:4px}
+.mux .posh .wctl .wstep:disabled{pointer-events:none;background:var(--wstep-dis-bg);color:var(--wstep-dis-fg);box-shadow:none;cursor:default}
+
+html:not(.retro) .mux .posh .mlive{color:var(--text-dim)}
+html:not(.retro) .mux .posh .mlive.on{color:#efd38a}
+html:not(.retro) .mux .posh .wctl{--wstep-dis-bg:var(--deck);--wstep-dis-fg:color-mix(in srgb,var(--text-dim) 65%,var(--deck))}
+html:not(.retro) .mux .posh .wctl .wstep,html:not(.retro) .mux .posh .wctl .wdd summary{background:var(--ink);border:1px solid var(--frame);border-radius:8px;box-shadow:var(--sh-hard);color:var(--chalk)}
+html:not(.retro) .mux .posh .wctl .wstep:disabled{pointer-events:none;background:var(--wstep-dis-bg);color:var(--wstep-dis-fg);box-shadow:none;cursor:default}
+html:not(.retro) .mux .posh .wctl .wdd summary{min-width:94px}
+html:not(.retro) .mux .posh .wctl .wdd summary .sv{color:var(--chalk)}
+html:not(.retro) .mux .posh .wctl .wdd summary svg{color:var(--steel)}
+html:not(.retro) .mux .posh .wctl .wdd .ddm{top:calc(100% + 8px);padding:7px 6px;background:var(--ink);border:2px solid var(--frame)!important;box-shadow:inset 0 0 0 1px var(--line),2px 4px 0 0 var(--frame),0 12px 28px rgba(0,0,0,.65)!important}
+html:not(.retro) .mux .posh .wctl .wdd .ddm .wgrp{color:var(--text-dim)}
+html:not(.retro) .mux .posh .wctl .wdd .ddm .wgrp::after{background:var(--line)}
+html:not(.retro) .mux .posh .wctl .wdd .ddm .wgrp.wgrp-reg{margin-top:6px;padding-top:10px;border-top:1px solid var(--line)}
+html:not(.retro) .mux .posh .wctl .wdd .ddm label{border-radius:4px}
+html:not(.retro) .mux .posh .wctl .wdd .ddm label.wkn{background:var(--row-lt);color:var(--chalk);box-shadow:inset 0 0 0 1px var(--sky)}
+html:not(.retro) .mux .posh .wctl .wdd .ddm label.wkn i{color:var(--sky)}
+html:not(.retro) .mux .posh .wctl .wdd .ddm label.wkf{background:color-mix(in srgb,var(--deck) 72%,var(--ink));color:var(--label)}
+html:not(.retro) .mux .posh .wctl .wdd .ddm label.wkf i{color:var(--text-dim)}
+html:not(.retro) .mux .posh .wctl .wdd .ddm label.wkp{background:transparent;color:var(--text-dim);border-radius:0}
+html:not(.retro) .mux .posh .wctl .wdd .ddm label.wkp+label.wkp{box-shadow:inset 0 1px 0 color-mix(in srgb,var(--line) 42%,transparent)}
+html:not(.retro) .mux .posh .wctl .wdd .ddm label.wkp i{color:var(--steel)}
