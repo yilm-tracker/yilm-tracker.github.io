@@ -1257,6 +1257,7 @@ html:root{--tier-po:var(--accent);--rks:52px}  /* token names aligned with BBP (
 .pane-mu .cr.lu,.pane-po .cr.lu:not(.psr){border-width:0!important;box-shadow:none!important;margin-block:0!important;padding:9px calc(var(--bw) + var(--bg2) + 1px)!important}
 .pane-mu .cr.lu .cv.pjc,.pane-po .cr.lu:not(.psr) .cv.pjc{margin-top:-9px!important;padding-block:1px!important;background:var(--proj-fill)}  /* projection fill runs the full row height; its figures stay where they were (1px inner padding) */
 .pane-mu .cr.lu:not(:has(.sln)) .cv.pjc,.pane-po .cr.lu:not(.psr):not(:has(.sln)) .cv.pjc{margin-bottom:-9px!important}
+.pane-mu .cr.lu:has(.sln) .cv.pjc,.pane-po .cr.lu:not(.psr):has(.sln) .cv.pjc{padding-bottom:0!important}
 .pane-mu .cr.lu .cv .fs.pj,.pane-po .cr.lu:not(.psr) .cv .fs.pj{box-shadow:none!important;background:none!important}
 .pane-mu .cr.lu::after,.pane-po .cr.lu:not(.psr)::after{left:calc(50% - .5px);top:0;bottom:0;width:1px;background:var(--line);z-index:1}
 /* 2026-11-19 (brief NF-4): the line between every two players of a block (was: only where the slot group changes, .lgs, which stays

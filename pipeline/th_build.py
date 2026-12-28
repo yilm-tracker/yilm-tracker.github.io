@@ -319,9 +319,12 @@ def chart(key,title,vals,lo,hi,fmt,ticks,inv=False,ref=None,refl='',dots=None,ze
     g=[]
     for tv in ticks:
         g.append(f'<line class="tgl" x1="{PL}" x2="{VW-PR}" y1="{Y(tv):.1f}" y2="{Y(tv):.1f}"/><text class="tax" x="{PL-6}" y="{Y(tv)+3.5:.1f}" text-anchor="end">{(tickfmt or str)(tv)}</text>')
-    if seeds:  # bye line (2nd) and playoff line (6th)
-        for v,c,lab in ((2,'tqby','Bye'),(6,'tqpo','Playoffs')):
-            g.append(f'<line class="{c}" x1="{PL}" x2="{VW-PR}" y1="{Y(v):.1f}" y2="{Y(v):.1f}"/><text class="{c}t" x="{PL+4}" y="{Y(v)-3:.1f}" text-anchor="start">{lab}</text>')
+    sleg=[]
+    if seeds:
+        slines=([(BYN_,'tqby','tlg-by',f'Top {BYN_} bye')] if BYN_>0 else [])+([(PON_,'tqpo','tlg-po',f'Top {PON_} playoffs')] if PON_>0 else [])
+        for v,c,lc,lab in slines:
+            g.append(f'<line class="{c}" x1="{PL}" x2="{VW-PR}" y1="{Y(v):.1f}" y2="{Y(v):.1f}"/>')
+            sleg.append((lc,lab))
     if zero is not None:g.append(f'<line class="tzero" x1="{PL}" x2="{VW-PR}" y1="{Y(zero):.1f}" y2="{Y(zero):.1f}"/>')
     for k in range(1,G+1):g.append(f'<text class="tax" x="{xs(k):.1f}" y="{VH-4}" text-anchor="middle">{k}</text>')
     if ref:g.append('<path class="tref" d="'+'M'+' L'.join(f'{xs(k):.1f} {Y(v):.1f}' for k,v in enumerate(ref,1))+'"/>')
@@ -336,7 +339,8 @@ def chart(key,title,vals,lo,hi,fmt,ticks,inv=False,ref=None,refl='',dots=None,ze
         g.append(f'<g class="twm twm-{k}"><line class="tcur" x1="{xs(k):.1f}" x2="{xs(k):.1f}" y1="{PT-4}" y2="{VH-PB}"/><circle class="tsel{c}" cx="{xs(k):.1f}" cy="{Y(v):.1f}" r="5.5"/></g>')
     ro=''.join(f'<b class="tro tro-{k}">{(readout or fmt)(k)}</b>' for k in range(1,G+1))
     leg=f'<span class="tleg"><i></i>{refl}</span>' if refl else ''
-    return (f'<div class="tch"><div class="tchh"><span>{title}</span>{leg}{ro}</div>'
+    leg3='<span class="tlg3">'+''.join(f'<span class="{c}"><i></i>{lab}</span>' for c,lab in sleg)+'</span>' if sleg else ''
+    return (f'<div class="tch"><div class="tchh"><span>{title}</span>{leg}{ro}</div>{leg3}'
             f'<svg viewBox="0 0 {VW} {VH}" class="tsvg" role="img" aria-label="{e(title)} by week">{"".join(g)}</svg></div>')
 def odds_chart(s):
     Y=lambda v:VH-PB-(VH-PT-PB)*v/100
@@ -532,7 +536,7 @@ css=PKCSS+(''.join(f'#thx-{i}:checked~.tqpk label[for="thx-{i}"]{{background:var
  '.thx2 .bnl .bnt em.gold{color:#e8c15a;background:rgba(232,193,90,.14)}.thx2 .bnl .bnt em.g{color:var(--win);background:rgba(63,214,155,.12)}.thx2 .bnl .bnt em.b{color:#ff8a9a;background:rgba(255,93,115,.12)}'
  +'.tqnone{padding:10px 0;font-size:12.5px;color:var(--steel)}'
  # trends
- +'.tqsk{position:sticky;top:var(--navh,0px);z-index:5;background:var(--pg,var(--ink));padding-bottom:8px;margin-bottom:2px}.tqwk{display:grid;grid-template-columns:auto repeat('+str(G)+',minmax(0,1fr));align-items:center;gap:4px;padding:8px 0;margin:0 0 8px;background:var(--ink)}'
+ +'.tqsk{position:sticky;top:var(--tnh,102.58px);z-index:5;background:var(--pg,var(--ink));padding-bottom:10px;margin-bottom:2px}.tqwk{display:grid;grid-template-columns:auto repeat('+str(G)+',minmax(0,1fr));align-items:center;gap:4px;padding:8px 0;margin:0 0 8px;background:var(--ink)}'
  # FR-4 (2026-12-17; two rows FR-4c): raised week keys. The look sets --wkk (narrowest key), --wkgx (column gap: the shadow's 6px+ of
  # clear ground), --wkrg (row gap), --wkh (key height below 760px), --wkli (the WEEK label's ink width), --wkly (label cap-centre nudge),
  # --wkpt/--wkpr/--wkpb/--wkpl (strip padding). The WEEK label sits left of the keys, its ink 12px before the first column, its cap centre
@@ -565,7 +569,8 @@ css=PKCSS+(''.join(f'#thx-{i}:checked~.tqpk label[for="thx-{i}"]{{background:var
  +'.trm{display:none;gap:10px}.trm b{font-family:var(--display);font-weight:700;font-size:16px;font-variant-numeric:tabular-nums}.trm b+b{margin-left:10px}.trm b small{font-size:11px;color:var(--steel);margin-left:1px}.trm b.c1{color:var(--chalk)}.trm b.c2{color:#6fc9a4}.trm b.c3{color:#e8c15a}'
  +'.tlg3{display:flex;gap:12px;margin:0 0 4px;font-size:11px;color:var(--steel)}.tlg3 span{display:inline-flex;align-items:center;gap:5px}.tlg3 i{width:14px;height:2px;border-radius:1px;background:currentColor}.tlg3 .c1 i{background:var(--chalk)}.tlg3 .c2 i{background:#6fc9a4}.tlg3 .c3 i{background:#e8c15a}'
  +'.tqby{stroke:#8ec5ff;stroke-width:1;opacity:.55;stroke-dasharray:4 3}.tqpo{stroke:var(--chalk);stroke-width:1;opacity:.4;stroke-dasharray:4 3}'
- +'.tqbyt{font-family:var(--display);font-weight:600;font-size:9px;letter-spacing:.06em;text-transform:uppercase;fill:#8ec5ff;opacity:.8}.tqpot{font-family:var(--display);font-weight:600;font-size:9px;letter-spacing:.06em;text-transform:uppercase;fill:var(--chalk);opacity:.6}'
+ +'.tlg3 .tlg-by i{border:0!important;height:2px;background:repeating-linear-gradient(90deg,#8ec5ff 0 4px,transparent 4px 7px)!important}'
+ +'.tlg3 .tlg-po i{border:0!important;height:2px;background:repeating-linear-gradient(90deg,var(--chalk) 0 4px,transparent 4px 7px)!important}'
  +'.tsvg{cursor:pointer;touch-action:pan-y;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}'
  +'@media (max-width:440px){.trc .trw{display:none}.trc{column-gap:9px;grid-template-columns:26px auto minmax(0,1fr)!important}}.trc>.tqt{justify-self:center}.trc .tro2 b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal!important;line-height:1.15}'
  +'.trc .trw{min-width:5.2em;font-family:var(--display);font-weight:700;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--label);white-space:nowrap}' +'.trc .trs{font-family:var(--display);font-weight:700;font-size:20px;color:var(--chalk);font-variant-numeric:tabular-nums;white-space:pre;min-width:11.7ch}' +'.trc .tro2{display:inline-flex;align-items:center;gap:7px;min-width:0;font-family:var(--body);font-weight:600;font-size:14.5px;letter-spacing:0;text-transform:none;color:var(--chalk)}.trc .tro2 em{font-style:normal;font-family:var(--display);font-weight:700;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--steel)}' +'.trc .tro2 b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.trc .pav{display:block;flex:none;width:24px;height:24px;border-radius:50%;background-color:var(--deck-2);background-position:center;background-size:cover;box-shadow:0 0 0 1px var(--line)}.trc .pav.nl{display:none}' +'.tqt{display:inline-block;border-radius:4px;background:var(--line);color:var(--label);font-family:var(--display);font-weight:700;font-style:normal;line-height:1;vertical-align:middle}' +'.tqt.gold{background:rgba(244,196,81,.16);color:#f4c451;box-shadow:inset 0 0 0 1px rgba(244,196,81,.45)}.tqt.g,.tqt.w{background:var(--win-bg);color:var(--win)}.tqt.b,.tqt.l{background:var(--loss-bg);color:var(--loss)}.tqt.last{box-shadow:inset 0 0 0 1px rgba(255,93,115,.55)}' +'.tqt.tby{background:rgba(255,122,26,.16);color:var(--accent)}.tqt.tpo{background:rgba(142,197,255,.14);color:var(--sky)}' +'.trm small{font-family:var(--body);font-size:10.5px;font-weight:500;color:var(--steel);margin:0 8px 0 4px}.trm small:last-child{margin-right:0}' +'.tline.c4{stroke:var(--steel);stroke-dasharray:4 3}.tsel.c4{fill:var(--steel)}.tline.c5{stroke:#ff8a9a}.tsel.c5{fill:#ff8a9a}.tlg3 .c4 i{background:var(--steel)}.tlg3 .c5 i{background:#ff8a9a}.trm b.c4{color:var(--steel)}' +'.tline.p-qb{stroke:#ff6f9c}.tline.p-rb{stroke:#3fd6b5}.tline.p-wr{stroke:#5cc0ff}.tline.p-te{stroke:#ffa95c}.tsel.p-qb{fill:#ff6f9c}.tsel.p-rb{fill:#3fd6b5}.tsel.p-wr{fill:#5cc0ff}.tsel.p-te{fill:#ffa95c}' +'.tlg3 .p-qb i{background:#ff6f9c}.tlg3 .p-rb i{background:#3fd6b5}.tlg3 .p-wr i{background:#5cc0ff}.tlg3 .p-te i{background:#ffa95c}.trm b.p-qb{color:#ff6f9c}.trm b.p-rb{color:#3fd6b5}.trm b.p-wr{color:#5cc0ff}.trm b.p-te{color:#ffa95c}' +'.tband{stroke:none}.tband.b1{fill:rgba(127,166,255,.34)}.tband.b2{fill:rgba(255,138,61,.42)}.tband.b3{fill:rgba(244,196,81,.55)}.tline.b1{stroke:#7fa6ff}.tline.b2{stroke:#ff8a3d}.tline.b3{stroke:#f4c451}.tsel.b1{fill:#7fa6ff}.tsel.b2{fill:#ff8a3d}.tsel.b3{fill:#f4c451}' +'.tlg3 .b1 i{background:#7fa6ff}.tlg3 .b2 i{background:#ff8a3d}.tlg3 .b3 i{background:#f4c451}.trm b.b1{color:#7fa6ff}.trm b.b2{color:#ff8a3d}.trm b.b3{color:#f4c451}.tlg3 .tref i{background:none;border-top:1.5px dashed var(--steel);height:0}'

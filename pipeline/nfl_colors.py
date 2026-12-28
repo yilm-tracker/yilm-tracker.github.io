@@ -17,4 +17,9 @@ def team_tiles(on):
     """CSS that paints position tiles (.pq carrying a t-TEAM class) in NFL team colours when the selector `on` matches,
     e.g. on='#plc-t:checked~.plb'. Text inside the tile follows the team's contrasting colour."""
     return (''.join(f'{on} .pq.t-{t}{{--pc:{bg};color:{fg}!important}}' for t,(bg,fg) in NFLC.items())
+            +f'{on} .pq.t-FA{{--pc:#3a4254;color:#eef0f4!important}}'
+            +f'{on} .pq[class*=" t-"]{{background:color-mix(in srgb,var(--pc) 75%,#000)}}'
+            +f'{on} .pq:is(.t-CIN,.t-DEN,.t-NO,.t-PIT){{background:var(--pc)}}'
+            +f'{on} .pq[class*=" t-"] .pqi>span{{opacity:1}}'
             +f'{on} .pq[class*=" t-"] .pqi>span,{on} .pq[class*=" t-"] .pqi>b{{color:inherit!important}}')
+

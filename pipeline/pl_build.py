@@ -87,8 +87,8 @@ radios=(''.join(f'<input type="radio" name="plp" id="pl-{p.lower()}" class="lr"{
         +'<input type="radio" name="pls" id="pl-sp" class="lr" checked><input type="radio" name="pls" id="pl-sg" class="lr">'
         +'<input type="radio" name="plcol" id="plc-p" class="lr"><input type="radio" name="plcol" id="plc-t" class="lr" checked>')
 chips=f'<div class="lbc roc plc" role="tablist" aria-label="Position" style="--pln:{len(ORD)}">'+''.join(f'<label for="pl-{p.lower()}">{p}</label>' for p in ORD)+'</div>'
-seg=('<div class="plrow"><div class="pseg plcs" role="group" aria-label="Tile colours"><label for="plc-p">Position</label><label for="plc-t">Team</label></div>'
-     '<div class="pseg plseg" role="group" aria-label="Sort"><label for="pl-sp">Pts</label><label for="pl-sg">/ Gm</label></div></div>')
+seg=('<div class="plrow"><div class="plg"><i class="lt">Colors</i><div class="pseg plcs" role="group" aria-label="Tile colors"><label for="plc-p">Position</label><label for="plc-t">Team</label></div></div>'
+     '<div class="plg"><i class="lt">Sort</i><div class="pseg plseg" role="group" aria-label="Sort"><label for="pl-sp">Pts</label><label for="pl-sg">/ Gm</label></div></div></div>')
 blocks=''.join(f'<div class="plb plb-{p.lower()}" role="tabpanel" aria-label="{NAMES[p]}"><div class="rtop"><b>{NAMES[p]}</b><span><span class="pl-pt">Top {min(TOP,chk[p][0])} by points</span><span class="pl-pg">Top {min(TOP,chk[p][1])} by points per game</span></span></div>'
                f'<div class="rcol"><span>Player</span><span class="ca">Pts</span><span class="cb">/g</span></div><div class="pll">'+''.join(row(o,p) for o in rows_by[p])+'</div></div>' for p in ORD)
 sec=(f'<section class="plx" aria-labelledby="plh">{radios}<div class="posh"><b id="plh">Players</b></div>'
@@ -104,7 +104,11 @@ css=(''.join(f'.plx .plc label[for="pl-{i}"]{{color:{PC[i]};border-color:color-m
  +'#pl-sp:checked~.plb .xa,#pl-sg:checked~.plb .xb{display:none}'
  +'.plx .kb,.plx .pl-pg{display:none}#pl-sg:checked~.plb .kb,#pl-sg:checked~.rsub .pl-pg,#pl-sg:checked~.plb .pl-pg{display:inline}#pl-sg:checked~.plb .ka,#pl-sg:checked~.rsub .pl-pt,#pl-sg:checked~.plb .pl-pt{display:none}'
  +'.plx .plc{display:grid;grid-template-columns:repeat(var(--pln,6),minmax(0,1fr));gap:6px}.plx .plc label{text-align:center;padding-inline:0}'
- +'.plx .plrow{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:10px 0 12px}.plx .plrow .pseg{display:inline-flex;margin:0}'
+ +'.plx .plrow{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 12px;margin:10px 0 12px}'
+ +'.plx .plg{display:inline-flex;align-items:center;gap:8px}'
+ +'.plx .plrow .lt{font-style:normal;font-family:var(--display);font-weight:600;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--text-dim);white-space:nowrap}'
+ +'.plx .plrow .pseg{display:inline-flex;margin:0}'
+ +'@media(max-width:430px){.plx .plg{gap:5px}.plx .plrow .pseg label{padding-inline:8px;font-size:12px}}'
  +team_tiles('#plc-t:checked~.plb')+'.plx .rr2>.pq{box-shadow:inset -1px 0 0 rgba(255,255,255,.08)}'
  +'.plx .rr2{grid-template-columns:minmax(0,1fr) 56px 48px!important}'
  +'@media(max-width:429px){.plx .nmx.lg .fn,.plx .dc{display:none}.plx .nmx.lg .fi{display:inline}}'
