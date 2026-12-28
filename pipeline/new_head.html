@@ -790,8 +790,8 @@ CMP_CSS
 .hmx .sxr{grid-template-columns:78px repeat(var(--n),minmax(0,1fr)) 38px}
 .hm.r1,.hm.r2{background:rgba(63,214,155,.30)!important;color:#c9f5e2!important}
 .hm.r3{background:rgba(63,214,155,.16)!important;color:#9fe3c6!important}
-.hm.r8{background:rgba(255,93,115,.12)!important;color:#f2a3ad!important}
-.hm.r9,.hm.r10{background:rgba(255,93,115,.24)!important;color:#ffc5cc!important}
+.hm.hm-b3{background:rgba(255,93,115,.12)!important;color:#f2a3ad!important}
+.hm.hm-b2,.hm.hm-last{background:rgba(255,93,115,.24)!important;color:#ffc5cc!important}
 .sxm .sxr>span.hav{background:none;color:var(--chalk);font-weight:700}
 .bym .sxr{grid-template-columns:78px repeat(var(--n),minmax(0,1fr))}
 .bx.b0{color:var(--text-dim)!important}
@@ -1112,109 +1112,42 @@ RO_CSS
   <div class="hint"></div>
   <div class="board" id="list"></div>
   <div class="glw"><span>Glossary</span><div class="pseg glc" role="group" aria-label="Glossary"><label for="gl-h">Hide</label><label for="gl-s">Show</label></div></div>
-  <div class="key">
-    <div><b>Tap a team</b> for weekly results and the remaining schedule.</div>
-    <div><b>Mode: H2H / Median</b> standings by head-to-head record, or with the median win added (an extra win for the week's top-five scorers). <b>Detail: Dumb / Nerd</b> Dumb keeps each team to its seed, record, streak, standings range and the PF and PA lines; Nerd adds the rest of the stat lines and the season chart.</div>
-    <div><b>Season chart</b> one column per regular-season week. The bar is the team's score (green win, red loss) and the white tick is the opponent's score. When the opponent had the week's highest score its tick is gold with a white frame, and for the week's lowest burgundy with a white frame, matching the #1 and #10 tiles. <b>RANK</b> is where the team's score finished that week out of 10 (#1 gold, 2–3 green, 8–9 red, #10 red with an outline). <b>OPP</b> is where the opponent's score finished, in the same colours (so green there means your opponent scored well). Dashed columns are weeks still to play. <b>W / L chip</b> is the current streak.</div>
-    <div><b>PF and PA bars</b> 10 segments, one per league rank: #1 fills all 10, #10 fills 1. Green ranks 1–3, red 8–10, grey otherwise (for PA, #1 is the most points against). <b>Luck bar</b> runs from a centre line: right is lucky, left is unlucky.</div>
-    <div><b>Hi / Lo / Avg</b> highest, lowest and average standings position after each week so far.</div>
-    <div><b>Rank chips</b> league rank for each stat. Ranks 1–3 green, 8–10 red, T = tied. PF and PA #1 = most points. Opp rk #1 = hardest schedule. All-play #1 = most all-play wins. Luck #1 = luckiest.</div>
-    <div><b>Opp rk</b> average rank of your opponent's score within that week's 10 scores. 1 means you faced the week's top score; 10 means the lowest.</div>
-    <div><b>All-play</b> record if you played all 9 teams every week. It measures how well you scored, with your schedule taken out.</div>
-    <div><b>Luck</b> actual wins minus expected wins (shown as <b>xW</b>). Expected wins = all-play win % × games played. Example: 44-10 all-play is 81.5%, × 6 games = 4.89 expected wins; with 6 actual wins, luck is +1.11.</div>
-    <div><b>Dropped pts per wk</b> the points dropped each week, split by position. Each time a bench player should have started, the gap between him and the starter he replaces (same position, or RB/WR/TE through the flex) is credited to the bench player's position. K and DEF are left out (teams rarely roster a second one), so the four can add up to slightly less than the total. The tile under each figure is the league rank, 1 = fewest dropped.</div>
-    <div><b>Tot Eff</b> total (whole-lineup) efficiency: actual points as a share of the best possible lineup each week (Max PF, using everyone on the roster including the bench). <b>/wk</b> is the average points per week dropped (left on the bench). The bar has 10 segments, one per league rank: #1 (most efficient) fills all 10.</div>
-    <div><b>Could have</b> <b>Won</b>: matches you could have won if you played your optimal lineup. <b>Lost</b>: matches you could have lost if your opponent played their optimal lineup.</div>
-    <div><b>Median scoring</b> adds a win each week for a top-5 score and a loss otherwise. Ties broken by PF.</div>
-  </div>
+  GL_ST
   </div>
   <div class="pane pane-lb">
   LB_SECTION
   <div class="glw"><span>Glossary</span><div class="pseg glc" role="group" aria-label="Glossary"><label for="gl-h">Hide</label><label for="gl-s">Show</label></div></div>
-  <div class="key">
-    <div><b>Leaderboard</b> pick a stat to rank all 10 teams by it. Same rank colours as elsewhere.</div>
-    <div><b>Rank chips</b> league rank for each stat. Ranks 1–3 green, 8–10 red, T = tied. PF and PA #1 = most points. Opp rk #1 = hardest schedule. All-play #1 = most all-play wins. Luck #1 = luckiest.</div>
-    <div><b>Opp rk</b> average rank of your opponent's score within that week's 10 scores. 1 means you faced the week's top score; 10 means the lowest.</div>
-    <div><b>All-play</b> record if you played all 9 teams every week. It measures how well you scored, with your schedule taken out.</div>
-    <div><b>Luck</b> actual wins minus expected wins (shown as <b>xW</b>). Expected wins = all-play win % × games played. Example: 44-10 all-play is 81.5%, × 6 games = 4.89 expected wins; with 6 actual wins, luck is +1.11.</div>
-    <div><b>Dropped pts per wk</b> the points dropped each week, split by position. Each time a bench player should have started, the gap between him and the starter he replaces (same position, or RB/WR/TE through the flex) is credited to the bench player's position. K and DEF are left out (teams rarely roster a second one), so the four can add up to slightly less than the total. The tile under each figure is the league rank, 1 = fewest dropped.</div>
-    <div><b>Tot Eff</b> total (whole-lineup) efficiency: actual points as a share of the best possible lineup each week (Max PF, using everyone on the roster including the bench). <b>/wk</b> is the average points per week dropped (left on the bench). The bar has 10 segments, one per league rank: #1 (most efficient) fills all 10.</div>
-  </div>
+  GL_LB
   </div>
   <div class="pane pane-ro">
   RO_SECTION
   <div class="glw"><span>Glossary</span><div class="pseg glc" role="group" aria-label="Glossary"><label for="gl-h">Hide</label><label for="gl-s">Show</label></div></div>
-  <div class="key">
-    <div><b>Rosters</b> current Sleeper rosters. <b>By position</b> groups them, with injured reserve and taxi squad listed separately; <b>By points</b> lists every player from most to fewest points so you can see where a team's strength sits. <b>No QBs</b> drops quarterbacks; <b>Pts/g</b> sorts by points per game played instead of season total, so a player who missed games isn't buried, and the tile switches to his rank by points per game (ranked against every NFL player at the position with 3+ games; players with fewer games are slotted into that list). The coloured tile is the player's rank among every NFL player at that position by season points in this league's scoring (RB5 = fifth-most RB points); tied players share a rank. <b>Pts</b> season total, <b>/g</b> per game played. Bye week in blue if it is this week, dimmed once it has passed. The small badge is the player's NFL team in its colours; a red cross marks a player in an IR slot. The number after the name is age in years (from date of birth), coloured green for under 27, amber for 27–30 and red for 31 and over; each position heading shows the group's average age in the same colours.</div>
-  </div>
+  GL_RO
   </div>
   <div class="pane pane-mu">
   MU_SECTION
   <div class="glw"><span>Glossary</span><div class="pseg glc" role="group" aria-label="Glossary"><label for="gl-h">Hide</label><label for="gl-s">Show</label></div></div>
-  <div class="key">
-    <div><b>Matchups</b> one option per game this week. <b>Lineups</b> shows each team's Sleeper starters slot by slot (QB, RB, RB, WR, WR, TE, flex, K, DEF), then active bench players: a shaded box marks a final score (green = beat the projection, red = fell short), grey = Sleeper's projection in this league's scoring; vs = home game, @ = away. <b>Projected</b> = points scored plus projections for players still to play. Q / D / O = questionable, doubtful, out. Stat lines: <b>PA</b> pass yards-TD(-INT), <b>RU</b> carries-yards(-TD), <b>REC</b> catches-yards(-TD); defenses <b>SK</b> sacks, <b>TO</b> takeaways (INT + fumble recoveries), <b>PA</b> points allowed. A small red <b>FL</b> flag under the position tile = lost fumble (2FL = two). <b>FK</b> (grey) = fumble the offense kept: no points lost. <b>Pts / Gm</b> switches the number on the position tile between the season points rank and the points-per-game rank (players with 3+ games). <b>Lean / Detailed</b>: Detailed adds a panel under each player who has played. Traditional lines are tied with dashes, e.g. <b>RUSH</b> 7CAR-73YD-1TD, <b>PASS</b> 23/29CMP-195YD-3TD-1INT, <b>REC</b> 5/6TGT-27YD (catches/targets); extras follow after a dot (sacks taken, average, longest). Kickers: XP and field goals by distance (20s, 30s, 40s, 50+ made/attempted); defenses: plays made and points/yards allowed; fumbles lost or kept; <b>PTS</b> = where the player's points came from in this league's scoring.</div>
-    <div><b>Slate</b> groups starters by kickoff window: slate points (projected) and the running total. <b>Needs over proj</b> = going into that slate, how many points the trailing team's starters from that slate on had to score above their projections to catch up, assuming the leader's hit theirs (earlier slates count actual scores; live players the higher of actual and projection). Filled in for finished slates and the next one to play; later slates stay blank until their turn.</div>
-    <div><b>Home</b> / <b>Road</b> strips on the inner edge of each lineup row mark a home or road game; <b>Home · Road</b> in the matchup box counts each team's starters at home and on the road this week (starters on bye are left out).</div>
-    <div><b>All-play</b> record if you played all 9 teams every week. It measures how well you scored, with your schedule taken out.</div>
-    <div><b>Luck</b> actual wins minus expected wins (shown as <b>xW</b>). Expected wins = all-play win % × games played. Example: 44-10 all-play is 81.5%, × 6 games = 4.89 expected wins; with 6 actual wins, luck is +1.11.</div>
-  </div>
+  GL_MU
   </div>
   <div class="pane pane-th">
   TH_SECTION
   <div class="glw"><span>Glossary</span><div class="pseg glc" role="group" aria-label="Glossary"><label for="gl-h">Hide</label><label for="gl-s">Show</label></div></div>
-  <div class="key">
-    <div><b>Team Hub</b> one team at a time, in two views. <b>Data</b>: the team's row from every league table: odds, season numbers with league rank (1st = best; for Left on bench, 1st = fewest), points per start by position (bar = share of the league best), weekly score rank, star dependence, age, dropped points, margins, home / road and bye exposure. Same figures as the Stats tab.</div>
-    <div><b>Trends</b> one chart per measure, week by week. Tap a week number, or tap / drag along any chart, to move every chart to that week; the figure at the top right of each chart is that week's value. Dashed lines marked BYE and PLAYOFFS are the last bye seed and the last playoff seed.</div>
-    <div><b>Week card</b> the selected week's result: W or L, the team's score against the opponent's, and the opponent.</div>
-    <div><b>Points scored</b> the team's score each week. Dot colour is the result (green win, red loss); the dashed line is the league median score that week, so dots above it beat half the league.</div>
-    <div><b>Weekly score rank</b> where the team's score finished among all teams that week (1st = the week's highest score).</div>
-    <div><b>Standings</b> the team's seed after each week (wins, then points for), 1st at the top.</div>
-    <div><b>Power rank vs seed</b> two lines. <b>Power</b> ranks teams on how often they would have won if they played everyone every week: 60% from the season so far, 40% from the last three weeks. <b>Seed</b> is the actual standings. Power above seed means the team has played better than its record; below means the record flatters it.</div>
-    <div><b>Points-for and against rank</b> two lines. <b>PF</b> is the rank of the team's total points scored to date (1st = most). <b>PA</b> is the rank of total points scored against it (1st = most against, the toughest luck of the schedule).</div>
-    <div><b>All-play win %</b> the share of games the team would have won to date if it played every other team every week.</div>
-    <div><b>Luck · wins minus expected</b> actual wins minus expected wins (each week's expected win = the share of the league the team outscored that week). Above zero (green) the schedule has helped; below zero (red) it has hurt.</div>
-    <div><b>Projected vs actual</b> two lines: <b>Actual</b> points and the <b>Projected</b> total of the starting lineup before kickoff (Sleeper). The readout shows the difference.</div>
-    <div><b>Lineup efficiency</b> points from the players started as a share of the best possible lineup from the same roster that week. 100% = the best lineup was started; the dashed line is the league average.</div>
-    <div><b>Position strength</b> one line per position: the team's points from starters at that position minus the league average for that position that week. Above zero = an edge at that position.</div>
-    <div><b>Playoff odds</b> three nested bands from the season simulation as of each week (named in the legend): the lowest band is the chance of the #1 seed, the middle band a bye, the top band the playoffs; the blank space above is the chance of missing them. Past weeks re-run the simulation with only the scores known then (early-season averages pulled toward the league average); the latest week matches Stats &gt; Odds.</div>
-    <div><b>Projected finish</b> the average finishing seed across the simulations as of each week, 1st at the top.</div>
-  </div>
+  GL_TH
   </div>
   <div class="pane pane-po">
   PO_SECTION
   <div class="glw"><span>Glossary</span><div class="pseg glc" role="group" aria-label="Glossary"><label for="gl-h">Hide</label><label for="gl-s">Show</label></div></div>
-  <div class="key">
-    <div><b>Home</b> / <b>Road</b> strips on the inner edge of each playoff lineup row mark a home or road game; <b>Home · Road</b> in the matchup box counts each team's set-lineup starters at home and on the road.</div>
-    <div><b>Playoffs</b> the top 6 by record (then points for) make it; seeds 1 and 2 get byes. Week 15: 3 v 6 and 4 v 5. Week 16: 1 plays the 4/5 winner, 2 plays the 3/6 winner (a fixed bracket, Sleeper's default). Week 17 is the final. Later rounds use the projected winner of each game, marked <b>proj.</b>; tap any game to open it.</div>
-    <div><b>Projections</b> each team's best legal lineup (QB, 2 RB, 2 WR, TE, flex, K, DEF) from its current roster, leaving out IR and taxi. Player projections are Sleeper's for that week, scored with league settings. <b>Win chance</b> compares the two projected totals with a spread scaled to their size, the same way as the in-season odds.</div>
-    <div><b>Custom</b> pick team A, team B and a playoff week to see that game.</div>
-  </div>
+  GL_PO
   </div>
   <div class="pane pane-cm">
   CMP_SECTION
   <div class="glw"><span>Glossary</span><div class="pseg glc" role="group" aria-label="Glossary"><label for="gl-h">Hide</label><label for="gl-s">Show</label></div></div>
-  <div class="key">
-    <div><b>Compare</b> pick team <b>A</b> and team <b>B</b> from the two menus, then a topic. Throughout, the better value is in white and team A is on the left. <b>Overview</b>: season stats and any meeting this season. <b>Scoring</b>: both teams' weekly scores on one chart, consistency (Swing = standard deviation of weekly scores; lower is steadier), and <b>Schedule swap</b>: each team's record if its weekly scores had faced the other team's opponents. <b>Positions</b>: points per start, each team's best-ranked player, and how many startable players (top 12 QB, TE, K, DEF; top 24 RB, WR). <b>Players</b>: players paired off from best to worst at each position, points down the middle; <b>Pts / Pts/g</b> switches season total and points per game; with Pts/g the rank tiles show points-per-game ranks (against NFL players at the position with 3+ games). Taxi squad is left out; a red cross marks IR; the number after each name is the player's age (shaded by band: under 27, 27–30, 31+). <b>Depth</b>: bench points per week (rostered players not started), roster totals and how many players average 10+ per game. <b>Schedule</b>: remaining opponents' average seed and PF, games against the top 3, and players lost to NFL byes, then week by week. <b>Dynasty</b>: average age of QB, RB, WR and TE (plain and weighted by points) and rookie picks owned for 2027–2029 (number = round; blue outline = acquired from another team). <b>Trades</b>: trades each team has made and any trades between the two, with points the players have scored since.</div>
-  </div>
+  GL_CM
   </div>
   <div class="pane pane-sx">
   SX_SECTION
   <div class="glw"><span>Glossary</span><div class="pseg glc" role="group" aria-label="Glossary"><label for="gl-h">Hide</label><label for="gl-s">Show</label></div></div>
-  <div class="key">
-    <div><b>Home / Road</b> starters playing at home or on the road, Weeks so far (starters on bye left out). <b>Record by lineup lean</b> = results in games where more of a team's starters were at home, or more on the road. <b>Points per start</b> and <b>Against projection</b> compare the same starts at home and on the road; the small figures are the number of home · road starts. Brighter figure = the higher of the two; <b>Diff</b> = home minus road.</div>
-    <div><b>Points by position</b> average points per player started at each position (season total ÷ number of starts), so using the flex on an RB or WR doesn't inflate that position. Starts with no game (a player started on his bye week, or inactive) are left out of Per start, since they say nothing about the player; they still count in Per week and Total. <b>Per week</b> is the season total ÷ games played and <b>Total</b> is the season total; both include flex starts. League rank underneath: #1 gold, 2–3 green, 8–9 red, #10 red with an outline, T = tied.
-    <div><b>Odds</b> each remaining game (Weeks 7–14) is simulated 20,000 times. A team's weekly score is drawn from its season average blended 65/35 with the league average, with a spread from its own and the league's week-to-week swing. Seeds go by wins, then points for. The 10 small bars under each name are its chance of finishing in seeds 1 to 10 (brighter = more likely; blue = playoff seeds). <b>Proj W</b> is average final wins.</div>
-    <div><b>Schedules</b> each row is a team's real weekly scores played against the column team's schedule (if that schedule meets the row team, it faces the column team's score instead). The white square is the actual record; green = more wins with that schedule, red = fewer. Columns: RR Team Ram Rod, BP Bill's Block Party, HH Homer's Heroes, MA Mandingoes, RI Team RIPMFL, CT Cheating is Trying, CV Convicts, NF Nuts in the Face, AP Reverse Apache Master, ML Murphy's Law. <b>Luck</b> = actual wins minus the average across all 10 schedules.</div>
-    <div><b>Trades</b> total points scored by the players each side received, from the first Sunday after the trade through the latest completed week, whether or not they were started. Picks and FAAB are listed but not scored. Brighter side = more points so far.</div>
-    <div><b>Lineups</b> the biggest single cases of a bench player outscoring the starter he could have replaced (same position, or RB/WR/TE through the flex). <b>Cost the win</b> = that swap alone would have flipped a loss. <b>Winnable</b> = losses where the best possible lineup from the roster would have beaten the opponent's actual score.</div>
-    <div><b>Projections</b> starters' points minus Sleeper's projections. <b>Beat</b> = weeks the lineup beat its projection. Players need 3+ starts; K and DEF excluded.</div>
-    <div><b>Margins</b> record in games decided by under 10 points (close) and by 30 or more (blowout); <b>Avg</b> = average margin of victory or defeat.</div>
-    <div><b>Consistency</b> how much a team's weekly score moves around, steadiest first. <b>±</b> = spread: the standard deviation of its weekly scores (about two weeks in three land within avg ± spread). <b>%</b> = swing: spread ÷ average, so high- and low-scoring teams compare fairly; green = 3 steadiest, red = 3 swingiest. In the strip, left to right is weekly points on the scale shown above it. Each <b>dot</b> is one week (green = won, red = lost); the <b>white line</b> is the average; the <b>shaded box</b> runs from avg − spread to avg + spread; dots outside the box are unusual weeks. <b>Avg / Low / High</b> = average, lowest and highest weekly score, each with its league rank (#1 gold, top 3 green, bottom 3 red; for Low, #1 = the highest floor). <b>Top-3 / Bot-3</b> = weeks the score ranked among the league's three highest / three lowest.</div>
-    <div><b>Stars</b> share of the team's season points (scored by starters) that came from its single top scorer (white) and its next two (grey).</div>
-    <div><b>Age</b> share of starters' season points by each player's current age: 25 and under, 26–29, 30+; DEF has no age.</div>
-    <div><b>Ranks</b> where each team's score ranked among all 10 that week (1 = highest), green for top 3, red for bottom 3; sorted by average.</div>
-    <div><b>Byes</b> number of core starters (top QB, 2 RB, 3 WR, TE, K and DEF by season points on the current roster) on bye in each remaining regular-season week.</div>
-  </div>
+  GL_SX
   </div>
   </div>
 </div>

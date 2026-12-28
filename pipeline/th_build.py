@@ -21,6 +21,7 @@ def crank(vals,t,low=False):
     v=vals[t];return 1+sum(1 for x in vals.values() if (x<v-1e-9 if low else x>v+1e-9))
 def rk(r,low_good=False):return f'<em class="tqr {tone(r)}">{ordn(r)}</em>'
 def sg(x,d=1):t=0.5*10**-d;return ('+' if x>=t else '−' if x<=-t else '')+f'{abs(x):.{d}f}' if abs(x)>=t else f'{0:.{d}f}'
+def _hmc(r,n):return ' hm-last' if r==n else ' hm-b2' if r==n-1 else ' hm-b3' if r==n-2 else ''
 # ---------------------------------------------------------------- week-by-week series (all teams)
 SC={t:{x[0]:x[2] for x in WK[t]} for t in TEAMS}
 OPP={t:{x[0]:FS.get(x[1],x[1]) for x in WK[t]} for t in TEAMS}
@@ -120,7 +121,7 @@ def rec_view(t):
     R=SB.RC
     if not R or t not in R['byteam']:return ''
     b=R['byteam'][t];n=b['n'];yr=SB._rcyr() if R['done'] else ''
-    o=[sec('Franchise records',(f'Complete seasons {yr} · ' if yr else '')+(f'weeks through {R["cy"]} Wk {R["cg"]}' if R['cy'] else 'regular season'))]
+    o=[sec('Franchise records',(f'Complete regular seasons {yr} · ' if yr else '')+(f'weeks through {R["cy"]} Wk {R["cg"]}' if R['cy'] else 'regular season'))]
     def sv(k,lab):return kpi(lab,f'{b[k]["tot"]:,.2f}',None,f'<span class="tqkn">{b[k]["year"]}{_std(b[k]["rank"],"lo" if k in ("pflo","palo") else "hi")}</span>')
     def s1(k,lab):   # one complete season: its standing in the high list, else the low list
         x=b[k];sd=_std(x['rank'],'s1hi') or _std(x.get('orank'),'s1lo')
@@ -180,7 +181,7 @@ def data_view(t):
                f'<b class="tqv">{v:.2f}</b>{rk(r)}</div>')
     o.append('<div class="tqsec tqsec-pos">'+sec('Points per start','By position · bar = share of the league best')+f'<div class="tqpos">{rows}</div></div>')
     # weekly score rank row + results
-    cells=''.join(f'<span class="hm r{r}">{r}</span>' for r in HES[t]);hd=''.join(f'<span>W{w}</span>' for w in range(1,G+1))
+    cells=''.join(f'<span class="hm r{r}{_hmc(r,N)}">{r}</span>' for r in HES[t]);hd=''.join(f'<span>W{w}</span>' for w in range(1,G+1))
     res=''.join(f'<span class="tqwl {r_.lower()}">{r_}</span>' for r_ in SER[t]['res'])
     o.append('<div class="tqsec tqsec-wk tqsec-full">'+sec('Weekly score rank','1 = highest score that week')
              +f'<div class="sxm hmx tqgrid" style="--n:{G}"><div class="sxr sxhd"><span></span>{hd}<span>Avg</span></div>'
@@ -206,14 +207,17 @@ def data_view(t):
     # TD reliance (2026-11-30, brief NS-1): share of starters' points from touchdowns
     if SB.TD:o.append(td_view(t))
     # age
-    p_=YOS[t]['pct'];yr={u:YOS[u]['pct'][0] for u in TEAMS}
-    o.append('<div class="tqsec tqsec-age">'+sec('Production by age','Share of starters\' points by player age '+('at season end' if _dt_os.environ.get('DT_PAST')=='1' else 'today'))
-             +'<div class="ylg"><span class="ay">25 and under</span><span class="ap">26–29</span><span class="ao">30+</span><span class="ad">DEF</span></div>'
+    p_=YOS[t]['pct'];yr={u:YOS[u]['pct'][0] for u in TEAMS};has_def='DEF' in ORD
+    age_sub='Share of starters\' points by player age '+('at season end' if _dt_os.environ.get('DT_PAST')=='1' else 'today')+(' · grey bar = DEF, not in age %' if has_def else '')
+    age_leg='<div class="ylg"><span class="ay">25 and under</span><span class="ap">26–29</span><span class="ao">30+</span>'+('<span class="ad">DEF</span>' if has_def else '')+'</div>'
+    o.append('<div class="tqsec tqsec-age">'+sec('Production by age',age_sub)
+             +age_leg
              +f'<div class="stb tqstb"><div class="stt"><span><b class="ay">{p_[0]:.0f}%</b> · <b class="ap">{p_[1]:.0f}%</b> · <b class="ao">{p_[2]:.0f}%</b></span><span>youth share {rk(crank(yr,t))}</span></div>'
              +f'<div class="bar ybar"><i class="y0" style="width:{p_[0]:.2f}%"></i><i class="y1" style="width:{p_[1]:.2f}%"></i><i class="y2" style="width:{p_[2]:.2f}%"></i><i class="y3" style="width:{p_[3]:.2f}%"></i></div></div></div>')
     # lineups: dropped points by position
     dmax=max(max(v for v,p in zip(DP[u],ORD) if p not in ('K','DEF')) for u in TEAMS) or 1
-    o.append('<div class="tqsec tqsec-dp">'+sec('Dropped points','Per week: bench points that should have started, by position')
+    dp_sub='Per week: bench points that should have started, by position'+(' · K and DEF excluded' if has_def else '')
+    o.append('<div class="tqsec tqsec-dp">'+sec('Dropped points',dp_sub)
              +'<div class="tqdp">'+''.join(f'<div><i class="pz p-{p.lower()}">{p}</i><b class="tqv{" z" if DP[t][i]<0.005 else ""}">{DP[t][i]:.2f}</b>{(lambda r,tie:f'<i class="ch tqdr {tone(r)}"><span class="ct">{"T" if tie else ""}{r}</span></i>')(crank({u:DP[u][i] for u in TEAMS},t,True),sum(1 for u in TEAMS if u!=t and abs(DP[u][i]-DP[t][i])<1e-9)>0)}<span class="tqmini"><i class="p-{p.lower()}" style="height:{100*DP[t][i]/dmax:.1f}%"></i></span></div>' for i,p in enumerate(ORD) if p not in ('K','DEF'))+'</div></div>')
     # perfect-lineup record and could-have games (2026-11-10): weekly Max PF, the Standings card's Could have
     pf_=SB.PFX[t];cx=SB.CHX[t]
@@ -233,8 +237,8 @@ def data_view(t):
          '<div class="tqkg tq3">'+kpi('Close games',f'{c["close"][0]}-{c["close"][1]}')+kpi('Blowouts',f'{c["blow"][0]}-{c["blow"][1]}')+kpi('Avg margin',f'<span class="{"up" if c["avgm"]>=0.005 else "dn" if c["avgm"]<=-0.005 else ""}">{sg(c["avgm"],2)}</span>',crank(am,t))+'</div>']
     cg=SB.CGM[t]
     if cg:
-        mgo.append(SB.table([('Close games',''),('Score','96px'),('Margin','50px')],[[f'<span class="tqgn"><small>Wk {g["w"]}</small><i class="wl {"w" if g["win"] else "l"}">{"W" if g["win"] else "L"}</i>{e(g["opp"])}</span>',
-                   f'<span class="sxv">{g["me"]:.2f}–{g["them"]:.2f}</span>',f'<span class="sxv b">{g["m"]:.2f}</span>'] for g in cg],'tqcg'))
+        mgo.append(SB.table([('Close games',''),('Score','92px'),('Margin','54px')],[[f'<span class="tqgn"><small>Wk {g["w"]}</small><i class="wl {"w" if g["win"] else "l"}">{"W" if g["win"] else "L"}</i>{e(g["opp"])}</span>',
+                   f'<span class="sxv">{g["me"]:.2f}–{g["them"]:.2f}</span>',f'<span class="sxv b">{sg(g["m"] if g["win"] else -g["m"],2)}</span>'] for g in cg],'tqcg'))
     else:mgo.append('<div class="tqnone">No games decided by 10 points or less</div>')
     o.append('<div class="tqsec tqsec-mg">'+''.join(mgo)+'</div>')
     # prime-time sweat (2026-11-10)
@@ -511,7 +515,7 @@ css=PKCSS+(''.join(f'#thx-{i}:checked~.tqpk label[for="thx-{i}"]{{background:var
  +'.tqgrid.sxm .sxr{grid-template-columns:58px repeat(var(--n),minmax(0,1fr)) 38px}.tqgrid.bym .sxr{grid-template-columns:58px repeat(var(--n),minmax(0,1fr))}'
  +'.tqgrid .mxn{font-size:12px;color:var(--steel)}'
  +'.tqgrid .sxr>span.tqwl{background:none!important;height:18px!important;font-size:12px!important}.tqwl.w{color:var(--win)!important}.tqwl.l{color:var(--loss)!important}'
- +'.hm.r1{box-shadow:inset 0 0 0 1.5px #e8c15a}.hm.r10{box-shadow:inset 0 0 0 1.5px rgba(255,93,115,.85)}'
+ +'.hm.r1{box-shadow:inset 0 0 0 1.5px #e8c15a}.hm.hm-last{box-shadow:inset 0 0 0 1.5px rgba(255,93,115,.85)}'
  +'.tqstb .stt{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;color:var(--steel);margin-bottom:8px}.tqstb .stt b{font-family:var(--display);font-size:16px;color:var(--chalk)}'
  +'.tqstb .stt b.ay{color:#6fc9a4}.tqstb .stt b.ap{color:#e2c27a}.tqstb .stt b.ao{color:#e58f9c}'
  # dropped

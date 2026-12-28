@@ -141,7 +141,7 @@ for w in range(1,19):
                    'faab':[{'amount':x['amount'],'sender':x['sender'],'receiver':x['receiver']} for x in t.get('waiver_budget') or []]})
         for pid in (t.get('adds') or {}):
             p=PL.get(pid) or {};nm=p.get('full_name') or f"{p.get('first_name','')} {p.get('last_name','')}".strip() or pid
-            txp[pid]=[nm,p.get('position'),p.get('team')]
+            txp[pid]=[nm,p.get('position'),p.get('team') or 'FA']
 W_('cmp_extra.json',{'rounds':LG['settings'].get('draft_rounds',4),'rn':{str(k):v for k,v in RN.items()},
    'tp':[[p['season'],p['round'],p['roster_id'],p['owner_id']] for p in C[f'{L}/traded_picks']],
    'tx':tx,'txp':txp,'txw':{pid:[] for pid in txp},'bench':{RN[r]:[] for r in RN},'age':{}})

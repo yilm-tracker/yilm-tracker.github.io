@@ -262,7 +262,10 @@ def m_stars():
 # ---------- 8 Youth
 YO=D.youth()
 def m_youth():
-    o=[head('Production by age','Share of starters\' points by player age '+('at season end' if _dt_os.environ.get('DT_PAST')=='1' else 'today')),'<div class="ylg"><span class="ay">25 and under</span><span class="ap">26–29</span><span class="ao">30+</span><span class="ad">DEF</span></div>']
+    has_def='DEF' in (lg.POS if 'lg' in globals() else ('QB','RB','WR','TE','K','DEF'))
+    sub='Share of starters\' points by player age '+('at season end' if _dt_os.environ.get('DT_PAST')=='1' else 'today')+(' · grey bar = DEF, not in age %' if has_def else '')
+    lgd='<div class="ylg"><span class="ay">25 and under</span><span class="ap">26–29</span><span class="ao">30+</span>'+('<span class="ad">DEF</span>' if has_def else '')+'</div>'
+    o=[head('Production by age',sub),lgd]
     for t in sorted(TEAMS,key=lambda t:-YO[t]['pct'][0]):
         p=YO[t]['pct']
         o.append(f'<div class="stb"><div class="stt">{nm(t)}<span><b class="ay">{p[0]:.0f}%</b> · <b class="ap">{p[1]:.0f}%</b> · <b class="ao">{p[2]:.0f}%</b></span></div>'
@@ -270,11 +273,13 @@ def m_youth():
     return ''.join(o)
 # ---------- 9 Ranks heatmap
 HE=D.heat()
+def _hmc(r,n):return ' hm-last' if r==n else ' hm-b2' if r==n-1 else ' hm-b3' if r==n-2 else ''
 def m_heat():
+    n=len(TEAMS)
     hd='<span></span>'+''.join(f'<span>W{w}</span>' for w in range(1,G+1))+'<span>Avg</span>'
     rows=[]
     for t in sorted(TEAMS,key=lambda t:sum(HE[t])):
-        cells=''.join(f'<span class="hm r{r}">{r}</span>' for r in HE[t])
+        cells=''.join(f'<span class="hm r{r}{_hmc(r,n)}">{r}</span>' for r in HE[t])
         rows.append(f'<div class="sxr">{mxn(t)}{cells}<span class="hav">{sum(HE[t])/G:.1f}</span></div>')
     return head('Weekly score rank','1 = highest score that week')+f'<div class="sxm hmx" style="--n:{G}"><div class="sxr sxhd">{hd}</div>{"".join(rows)}</div>'
 # ---------- 10 Byes
@@ -629,7 +634,7 @@ def build():
       '.bnl .bop{font-size:11.5px;font-weight:500;color:var(--steel)}.bnl .bop em{font-style:normal;font-family:var(--display);font-weight:700;color:var(--label);margin:0 1px}'
       '.bnl .bop em{display:inline-flex;align-items:center;justify-content:center;width:20px;height:16px;padding-bottom:1px;box-sizing:border-box;margin:0 4px 0 3px;border-radius:3px;background:rgba(238,240,244,.08);font-size:11px;vertical-align:1px}'
       '.bnl .bop em.gold{color:#e8c15a;background:rgba(232,193,90,.14)}.bnl .bop em.g{color:var(--win);background:rgba(63,214,155,.12)}.bnl .bop em.b{color:#ff8a9a;background:rgba(255,93,115,.12)}'
-      '.hm.r1{box-shadow:inset 0 0 0 1.5px #e8c15a}.hm.r10{box-shadow:inset 0 0 0 1.5px rgba(255,93,115,.85)}')
+      '.hm.r1{box-shadow:inset 0 0 0 1.5px #e8c15a}.hm.hm-last{box-shadow:inset 0 0 0 1.5px rgba(255,93,115,.85)}')
     return radios+nav+pans,css
 if __name__=='__main__':
     h,c=build();open(P+'sx_section.html','w',encoding='utf-8').write(h);open(P+'sx_css.css','w',encoding='utf-8').write(c);print(len(h))

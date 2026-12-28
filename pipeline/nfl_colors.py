@@ -7,9 +7,12 @@ NFLC={'ARI':('#97233F','#fff'),'ATL':('#A71930','#fff'),'BAL':('#241773','#fff')
 'PHI':('#004C54','#fff'),'PIT':('#FFB612','#101820'),'SF':('#AA0000','#fff'),'SEA':('#002244','#7DD13A'),'TB':('#D50A0A','#fff'),
 'TEN':('#0C2340','#5FA8E8'),'WAS':('#5A1414','#FFB612')}
 def badge(t):
+    t='FA' if not t or t=='None' else t
     bg,fg=NFLC.get(t,('#3a4254','#eef0f4'));return f'<em class="nfl" style="background:{bg};color:{fg}"><span class="ct">{t}</span></em>'
-def badge_c(t):return f'<em class="nfl n-{t}"><span class="ct">{t}</span></em>'
-NFL_CSS=''.join(f'.n-{t}{{background:{bg};color:{fg}}}' for t,(bg,fg) in NFLC.items())
+def badge_c(t):
+    t='FA' if not t or t=='None' else t
+    return f'<em class="nfl n-{t}"><span class="ct">{t}</span></em>'
+NFL_CSS=''.join(f'.n-{t}{{background:{bg};color:{fg}}}' for t,(bg,fg) in NFLC.items())+'.n-FA{background:#3a4254;color:#eef0f4}'
 def team_tiles(on):
     """CSS that paints position tiles (.pq carrying a t-TEAM class) in NFL team colours when the selector `on` matches,
     e.g. on='#plc-t:checked~.plb'. Text inside the tile follows the team's contrasting colour."""

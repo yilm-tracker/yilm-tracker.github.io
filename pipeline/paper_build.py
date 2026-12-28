@@ -324,7 +324,7 @@ if PICKS:
 out.append(f'<div class="ptv ptv-p"{" hidden" if PICKS else ""}><span class="wqw ptqw"><input class="wq ptq" type="search" placeholder="Search player…" aria-label="Search player" autocomplete="off"><button type="button" class="wqx" aria-label="Clear search" hidden><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></span>'
            '<div class="ptp ptpl"><div class="pthd"><span>Moves</span><span>Player · last move</span><span>Date</span><span>GM</span></div><div class="ptlist"></div></div>'
            '<p class="ptmore"></p></div>')
-out.append('<div class="key"><div>'+('<b>Picks</b> each row names the team that holds or used the pick. TIMES TRADED counts the times the pick changed hands; VIA shows the original team\'s logo and coach when another team holds the pick. '
+out.append('<div class="key"><div>'+('<b>Picks</b> each row names the team that holds or used the pick. TIMES TRADED counts the times the pick changed hands; via names the original team\'s coach when another team holds the pick. '
            'Future picks show their projected number from the current H2H standings (worst record = 1.01) and update as the standings change. The tile shows the pick number once used. '
            '' if PICKS else '')
            +'<b>Players</b> every draft, trade, waiver claim, free-agent add and drop, newest first in the list; tap for the full history. '
