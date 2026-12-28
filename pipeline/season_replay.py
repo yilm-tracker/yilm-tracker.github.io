@@ -173,7 +173,7 @@ for w in range(1,DONE+1):
     log('week',w,'ok')
 if DONE<REG:
     W=DONE+1;node('live',W);py('score.py','live.json','--no-build');log('week',W,'live')
-node('detail',f'1-{min(DONE+1,REG)}');node('top',max(DONE,1));
+node('top',max(DONE,1));
 # Drafts tab: every Sleeper draft of this league chain (live fetch, not the capture); never fatal
 if Y==CUR:
     os.makedirs(os.path.join(WS,'history'),exist_ok=True)
@@ -217,6 +217,8 @@ def _pw(what,f,*a):
 if PW:
     ok=os.path.exists(os.path.join(WS,f'wk{PW}.json')) or (_pw('midweek pull',node,'midweek',PW-1) and _pw('lineups',py,'full_update.py',PW-1,'--lineups'))
     if ok and _pw('live pull',node,'live',PW) and _pw('scores',py,'score.py','live.json','--no-build'):log('week',PW,'live (playoffs)')
+_det_end=max(min(DONE+1,REG),PW or 0,max((int(x) for x in POA['w']),default=0))
+node('detail',f'1-{_det_end}')
 log('replay done')
 # ---------- build the site (.season/<year>/site)
 if '--no-build' not in sys.argv:
