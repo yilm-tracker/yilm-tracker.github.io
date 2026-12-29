@@ -64,11 +64,32 @@ def bracket(H,win,upto=17,P=None):
         w1=win(*q1,15);w2=win(*q2,15);B[16]=[(S[0],w2),(S[1],w1)]
         if upto>16:B[17]=[(win(*B[16][0],16),win(*B[16][1],16))]
     return B
+def _fill_bracket(br,wmap,REG=14):
+    """MU-18: fill missing t1/t2 (from t1_from/t2_from) and missing w/l (from completed week scores in po_actual.json 'w')
+    when Sleeper has not yet advanced winners_bracket/losers_bracket after a completed playoff week. Never overwrites non-None values."""
+    if not br or not wmap:return list(br or [])
+    out=[dict(m) for m in br];bym={m['m']:m for m in out if 'm' in m}
+    for r in sorted({m.get('r') for m in out if m.get('r') is not None}):
+        wk=wmap.get(str(REG+r)) or {}
+        for m in out:
+            if m.get('r')!=r:continue
+            for tk,fk in (('t1','t1_from'),('t2','t2_from')):
+                f=m.get(fk)
+                if m.get(tk) is None and isinstance(f,dict):
+                    key='w' if 'w' in f else 'l' if 'l' in f else None
+                    src=bym.get(f.get(key)) if key else None
+                    if src and src.get(key) is not None:m[tk]=src[key]
+            if m.get('w') is None and m.get('t1') is not None and m.get('t2') is not None:
+                pa,pb=wk.get(str(m['t1'])),wk.get(str(m['t2']))
+                if pa and pb:
+                    w_=m['t1'] if pa[1]>=pb[1] else m['t2']
+                    m['w'],m['l']=w_,(m['t2'] if w_==m['t1'] else m['t1'])
+    return out
 def brackets(P):
     """MU-16: Sleeper's (winners, losers) brackets as lists of games ({r, m, t1, t2, w, l, p}): po_actual.json's 'bracket' /
     'losers', else pull_po.json's (MU-16b), else the season's capture (YILM: history/raw/<league.json season>/core.json.gz, read from the repo's pipeline/ when
     the build runs in a .season workspace); [] for a bracket neither has (BBP before its first playoff result). Never raises."""
-    W=L=None
+    W=L=None;A={}
     try:
         A=json.load(open(P+'po_actual.json',encoding='utf-8'));W,L=A.get('bracket'),A.get('losers')
     except Exception:pass
@@ -87,7 +108,10 @@ def brackets(P):
             g=lambda s:next((v for k,v in C.items() if re.search(r'/league/\d+/'+s+'$',k)),None)
             W=g('winners_bracket') if W is None else W;L=g('losers_bracket') if L is None else L
         except Exception:pass
-    return list(W or []),list(L or [])
+    wmap=A.get('w') or {}
+    try:REG=int(json.load(open(P+'league.json',encoding='utf-8'))['po_start'])-1
+    except Exception:REG=14
+    return _fill_bracket(W,wmap,REG),_fill_bracket(L,wmap,REG)
 RND=('Runner-up','Semi-final','Wild card')  # rounds counted back from the championship game
 def seeds(P,H,byes=True):
     """SIM-2 (2026-12-03): the regular season is complete but the playoffs are not: what the standings alone settle.
@@ -133,7 +157,7 @@ def reached(P):
     a win or a bye). Teams with no counted round keep the seeded entry (Bye / Wild card, YILM In); 'Missed' is never touched."""
     try:
         A=json.load(open(P+'po_actual.json',encoding='utf-8'));RN={int(k):v for k,v in json.load(open(P+'cmp_extra.json',encoding='utf-8'))['rn'].items()}
-        main=[m for m in (A.get('bracket') or []) if m.get('p') in (None,1)]
+        br=brackets(P)[0];main=[m for m in br if m.get('p') in (None,1)]
         if not main:return {}
         top=max(m['r'] for m in main);deep={};lost={}
         done=lambda r:all(m.get('w') for m in main if m['r']==r)
@@ -149,7 +173,7 @@ def finals(P,H):
     try:
         A=json.load(open(P+'po_actual.json',encoding='utf-8'));RN={int(k):v for k,v in json.load(open(P+'cmp_extra.json',encoding='utf-8'))['rn'].items()}
     except Exception:return {}
-    br=A.get('bracket') or [];pl={}
+    br=brackets(P)[0];pl={}
     for m in br:
         if m.get('p') in (1,3,5) and m.get('w'):pl[m['p']]=RN[m['w']];pl[m['p']+1]=RN[m['l']]
     if len(pl)<6:return {}

@@ -64,7 +64,7 @@ def _prnd(w,a,b):
     the Wild Card round."""
     import finals as _FN
     r,ids=w-REGW,{RID[a],RID[b]}
-    WB=POA.get('bracket') or _FN.brackets(P)[0]
+    WB=_FN.brackets(P)[0]
     for m in WB:
         if m.get('r')==r and {m.get('t1'),m.get('t2')}==ids:
             p=m.get('p')
