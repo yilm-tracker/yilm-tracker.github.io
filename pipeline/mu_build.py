@@ -1394,7 +1394,7 @@ css+=('.mpk{grid-template-columns:1fr!important;gap:8px}.mpk label:last-child:nt
       '.mpk label.g4{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);column-gap:6px;align-items:start;padding:11px 10px 10px;'
       'font-size:15px;letter-spacing:.02em;min-height:92px;box-sizing:border-box}'
       '.g4 .g4m{align-self:stretch;display:flex;flex-direction:column;align-items:center}'
-      '.g4 .g4vs{margin:auto 0;width:28px!important;height:28px;font-style:normal;display:grid;place-items:center;width:30px;height:28px;border-radius:7px;background:var(--ink);box-shadow:inset 0 0 0 1px var(--line);'
+      '.g4 .g4vs{margin:auto 0;position:relative;top:-.5px;width:28px!important;height:28px;box-sizing:border-box;font-style:normal;display:block;text-align:center;align-content:center;line-height:1;text-box:trim-both cap alphabetic;border-radius:7px;background:var(--ink);box-shadow:inset 0 0 0 1px var(--line);'
       'font-family:var(--display);font-weight:700;font-size:12px;letter-spacing:.06em;color:var(--text-dim)}'
       '.g4 .gs{display:flex;flex-direction:column;min-width:0}'
       '.g4 .g4t{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;grid-template-areas:"av . o sc" "av sd sd pj";column-gap:4px;row-gap:2px;align-items:baseline;min-height:34px;line-height:1}'
@@ -1423,7 +1423,7 @@ css+=('.mpk{grid-template-columns:1fr!important;gap:8px}.mpk label:last-child:nt
       '.g4 .gsd{flex:none;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-width:24px;height:18px;padding:0 3px 1px;border-radius:3px;'
       'font-style:normal;font-family:var(--display);font-weight:600;font-size:11px;font-variant-numeric:tabular-nums;background:var(--line);color:var(--steel)}'
       '.g4 .gsd.gold{color:#e8c15a;background:rgba(232,193,90,.14)}.g4 .gsd.g{color:var(--win);background:rgba(63,214,155,.12)}.g4 .gsd.b{color:#ff8a9a;background:rgba(255,93,115,.12)}'
-      '.g4 .g4vs.g4by{width:auto!important;padding:0 6px}html:not(.retro) .g4 .g4vs.g4by{text-indent:.06em}.mpk label.g4.byet{padding-top:12px;padding-bottom:11px}.g4.byet .gn{margin-top:12px}.g4.byet.fin .sc{color:var(--chalk)}.byem .ltot>span,.byem .ltot [data-r],.byem .ltot [data-r] .lt-v{color:var(--chalk)!important}.mcard.byec .mvs{column-gap:12px}'
+      '.g4 .g4vs.g4by{width:auto!important;padding:0 7px}html:not(.retro) .g4 .g4vs{text-indent:.06em}.mpk label.g4.byet{padding-top:12px;padding-bottom:11px}.g4.byet .gn{margin-top:12px}.g4.byet.fin .sc{color:var(--chalk)}.byem .ltot>span,.byem .ltot [data-r],.byem .ltot [data-r] .lt-v{color:var(--chalk)!important}.mcard.byec .mvs{column-gap:12px}'
       '@media(max-width:384px){.mpk label.g4{padding:10px 8px 9px;column-gap:5px}.g4 .g4vs{width:26px}.g4 .gn{font-size:15px}.g4 .sc{font-size:17.5px}.g4 .g4a{width:26px;height:26px}.g4 .g4t{column-gap:3px}.g4 .g4o{font-size:10.5px}.g4 .g4p{font-size:11.5px}.g4 .gfm{display:none}}')
 if SGX or HAS_SG:   # SG-1 side game: lineup stays Actual (no Optimal), the tile's owners line (XG-1: no owner line in the rows)
     css+=('#lo-o:checked~.mwx .xgm .lus-a{display:block}'
