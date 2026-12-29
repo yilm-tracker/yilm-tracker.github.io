@@ -896,8 +896,8 @@ window.__cmHd=function(){
 // 1/64px --ksy for the 5 non-Compare rows (Compare's y is owned by __cmHd); closes WF-1d(d) resize round-trip drift. Read all, then write.
 // Triggers: load, fonts.ready, resize, change, panebuilt, hashchange, click (rAF-guarded). window.__ksR for QA.
 (()=>{
-  const GR='.cmx .lbc.csub,.plx .lbc.plc,.thx2 .tqwk,.wrx .wpf',SC='.pane-lb .lbc,.lbc.sxnav',ALL=GR+','+SC;
-  const KSEL=':is(.cmx .lbc.csub,.pane-lb .lbc,.lbc.sxnav,.plx .lbc.plc,.thx2 .tqwk) label,.wrx .wpf>.wpb';
+  const GR='.cmx .lbc.csub,.plx .lbc.plc,.thx2 .tqwk,.wrx .wpf,.pane-sx .sxg-k',SC='.pane-lb .lbc,.lbc.sxnav',ALL=GR+','+SC;
+  const KSEL=':is(.cmx .lbc.csub,.pane-lb .lbc,.lbc.sxnav,.pane-sx .sxg-k,.plx .lbc.plc,.thx2 .tqwk) label,.wrx .wpf>.wpb';
   const BC7C="ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/-+.&#%()'";
   const BC7B=[13,13,44,24,34,31,44,38,44,27,44,11,34,34,44,44,44,45,14,44,44,15,44,14,41,41,44,44,34,34,43,20,34,34,44,20,27,24,24,24,41,41,22,22,20,21,25,25,24,24,20,24,30,30,9,36,24,17,23,32,14,14,31,23,31,23,13,10,30,30,18,32,17,37,24,24,24,23,33,32,27,33,34,34,44,44,1,59,59,1,15,15];
   const q=x=>(Math.round(x*64)/64).toFixed(6)+'px';
@@ -928,7 +928,7 @@ window.__cmHd=function(){
       let K=0;
       if(e.matches('.cmx .lbc.csub'))K=parseInt(cs.getPropertyValue('--cmn'),10)||(matchMedia('(min-width:760px)').matches?(parseInt(cs.getPropertyValue('--cmk'),10)||e.children.length):4);
       else if(e.matches('.thx2 .tqwk'))K=parseInt(cs.getPropertyValue('--wkc'),10)||e.querySelectorAll('label').length;
-      else if(e.matches('.plx .lbc.plc'))K=cs.gridTemplateColumns.trim().split(/\s+/).length||e.children.length;
+      else if(e.matches('.plx .lbc.plc,.pane-sx .sxg-k'))K=cs.gridTemplateColumns.trim().split(/\s+/).length||e.children.length;
       else K=e.children.length;
       const minW=e.matches('.thx2 .tqwk')?(parseFloat(cs.getPropertyValue('--wkk'))||0):0;
       return {e,W:r.width-bl-br-pl-pr,x0:r.left+sx+bl+pl,g,K,minW}});

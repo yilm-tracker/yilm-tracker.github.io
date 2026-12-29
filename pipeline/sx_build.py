@@ -624,17 +624,50 @@ if NOW>14:MODS=[m for m in MODS if m[0]!='by']  # regular season over: no byes a
 # SIM-2 (2026-12-03): settled = a past season OR the regular season complete (completed weeks >= 14; G = sx_data.G = len(WK) = data_block.js const G)
 SIM_SETTLED=_dt_os.environ.get('DT_PAST')=='1' or G>=14 or _dt_os.environ.get('DT_SETTLED')=='1'  # DT_SETTLED=1: QA preview of the settled state (never set in CI)
 if SIM_SETTLED:MODS=[m for m in MODS if m[0] not in ('odds','drf')]
+SX_GROUPS=(
+    ('Roster',('pos','st','yo','hr','by')),
+    ('Team',('odds','drf','frm','rk','cs','prj')),
+    ('Results',('sch','ew','mg','pt','rec')),
+    ('Moves',('lu','trd')),
+)
 def build():
+    mod_map={k:lab for k,lab,_ in MODS}
+    all_gk=[k for _,ks in SX_GROUPS for k in ks]
+    assert len(all_gk)==len(set(all_gk)),'SX_GROUPS duplicate key'
+    grp_of={};grps=[]
+    for gname,ks in SX_GROUPS:
+        items=[(k,mod_map[k]) for k in ks if k in mod_map]
+        if not items:continue
+        gslug=gname.lower()
+        for k,_ in items:grp_of[k]=(gname,gslug)
+        grps.append((gname,gslug,items))
+    assert set(grp_of)==set(mod_map),f'SX_GROUPS mismatch: {set(mod_map)-set(grp_of)}'
     radios=''.join(f'<input type="radio" name="sxs" id="sx-{k}" class="lr"{" checked" if i==0 else ""}>' for i,(k,_,_) in enumerate(MODS))
+    cur=''.join(f'<span class="sxsv sxsv-{k}"><b class="sxpk-n">{lab}</b><em class="sxpk-t">{grp_of[k][0]}</em></span>' for k,lab,_ in MODS)
+    ghtml=''.join(f'<div class="sxg sxg-{gslug}"><div class="sxg-h" aria-hidden="true"><span>{gname}</span></div><div class="sxg-k" data-n="{len(items)}">'+''.join(f'<label for="sx-{k}">{lab}</label>' for k,lab in items)+'</div></div>' for gname,gslug,items in grps)
+    pk=f'<details class="sxpk"><summary class="sxpk-b"><span class="sxpk-btn"><span class="sxpk-cur">{cur}</span><svg class="sxpk-cv" viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span></summary><div class="sxpk-g" role="group" aria-label="Stats sections">{ghtml}</div></details>'
     nav='<div class="lbc sxnav" role="tablist" aria-label="Stats">'+''.join(f'<label for="sx-{k}">{lab}</label>' for k,lab,_ in MODS)+'</div>'
     pans=''.join(f'<div class="sxp sxp-{k}"'+(f' style="{";".join(RCFV)}"' if k=='rec' and RCFV else '')+'>'+('POS_SECTION' if f is None else f'<section class="sxc">{f()}</section>')+'</div>' for k,_,f in MODS)
+    scr=('<script>(function(){if(window.__nv2)return;window.__nv2=1;'
+         'document.addEventListener("click",function(e){'
+         'var l=e.target&&e.target.closest&&e.target.closest(".pane-sx .sxpk .sxg-k label");'
+         'if(l){var d=l.closest("details.sxpk");if(d)setTimeout(function(){d.open=false},0);return}'
+         'var o=document.querySelector(".pane-sx details.sxpk[open]");'
+         'if(o&&!o.contains(e.target))o.open=false});'
+         'document.addEventListener("keydown",function(e){'
+         'if(e.key!=="Escape")return;'
+         'var o=document.querySelector(".pane-sx details.sxpk[open]");'
+         'if(!o)return;o.open=false;var s=o.querySelector("summary");if(s)s.focus()});'
+         'document.addEventListener("toggle",function(e){'
+         'if(e.target&&e.target.matches&&e.target.matches(".pane-sx details.sxpk")&&e.target.open&&window.keySnap)requestAnimationFrame(window.keySnap)},true)'
+         '})()</script>')
     css='.sxc>.sxb:first-child>.sxh:first-child{margin-top:4px}.sxc>.sxb:first-child>.sxh:first-child b{font-size:22px;letter-spacing:.05em}.gmh-r{display:none}@media(max-width:1099.98px){.sxb,.sxhdr,.trgrid,.msghd,.msg-grid{display:contents}}'
-    css+=''.join(f'#sx-{k}:checked~.sxnav label[for="sx-{k}"]{{background:var(--chalk);color:var(--ink);border-color:var(--chalk)}}#sx-{k}:checked~.sxp-{k}{{display:block}}' for k,_,_ in MODS)
+    css+=''.join(f'#sx-{k}:checked~.sxnav label[for="sx-{k}"],#sx-{k}:checked~.sxpk .sxg-k label[for="sx-{k}"]{{background:var(--chalk);color:var(--ink);border-color:var(--chalk)}}#sx-{k}:checked~.sxpk .sxsv-{k}{{display:flex}}#sx-{k}:checked~.sxpk .sxg-{grp_of[k][1]} .sxg-h{{color:var(--sxg-on)}}#sx-{k}:checked~.sxpk .sxg-{grp_of[k][1]} .sxg-h::after{{background:var(--sxg-on-line)}}#sx-{k}:checked~.sxp-{k}{{display:block}}' for k,_,_ in MODS)
     css+=NSCSS+(RCCSS+RCFCSS if RC or TD else '')+HXCSS+'.ssm{position:relative}.ssm .mx[data-w]{cursor:pointer;-webkit-tap-highlight-color:transparent}.ssm .mx.on{box-shadow:inset 0 0 0 1.5px var(--chalk)}.ssb{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;column-gap:14px;height:68px;margin:0 0 10px;padding:0 12px 0 14px;box-sizing:border-box;border-radius:8px;background:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}.ssb.on{box-shadow:inset 0 0 0 1px var(--line-strong)}.ssb .ssh{grid-column:1/-1;text-align:center;font-size:12.5px;font-weight:500;color:var(--text-dim)}.ssb .ssn,.ssb .ssw,.ssb .ssd{display:none}.ssb.on .ssh{display:none}.ssb.on .ssn,.ssb.on .ssw{display:flex}.ssb.on .ssd{display:inline-flex}.ssn{flex-direction:column;gap:4px;min-width:0}.ssn>*{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ssa{font-size:14.5px;font-weight:600;line-height:1.15;color:var(--chalk)}.ssn .sso{font-size:12px;font-weight:500;line-height:1.2;color:var(--steel);white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}.ssw{flex-direction:column;align-items:center;gap:4px}.ssw small{font-size:10px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;line-height:1;color:var(--text-dim)}.ssv{display:flex;align-items:baseline;gap:6px;font-family:var(--display);font-weight:700;font-variant-numeric:tabular-nums;line-height:1}.ssv i{font-style:normal}.ss0{font-size:16px;color:var(--steel)}.ssr{font-size:13px;color:var(--text-dim)}.ss1{font-size:20px;color:var(--chalk)}.ssb.own .ssr{display:none}.ssd{align-items:center;justify-content:center;min-width:46px;height:28px;padding:0 8px;box-sizing:border-box;border-radius:7px;font-family:var(--display);font-weight:700;font-size:15px;font-variant-numeric:tabular-nums;line-height:1;background:var(--line);color:var(--steel)}.ssb.up .ssd{background:var(--win-bg);color:var(--win)}.ssb.dn .ssd{background:var(--loss-bg);color:var(--loss)}.ssb.own .ssd{font-family:var(--body);font-weight:600;font-size:11px;letter-spacing:.06em;text-transform:uppercase}.ewm{position:relative}.ewm .mx[data-w]{cursor:pointer;-webkit-tap-highlight-color:transparent}.ewm .mx.on{box-shadow:inset 0 0 0 1.5px var(--chalk)}.ewb{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;column-gap:12px;height:42px;margin:0 0 10px;padding:0 12px;box-sizing:border-box;border-radius:8px;background:var(--ink);box-shadow:inset 0 0 0 1px var(--line);font-size:13.5px;font-weight:600;line-height:1.2;color:var(--label)}.ewb .ewa,.ewb .ewo{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ewb .ewa{text-align:right}.ewb .ewo{text-align:left}.ewb .ewr{font-weight:500;font-size:12.5px;color:var(--text-dim);white-space:nowrap}.ewb.on{box-shadow:inset 0 0 0 1px var(--line-strong);color:var(--chalk)}.ewb.on .ewr{font-family:var(--display);font-weight:700;font-size:19px;letter-spacing:.02em;font-variant-numeric:tabular-nums;color:var(--chalk)}.sxm .sxr>span.ewd{background:var(--line-strong);opacity:.55}.ewl .sxr>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.ewl .sxr>span:nth-child(2){text-align:center}'+('.bnl .bnt{display:flex;flex-direction:column;gap:3px;white-space:nowrap;overflow:visible}'
       '.bnl .bop{font-size:11.5px;font-weight:500;color:var(--steel)}.bnl .bop em{font-style:normal;font-family:var(--display);font-weight:700;color:var(--label);margin:0 1px}'
       '.bnl .bop em{display:inline-flex;align-items:center;justify-content:center;width:20px;height:16px;padding-bottom:1px;box-sizing:border-box;margin:0 4px 0 3px;border-radius:3px;background:rgba(238,240,244,.08);font-size:11px;vertical-align:1px}'
       '.bnl .bop em.gold{color:#e8c15a;background:rgba(232,193,90,.14)}.bnl .bop em.g{color:var(--win);background:rgba(63,214,155,.12)}.bnl .bop em.b{color:#ff8a9a;background:rgba(255,93,115,.12)}'
       '.hm.r1{box-shadow:inset 0 0 0 1.5px #e8c15a}.hm.hm-last{box-shadow:inset 0 0 0 1.5px rgba(255,93,115,.85)}')
-    return radios+nav+pans,css
+    return radios+pk+nav+pans+scr,css
 if __name__=='__main__':
     h,c=build();open(P+'sx_section.html','w',encoding='utf-8').write(h);open(P+'sx_css.css','w',encoding='utf-8').write(c);print(len(h))
