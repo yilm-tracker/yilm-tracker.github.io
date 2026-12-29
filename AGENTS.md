@@ -13,7 +13,7 @@ This file is kept identical in both repos.
 
 ## If you are a builder
 
-You apply one written brief. Read CLAUDE.md in full and the DESIGN.md sections the brief names before editing. Work only in your own git worktree and touch only the files the brief allows. You may edit, build and commit locally. Never push unless the translator's message says Nicklaus replied 'ship' for the exact hashes it lists. Never start, cancel or re-run a workflow. Your final message is your report.
+You apply one written brief. Read CLAUDE.md in full and the DESIGN.md sections the brief names before editing. Work only in your own git worktree and touch only the files the brief allows. You may edit, build and commit locally. Never push unless the translator's message explicitly instructs you to push the exact commit hash it lists (after meeting all approval, QA, order, and clock/CI gates). Never start, cancel or re-run a workflow. Your final message is your report.
 
 ---
 
@@ -40,27 +40,30 @@ Where `DESIGN.md` (or `retro/RETRO.md` for Retro) conflicts with `CLAUDE.md` abo
 - **Role split:** This chat is the **translator**. Every **builder** (design jobs included) and every **independent critique pass** runs in a separate subagent.
   - *Antigravity (approved 2026-12-22):* main chat on **Orchestrator** (Neon planner + Helium executor) or flagship model; **builders** use the fast tier (`flash`) for scoped/template-following jobs and the full flagship tier (`pro` / `inherit`) for brand-new layout redesigns or complex multi-screen design trade-offs; **independent blind critics** always use the full flagship tier (`pro`), never a lighter tier.
   - *Claude (original setup):* translator on Fable; every builder and critic on Opus.
-- **Audit ownership:** You do the design audit yourself; builders only make the fixes Nicklaus approves.
+- **Audit ownership:** You do the design audit yourself; builders only build changes that follow approved designs or greenlighted tasks.
 
 ### Role & workflow (translator)
 
 - **Translator responsibilities:** Read code and screenshots, measure exact values, and write precise design briefs. **As the translator, never edit code, commit, or push yourself** — the builder does.
 - **Builder parallelism:** Builders may run in parallel only when their jobs touch **different files**; each parallel builder works in its own git worktree: invoke it with workspace mode `branch` where the platform supports it; where it does not, the builder's first step is `git worktree add` on a new branch, and it works only there. If neither is possible, builders run one at a time. Two briefs that touch the same files or values run **one after the other**.
-- **Default flow:**
-  1. Translator audits/measures and writes a brief.
-  2. Builder mocks and measures.
-  3. Independent critique pass (see [Design critique](#design-critique-before-nicklaus-sees-any-mock)) -> translator decides what to fix -> builder runs a second pass.
-  4. Translator reviews and shows Nicklaus (with what the critique found and what changed).
-  5. Nicklaus approves.
-  6. Builder ships and updates the docs (`DESIGN.md` / `retro/RETRO.md` / `CLAUDE.md` as applicable; `CLAUDE.md` wording needs Nicklaus's approval before it is committed).
+- **Default flow (Option A — decision-only gates, approved 2026-12-29):**
+  - **Visual / UI jobs (1 user gate — Retro Pass 2):**
+    1. Translator audits/measures and writes a brief.
+    2. Builder mocks Retro (`402P` first) and measures.
+    3. Independent blind `pro` critique (see [Design critique](#design-critique-before-nicklaus-sees-any-mock)) -> translator decides what to fix -> builder runs Retro Pass 2.
+    4. Translator reviews and shows Nicklaus (with what the critique found and what changed).
+    5. **Nicklaus approves the design decision / Retro Pass 2 mock** (the only required user approval unless Classic hits a genuine Classic-specific design fork).
+    6. Translator & builders automatically port to YILM Classic -> run mandatory blind `pro` critique -> apply YILM Classic Pass 2 -> run full QA (`tilechk`, visual/contrast checks) -> update docs (`DESIGN.md` / `retro/RETRO.md` / `CLAUDE.md` as applicable) -> **ship BBP first**, verify BBP `site.yml` succeeds -> **ship YILM**, verify YILM `site.yml` succeeds -> report final hashes & live deploys.
+  - **Non-visual / data / bugfix / doc / pipeline jobs:** Once Nicklaus greenlights the task (or asks for a fix), translator & builders audit, build, verify, update docs, and ship BBP -> YILM automatically without pausing for `"ship"` or separate doc-wording approval.
+  - **Pause for Nicklaus only when there is a real decision:** Retro Pass 2 mocks, genuine design/product forks, intentional rule breaks with close alternatives, or ambiguous requirements.
 - **Shipping order:** Strictly **one at a time** — **BBP first**, then **YILM only after BBP's `site.yml` run succeeds**.
-- **Push approval (strict):** Once the translator has shown Nicklaus the reviewed commit hashes for a job, Nicklaus's reply **`ship`** approves pushing **exactly those commits** (BBP first, YILM after BBP's site run succeeds). **No other wording approves a push.**
+- **Push authorization (standing, approved 2026-12-29):** No separate `"ship"` reply is required once a job has cleared its decision gate (Retro Pass 2 approval for UI jobs; greenlight for non-visual/bugfix/doc jobs) and passed every QA, parity, and blind-critique gate. Before instructing a builder to push, the translator verifies exact commit hashes, 0-byte doc parity, and all clock/CI rules below.
 - **Clock & CI run rules** (see [`CLAUDE.md`](CLAUDE.md)):
   - No pushes 07:00-09:00 ET.
   - Never push while a site.yml run is queued or in progress on EITHER repo. A clock.yml ("Run clock") run does not count.
   - Inside live windows, wait for the gap after a live run's deploy.
-  - Before each push: parent equals origin/main as just fetched, the hash is the approved one, the worktree is clean. Push with `git -c push.negotiate=true push origin HEAD:main`.
-  - New commit content after "ship" means new hashes: ask again. A rebase onto data-only commits with an identical `git patch-id --stable` is not new content: report old and new hashes.
+  - Before each push: parent equals origin/main as just fetched, the hash matches the translator's reviewed hash, the worktree is clean. Push with `git -c push.negotiate=true push origin HEAD:main`.
+  - If `origin/main` moved only due to automated data/`[skip ci]` commits, rebase and verify an identical `git patch-id --stable` (report old and new hashes). If `origin/main` moved with code changes or commit content changed unexpectedly, stop and re-verify before pushing.
   - Never start, cancel or re-run a workflow unless Nicklaus asked for that run.
 
 ### How to work (translator)
@@ -77,7 +80,7 @@ Where `DESIGN.md` (or `retro/RETRO.md` for Retro) conflicts with `CLAUDE.md` abo
   2. The 11px text floor.
   3. "Nothing clipped or wrapped."
   4. Never highlighting Bill's Block Party.
-  5. Push / ship rules (`"ship"`-only approval, BBP-before-YILM order, and clock/run windows).
+  5. Push / ship rules (standing decision-gate rules, BBP-before-YILM order, and clock/run windows).
 - **Precision & disambiguation:** Name exact elements; flag ambiguous words and say which reading you took.
 - **Required contents of every brief:**
   1. What changes.
@@ -92,7 +95,7 @@ Where `DESIGN.md` (or `retro/RETRO.md` for Retro) conflicts with `CLAUDE.md` abo
 ### Design critique (before Nicklaus sees any mock)
 
 - **Primary look first:** **Retro is the primary look.** Build and show mocks in **Retro at 402P** first. Classic follows.
-- **Mandatory two-pass gate:** No mock reaches Nicklaus on its first pass.
+- **Mandatory two-pass gate:** No mock reaches Nicklaus on its first pass, and no Classic port ships without its own blind `pro` critique + Pass 2.
   1. After the builder's first mock, launch a **separate builder-tier subagent** that has **NOT seen the brief** to critique the captures against **two already-approved screens** and Nicklaus's standing preferences.
   2. The translator decides what to fix.
   3. The builder does a second pass.

@@ -21,7 +21,7 @@ R0=json.load(open(P+'rosters.json',encoding='utf-8'))
 def _norm(n):
     n=n.replace('’',"'").replace(' 👑','').strip();return {'RIPMFL':'Team RIPMFL'}.get(n,n)
 R={_norm(k):v for k,v in R0.items()}
-K=json.load(open(P+'ro_ranks.json'));BYE=K.pop('_bye')
+K=json.load(open(P+'ro_ranks.json'));BYE=K.pop('_bye');K.pop('_wk',None)
 def age(pid,on=None):
     on=on or date.today()
     b=AGE.get(pid)

@@ -12,7 +12,7 @@ T,H,WK,FUT=g('T'),g('H'),g('WK'),g('FUT')
 def norm(n):
     n=n.replace('’',"'").replace(' 👑','').strip(); return {'RIPMFL':'Team RIPMFL'}.get(n,n)
 R={norm(k):v for k,v in json.load(open(P+'rosters.json',encoding='utf-8')).items()}
-K=json.load(open(P+'ro_ranks.json'));BYE=K.pop('_bye')
+K=json.load(open(P+'ro_ranks.json'));BYE=K.pop('_bye');K.pop('_wk',None)
 X=json.load(open(P+'cmp_extra.json',encoding='utf-8'))
 EF=json.load(open(P+'eff.json'))
 SKo=json.load(open(P+'skill_opt.json'));SKo.pop('_note',None)

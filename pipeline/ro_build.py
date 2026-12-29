@@ -18,7 +18,7 @@ ORD=['QB','RB','WR','TE','K','DEF']
 e=html.escape
 import sys;sys.path.insert(0,P);from nfl_colors import badge_c as badge,NFL_CSS,team_tiles
 IRX='<svg class="irx" viewBox="0 0 12 12" role="img" aria-label="Injured reserve"><rect width="12" height="12" rx="3" fill="#ff5d73"/><path d="M6 2.6v6.8M2.6 6h6.8" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg>'
-BYE=K.pop('_bye')
+BYE=K.pop('_bye');_RWK=K.pop('_wk',None)
 from datetime import date
 AGE=json.load(open(P+'cmp_extra.json',encoding='utf-8'))['age']
 def age(pid):
@@ -31,6 +31,7 @@ def gavg(g):
     return f'<i class="ga">Avg age <b class="{acl(sum(v)/len(v))}">{sum(v)/len(v):.1f}</b></i>' if v else ''
 import re as _r1
 DONE=int(_r1.search(r'const G=(\d+);',open(P+'data_block.js',encoding='utf-8').read()).group(1))
+RKD=int(_RWK) if _RWK else DONE
 NAMES={'QB':'Quarterbacks','RB':'Running backs','WR':'Wide receivers','TE':'Tight ends','K':'Kickers','DEF':'Defense'}
 TXC='<i class="txc">Taxi</i>'
 def nmh(name,pos,pid=''):
@@ -52,7 +53,7 @@ def prow(pid,name,pos,nfl,pts,gp,tag='',flat=False,pgm=False):
     sq=f'<i class="pq p-{pos.lower()}{" l3" if big and pts>0 else ""} t-{nfl or "FA"}"><span class="pqi"><span>{pos}</span>{(f"<b>{rk or chr(8211)}</b>" if pts>0 else "") if pgm else f"<b>{rk}</b>" if pts>0 and rk else ""}</span></i>'
     a=age(pid);ag=f'<em class="pag {acl(a)}">{a:.1f}</em>' if a else ''
     return (f'<div class="rr2">{sq}'
-            f'<span class="rn"><b>{nmh(name,pos,pid)}{badge(nfl).replace('<em class="nfl','<em class="nfl tm',1) if nfl else ""}{ag}{IRX if tag=="IR" else ""}{TXC if (tag=="TX" and flat) else ""}</b><small><span class="gp"><u>GP</u><b>{gp}</b></span>{byh}{_SEA(pid,pos,DONE)}</small></span>'
+            f'<span class="rn"><b>{nmh(name,pos,pid)}{badge(nfl).replace('<em class="nfl','<em class="nfl tm',1) if nfl else ""}{ag}{IRX if tag=="IR" else ""}{TXC if (tag=="TX" and flat) else ""}</b><small><span class="gp"><u>GP</u><b>{gp}</b></span>{byh}{_SEA(pid,pos,RKD)}</small></span>'
             f'<span class="rv">{pts:.2f}</span><span class="rg2">{pg}</span></div>')
 def panel(i,t):
     pl=sorted(R[t],key=lambda p:(ORD.index(p[2]),-p[4],p[1]))
@@ -93,7 +94,7 @@ CTRL=('<div class="rctl lctl lgrid">'
       '<div class="pseg rqseg rqf" role="group" aria-label="Filter"><label for="rq-all">All</label><label for="rq-noqb">No QBs</label></div><i class="lt rqt">Filter</i>'
       '<i class="lt ltr">Sort</i><div class="pseg rqseg rsseg" role="group" aria-label="Sort"><label for="rs-p">Pts</label><label for="rs-g">/ Gm</label></div></div>')
 sec=('<section class="rox" aria-labelledby="roh">'+radios+
-     '<div class="posh"><b id="roh">Rosters</b></div><div class="rsub">Tile = position rank by <span class="rs-pt">points</span><span class="rs-pg">points per game</span> · Wk 1–'+str(DONE)+'</div>'+chips+CTRL+
+     '<div class="posh"><b id="roh">Rosters</b></div><div class="rsub">Tile = position rank by <span class="rs-pt">points</span><span class="rs-pg">points per game</span> · Wk 1–'+str(RKD)+'</div>'+chips+CTRL+
      ''.join(panel(i,t) for i,t in enumerate(H))+'</section>')
 css=''.join(f'#ro-{i}:checked~.roc label[for="ro-{i}"]{{background:var(--chalk);color:var(--ink);border-color:var(--chalk)}}#ro-{i}:checked~.rop-{i}{{display:block}}' for i in range(lg.N))
 sel=lambda pairs:','.join(f'#{i}:checked~.rctl label[for="{i}"]' for i in pairs)

@@ -4,6 +4,7 @@ const _ENV = (typeof process !== 'undefined' && process.env) || {};
 export const LEAGUE = _ENV.DT_LEAGUE || '1335450123487961088', SEASON = _ENV.DT_SEASON || '2026';
 const A = 'https://api.sleeper.app/v1', S = 'https://api.sleeper.com';
 const FPOS = new Set(['QB', 'RB', 'WR', 'TE', 'K', 'DEF']);
+const fpos = p => p && (FPOS.has(p.position) ? p.position : (p.fantasy_positions || []).find(x => FPOS.has(x))) || null;
 const r2 = x => Math.round(x * 100) / 100;
 const KST = { pre_game: 'pre', in_game: 'in', complete: 'post' };
 
@@ -250,7 +251,7 @@ export async function pullTop(get, D, keep = 60) {
   const X = {};
   weeks.forEach((rows, i) => {
     for (const r of rows) {
-      const pos = r.player && r.player.position, s = r.stats || {};
+      const pos = fpos(players[r.player_id]) || fpos(r.player), s = r.stats || {};
       if (!FPOS.has(pos) || !(s.gp > 0)) continue;
       const e = X[r.player_id] || (X[r.player_id] = { pos, team: r.team, w: Array(D).fill(null), t: {} });
       e.team = r.team || e.team; e.w[i] = leagueScore(s, ss);
@@ -283,7 +284,7 @@ export async function pullTop(get, D, keep = 60) {
 //       posRankPerGame (points per game among players with 3+ games at the position; fewer games = null)]
 //       Both ranks are competition ranks: ties share a rank (brief A6, 2026-11-14; ties were broken arbitrarily before).
 export async function pullWire(get, D) {
-  const N = D + 1, L = `${A}/league/${LEAGUE}`;
+  const N = Math.min(D + 1, 17), L = `${A}/league/${LEAGUE}`;
   const [lg, ro, players, pj, sch, K] = await Promise.all([get(L), get(`${L}/rosters`), get(`${A}/players/nfl`), get(projURL(N)),
     get(`${S}/schedule/nfl/regular/${SEASON}`), kickoffs(get, N).catch(() => ({}))]);
   let tr = [];
@@ -291,7 +292,7 @@ export async function pullWire(get, D) {
   const ss = lg.scoring_settings;
   const weeks = await Promise.all(Array.from({ length: D }, (_, i) => get(`${S}/stats/nfl/${SEASON}/${i + 1}?season_type=regular`)));
   const X = {};
-  weeks.forEach(rows => { for (const r of rows) { const pos = r.player && r.player.position, s = r.stats || {};
+  weeks.forEach(rows => { for (const r of rows) { const pos = fpos(players[r.player_id]) || fpos(r.player), s = r.stats || {};
     if (!FPOS.has(pos) || !(s.gp > 0)) continue; const e = X[r.player_id] || (X[r.player_id] = { pos, pts: 0, gp: 0 }); e.pts = r2(e.pts + leagueScore(s, ss)); e.gp++; } });
   const rk = {}, rkg = {}, ppg = e => e.pts / e.gp;
   for (const pos of FPOS) {
@@ -308,7 +309,7 @@ export async function pullWire(get, D) {
   const out = [];
   for (const id of new Set([...Object.keys(X), ...Object.keys(PJ)])) {
     if (own.has(id)) continue;
-    const p = players[id] || {}, pos = (X[id] && X[id].pos) || p.position;
+    const p = players[id] || {}, pos = (X[id] && X[id].pos) || fpos(p);
     if (!FPOS.has(pos)) continue;
     const pts = X[id] ? X[id].pts : 0, pr = PJ[id] || 0;
     if (pts <= 0 && pr < 1) continue;
@@ -353,7 +354,6 @@ export async function pullNfl(get, D) {
   const K = new Set([...NFLK, ...NFLX, ...Object.keys(lg.scoring_settings || {})]);
   // fantasy position as pull_season.mjs: the player's position if the leagues score it, else the first fantasy position
   // that they score (two-way players); the players map first, else the stat row's own player object
-  const fp = p => p && (FPOS.has(p.position) ? p.position : (p.fantasy_positions || []).find(x => FPOS.has(x))) || null;
   const weeks = Array.from({ length: Math.max(0, D) }, (_, i) => i + 1);
   const [st, mu] = await Promise.all([
     Promise.all(weeks.map(w => get(`${S}/stats/nfl/${SEASON}/${w}?season_type=regular`))),
@@ -362,7 +362,7 @@ export async function pullNfl(get, D) {
   weeks.forEach((w, i) => {
     const rows = [];
     for (const r of st[i] || []) {
-      const pos = fp(players[r.player_id]) || fp(r.player), s = r.stats || {};
+      const pos = fpos(players[r.player_id]) || fpos(r.player), s = r.stats || {};
       if (!FPOS.has(pos) || !(s.gp > 0 || s.gms_active > 0)) continue;
       const x = {};
       for (const k of Object.keys(s).sort()) if (K.has(k) && typeof s[k] === 'number' && s[k] !== 0) x[k] = s[k];

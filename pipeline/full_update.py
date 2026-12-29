@@ -172,9 +172,26 @@ with open(P+'pos/pos.csv','w',encoding='utf-8',newline='') as f:
 SK={'_note':f'Weeks 1-{DONE}, Sleeper matchups. act = points from the RB/WR/TE/FLEX starters; opt = best legal RB/WR/TE/FLEX group from the roster; lost = opt - act; hits = weeks with nothing lost; wk = per-week lost'}
 for rid,e in sk.items():SK[season.RN[int(rid)]]={'act':round(e['act'],2),'opt':round(e['opt'],2),'hits':e['hits'],'wk':e['wk']}
 json.dump(SK,open(P+'skill_opt.json','w'))
-# ---------- 4. rosters, ranks, per-game ranks (weeks 1..DONE, league scoring)
-tot={p:round(sum(v for v in a[2][:DONE] if v is not None),2) for p,a in A.items()}
-gp={p:a[3][:DONE].count('1') for p,a in A.items()};ap={p:a[0] for p,a in A.items()}
+# ---------- 4. rosters, ranks, per-game ranks (weeks 1..DONE, or through min(D0, 17) in playoffs via nfl_wk.json.gz)
+REG=int(lg.L.get('po_start',15))-1
+_cur_s=_dt_os.environ.get('DT_SEASON') or str(lg.L.get('season') or '2026')
+import nflx as _NX;_N=_NX.load(P+'nfl_wk.json.gz')
+if DONE>=REG and _N['ok'] and _N['D']>DONE and (not _N.get('season') or str(_N.get('season'))==str(_cur_s)):
+    rk_d=min(_N['D'],REG+3)
+    _root=P.split('/.season/')[0]+'/pipeline/' if '/.season/' in P else P
+    _SS=_NX.scoring(_root,_N.get('season'))
+    tot,gp,ap,ltm={},{},{},{}
+    for w in range(1,rk_d+1):
+        for q,l in _N['lines'].get(w,{}).items():
+            if not ((l.s.get('gp') or 0)>0):continue
+            tot[q]=round(tot.get(q,0.0)+_NX.fpts(l.s,_SS),2)
+            gp[q]=gp.get(q,0)+1
+            ap[q]=l.pos
+            if l.team:ltm[q]=l.team
+else:
+    rk_d=DONE;ltm={}
+    tot={p:round(sum(v for v in a[2][:DONE] if v is not None),2) for p,a in A.items()}
+    gp={p:a[3][:DONE].count('1') for p,a in A.items()};ap={p:a[0] for p,a in A.items()}
 K={};PG={}
 pgv=lambda q:tot[q]/gp[q] if gp[q] else 0
 OLDR=L('rosters.json');keys={}
@@ -184,7 +201,8 @@ R={}
 for rid,r in RO.items():
     pl=[]
     for pid in r['pl']:
-        p_=pos(pid);pts=tot.get(pid,0.0);g=gp.get(pid,0)
+        p_=pos(pid);p_=p_ if p_ in ('QB','RB','WR','TE','K','DEF') else ap.get(pid,p_)
+        pts=tot.get(pid,0.0);g=gp.get(pid,0)
         same=[q for q in tot if ap[q]==p_]
         rk=1+sum(1 for q in same if tot[q]>pts+1e-9) if pid in tot else len(same)+1
         tie=int(sum(1 for q in same if abs(tot[q]-pts)<1e-9)>1) if pid in tot else 0
@@ -193,11 +211,11 @@ for rid,r in RO.items():
         if g:PG[pid]=[1+sum(1 for q in same if gp[q]>=3 and pgv(q)>pgv(pid)+1e-9) if g>=3 else None,g]  # per-game rank: 3+ games (pool and player alike), ties share; fewer = None (shown "–")
         else:PG[pid]=None
         tag='IR' if pid in (r['res'] or []) else 'TX' if pid in (r['taxi'] or []) else ''
-        tm=(META.get(pid) or [None,None,None])[2] or (A[pid][1] if pid in A else '')
+        tm=(META.get(pid) or [None,None,None])[2] or ltm.get(pid) or (A[pid][1] if pid in A else '')
         pl.append([pid,nm(pid),p_,tm,pts,ordn,g,tag])
     R[keys[rid]]=pl
 json.dump(R,open(P+'rosters.json','w'),ensure_ascii=False)
-OK=L('ro_ranks.json');K['_bye']=OK['_bye']
+OK=L('ro_ranks.json');K['_bye']=OK['_bye'];K['_wk']=rk_d
 json.dump(K,open(P+'ro_ranks.json','w'));json.dump(PG,open(P+'ro_pg.json','w'))
 # ---------- 5. compare extras: bench per week, traded players' weekly points, ages
 for m in M7['M7']:

@@ -12,7 +12,7 @@ T=_g('T');WK=_g('WK');FUT=_g('FUT');PH=_g('PH');PM=_g('PM')
 EF={k:v for k,v in json.load(open(P+'eff.json')).items()}
 _sk=json.load(open(P+'skill_opt.json'));_sk.pop('_note',None)
 X=json.load(open(P+'cmp_extra.json',encoding='utf-8'))
-K=json.load(open(P+'ro_ranks.json'));BYE=K.pop('_bye');PG=json.load(open(P+'ro_pg.json'))
+K=json.load(open(P+'ro_ranks.json'));BYE=K.pop('_bye');K.pop('_wk',None);PG=json.load(open(P+'ro_pg.json'))
 R0=json.load(open(P+'rosters.json',encoding='utf-8'))
 def _norm(n):
     n=n.replace('’',"'").replace(' 👑','').strip();return {'RIPMFL':'Team RIPMFL'}.get(n,n)

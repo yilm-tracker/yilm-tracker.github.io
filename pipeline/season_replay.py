@@ -173,14 +173,14 @@ for w in range(1,DONE+1):
     log('week',w,'ok')
 if DONE<REG:
     W=DONE+1;node('live',W);py('score.py','live.json','--no-build');log('week',W,'live')
-node('top',max(DONE,1));
+node('top',max(_NFD,1));
 # Drafts tab: every Sleeper draft of this league chain (live fetch, not the capture); never fatal
 if Y==CUR:
     os.makedirs(os.path.join(WS,'history'),exist_ok=True)
     subprocess.run(['node',os.path.join(WS,'drafts.mjs')],cwd=WS,env=dict(os.environ,DT_LEAGUE=LID))
     subprocess.run(['node',os.path.join(WS,'career.mjs')],cwd=WS,env=dict(os.environ,DT_LEAGUE=LID))  # Drafts tab: career points (never fatal)
 try:
-    if Y==CUR:node('wire',max(DONE,1))  # THE WIRE, current season only; never fatal (needs this week's projections in the capture)
+    if Y==CUR:node('wire',max(_NFD,1))  # THE WIRE, current season only; never fatal (needs this week's projections in the capture)
 except Exception as ex:print('wire pull skipped:',ex)
 node('playoffs');py('po_write.py')
 # ---------- playoff results in hist.json's week format: {week: {rid: [mid, pts, starters, bench], ...}} (completed weeks only)

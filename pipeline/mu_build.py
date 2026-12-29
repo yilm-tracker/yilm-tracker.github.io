@@ -198,7 +198,7 @@ def homes(X,w,mod='mu_build'):
 LW=PLW if PLW else json.load(open(P+f'wk{W}.json'));DONEG=set(LW['done']);LIVEG=set(LW.get('live',[]));HOME=homes(LW,W)
 if POM and not PLW and PWK!=DONE+1:W=0   # MU-15: no live week on the page (championship played, or wk<PW>.json unusable): a finished playoff week's rows never carry live.js hooks
 _X=json.load(open(P+'cmp_extra.json',encoding='utf-8'));RID={v:int(k) for k,v in _X['rn'].items()};RN2={int(k):v for k,v in _X['rn'].items()}
-_K=json.load(open(P+'ro_ranks.json'));_K.pop('_bye',None);_PG=json.load(open(P+'ro_pg.json'))
+_K=json.load(open(P+'ro_ranks.json'));_K.pop('_bye',None);_K.pop('_wk',None);_PG=json.load(open(P+'ro_pg.json'))
 MINGP=3  # per-game ranks everywhere: 3+ games (standing rule 17, brief A6)
 def _pgr(pid):
     v=_PG.get(pid);return v[0] if v and v[1]>=MINGP else None

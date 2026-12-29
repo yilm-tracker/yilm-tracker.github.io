@@ -15,7 +15,7 @@ g=lambda n:json.loads(re.search(r'const '+n+r'=(.*?);\n',s).group(1))
 T,H,WK=g('T'),g('H'),g('WK');G=len(WK[H[0]])
 def norm(n):
     n=n.replace('’',"'").replace(' 👑','').strip();return {'RIPMFL':'Team RIPMFL'}.get(n,n)
-K=json.load(open(P+'ro_ranks.json'));K.pop('_bye',None)
+K=json.load(open(P+'ro_ranks.json'));K.pop('_bye',None);K.pop('_wk',None)
 AGE=json.load(open(P+'cmp_extra.json',encoding='utf-8'))['age']
 # week lineups, projections and the Matchups row format: fut_lu.py (shared with Matchups' future weeks, 2026-11-13)
 from fut_lu import R,PROJ,ppg,proj,pool,mp,setlineup,held
