@@ -225,13 +225,15 @@ Two sister sites built by the same pipeline. This file is identical in both repo
   output). A game that agrees with Sleeper keeps its id. Each unused Sleeper pair touching a bracket game or a bye (with a losers
   bracket: any unused pair) = one `WARNING mu_build: Week N Sleeper matchup ...` (printed twice: two builders import mu_build);
   never fatal. Finished weeks (POW) keep po_actual.json's ids (real results).
-- **Sim inputs, WP-2** (2026-12-09; DESIGN.md §6 "Season sim inputs"): `psim.py` `MISS` has no Questionable entry
-  (Doubtful .7, Out / IR / PUP / Sus / NA 1.0). `fillst(t, live)` (inside `run()`, used by `current_week` and `pregame`)
-  replaces a set starter projected 0 (game not started) with his roster's best-projected bench player at his position
-  (not IR / TX from rosters.json, not starting / already used, projection > 0, `elig()` on `_slots()` = YILM lg.SLOTS /
-  FLEXES, BBP pull8a.json `pos`; live: that player's game not started); the page lineup is untouched. psim.json `fill` /
-  `fillpre` = [week, team, starter id, fill id], unread. Key `psim-v4`. Known: `run()`'s draft-order loop reuses `k`, so
-  the stored key is an int and the cache never hits (sim reruns each build, ~0.4 s).
+- **Sim inputs, WP-2 / WP-4** (2026-12-09 / 2026-12-29; DESIGN.md §6 "Season sim inputs"): `WP-4` (2026-12-29) removed `MISS`
+  injury zeroing (`Doubtful .7`, `Out / IR / PUP / Sus / NA 1.0`) when Sleeper proj `> 0` across `h2h`, `current_week`, and
+  `pregame` (`'inj'` is still accepted in `h2h` player dicts for caller compatibility and omitted from `_pk`). `fillst(t, live)`
+  (inside `run()`, used by `current_week` and `pregame`) and `fillrule` still replace a set starter projected 0 (game not started)
+  with his roster's best-projected bench player at his position (not IR / TX from rosters.json, not starting / already used,
+  projection > 0, `elig()` on `_slots()` = YILM lg.SLOTS / FLEXES, BBP pull8a.json `pos`; live: that player's game not started);
+  the page lineup is untouched, and the regular-season pre-game 50/50 FantasyPros blend (`FP_W = 0.5`) is unchanged. psim.json
+  `fill` / `fillpre` = [week, team, starter id, fill id], unread except `fillpre` via `_FPT`. Key `psim-v5` (was `psim-v4`).
+  Known: `run()`'s draft-order loop reuses `k`, so the stored key is an int and the cache never hits (sim reruns each build, ~0.4 s).
 - `_LG` in rebuild.py includes `.cnm small>.nfl.tm.lmv.n-X`: `luFit` moves a name's team logo into the game line with class `lmv`;
   without that selector the moved logo is an empty team-colour box (2026-12-04, both sites).
 - **Playoff results, `po_actual.json`** (2026-12-04, brief PD-1; readers `po_build.py` `ACT` / `FINAL`, `finals.py` `finals()` -> `FINP`): format `{bracket, losers, w: {week: {rid: [mid, pts, starters, bench]}}, m: {pid: [pos, name]}}`, player entry `pid|team|proj|pts|opp` (`@X` on the road), built by ONE function, `po_results.build()`. **BBP live season**: `run.py` weekly mode (completed-week, daily and push runs; not live runs) runs `po_results.py D0` after `pull.mjs playoffs` / `po_write.py`, D0 = the UNCAPPED last complete NFL week (`D` is capped at 14); it runs `node pull.mjs poresults D0` (`sleeper.mjs pullPoResults`: `winners_bracket`, `losers_bracket`, `matchups/<w>` for weeks 15 .. min(D0, 17), plus name / position of those weeks' players; printed to stdout) and writes `pipeline/po_actual.json` (temp file + rename; no timestamp, an unchanged state keeps the bytes); no finished playoff week = nothing written, an existing file kept; any error = one `WARNING po results ...` on stderr, exit 0, previous file kept; a starter-sum mismatch is a warning (Sleeper's total kept). Committed by "Save season data" (`git add -A pipeline`). **BBP 2025 page**: `season_replay.py` calls the same `build()` from the capture (strict: the starter-sum check asserts); output byte-identical to before PD-1. **YILM**: its own `season_replay.py` loop (l.184-201) writes the file from the capture on every run once the regular season is done (`if POA['w']`); YILM has no weekly pull path and no `po_results.py`. Until a week 15 completes, BBP has no file (today's state: every chunk byte-identical to a build without PD-1).
