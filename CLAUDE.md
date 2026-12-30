@@ -206,7 +206,7 @@ Two sister sites built by the same pipeline. This file is identical in both repo
   bracket chips and opened card; builder keeps `BEST`. `fut_lu.bwinp` is gone. Team Hub hero tiles read `SB.PS['teams']`.
   `fut_lu.setfill` counts a starter missing from rosters.json from the week file's row; `po_build.win()` follows the shown
   win % for live-week games not started.
-- **Matchups in the playoff weeks** (2026-12-09, MU-15 .. MU-15c; DESIGN.md §6): `mu_build.py` POM (= FIN, DONE >= 14, not DT_PAST)
+- **Matchups in the playoff weeks** (2026-12-09, MU-15 .. MU-15c; MU-19 2026-12-29; DESIGN.md §6): `mu_build.py` POM (= FIN, DONE >= 14; past seasons `DT_PAST=1` load finished `po_actual.json` Weeks 15–17 while skipping `PWK`/`PLW` and requiring a matching `season` in `sidegame.json`; BBP `season_replay.py` pulls `detail` `1..17` like YILM)
   lists Weeks 15..PWK (`finals.pweek`; PLW = wk<PW>.json via `fut_lu.wkcheck`, unusable = week not listed + WARNING mu_build); POW =
   finished weeks from po_actual.json. `_pgames` / `_prnd` group games by round (labels `finals.RLAB` / `plab`, shared with po_build's
   RND / GAMES); strips `_pstrip` (= Bench `.msh.lbh.mpg`, `_STRIPCSS`; retro margin-bottom 3.5px), Week 15 bye note `_pbyes` (`_bsh`

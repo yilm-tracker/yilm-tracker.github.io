@@ -40,19 +40,21 @@ import sx_data as _SD
 # that week is not listed + one WARNING, never fatal. Weeks after PW are not listed (pairings undecided).
 import sys as _sy
 REGW=14
-POM=FIN and DONE>=REGW and _dt_os.environ.get('DT_PAST')!='1'   # regular season complete on the live page (MU-15b: not on a past season's page)
+_PAST=_dt_os.environ.get('DT_PAST')=='1'
+POM=FIN and DONE>=REGW   # MU-19: regular season complete (incl. past seasons' finished playoff weeks from po_actual.json)
 POA={};PWK=None;PLW=None
 if POM:
     try:POA=json.load(open(P+'po_actual.json',encoding='utf-8'))
     except FileNotFoundError:POA={}
     except Exception as _x:print(f'WARNING mu_build: po_actual.json not read ({_x!r})',file=_sy.stderr);POA={}
-    try:
-        import finals as _FN;PWK=_FN.pweek(P,DONE)
-    except Exception as _x:print(f'WARNING mu_build: playoff week unknown ({_x!r})',file=_sy.stderr)
-    if PWK:
+    if not _PAST:
         try:
-            import fut_lu as _FL;_y=json.load(open(P+f'wk{PWK}.json',encoding='utf-8'));_FL.wkcheck(_y,PWK);PLW=_y
-        except Exception as _x:print(f'WARNING mu_build: wk{PWK}.json not used ({type(_x).__name__}: {_x}); Matchups lists no Week {PWK}',file=_sy.stderr)
+            import finals as _FN;PWK=_FN.pweek(P,DONE)
+        except Exception as _x:print(f'WARNING mu_build: playoff week unknown ({_x!r})',file=_sy.stderr)
+        if PWK:
+            try:
+                import fut_lu as _FL;_y=json.load(open(P+f'wk{PWK}.json',encoding='utf-8'));_FL.wkcheck(_y,PWK);PLW=_y
+            except Exception as _x:print(f'WARNING mu_build: wk{PWK}.json not used ({type(_x).__name__}: {_x}); Matchups lists no Week {PWK}',file=_sy.stderr)
 POW={int(w):v for w,v in (POA.get('w') or {}).items() if REGW<int(w)<=REGW+3 and (PWK is None or int(w)<PWK)}   # finished playoff weeks
 if PLW:W=PWK
 try:_POT=int(json.load(open(P+'league.json',encoding='utf-8'))['po_teams'])
@@ -992,6 +994,7 @@ if POM:
     try:_SGJ=json.load(open(P+'sidegame.json',encoding='utf-8'))
     except FileNotFoundError:_SGJ=None
     except Exception as _x:print(f'WARNING mu_build: sidegame.json not read ({_x!r})',file=_sy.stderr);_SGJ=None
+    if _SGJ and _PAST and str(_SGJ.get('season') or '')!=_dt_os.environ.get('DT_SEASON',''):_SGJ=None
     if _SGJ:
         try:_OWN=json.load(open(P+'owners.json',encoding='utf-8'))
         except Exception:_OWN={}
