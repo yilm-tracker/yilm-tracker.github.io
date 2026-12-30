@@ -1018,4 +1018,109 @@ function injFit(){const T=[...document.querySelectorAll('.cr.lu .cnm .inj')].fil
     j.t.style.setProperty('height',H+'px','important');j.t.style.setProperty('top',d.toFixed(3)+'px','important');
     const bl=(j.tb-j.tr.top)/zc,goal=(H+p.cL)/2;j.t.style.setProperty('padding',(goal-bl).toFixed(3)+'px 0 0','important')})}   // the letter's cap centred: baseline (H + cap) / 2 from the top, read from layout
 window.injFit=injFit;window.injReset=injReset;
+
+/* TG-1: Sliding thumb for segmented toggles (.pseg, .tg, .msw).
+   Strictly excludes .tnav .lbc.tsub and .pseg.psrz / [aria-hidden="true"].
+   Batches all reads before writes (sub-pixel getBoundingClientRect relative to track padding box).
+   Enables .tg-anim only AFTER initial paint (double rAF) whenever a toggle becomes visible,
+   so load / tab-switch / sheet-open snap cleanly with zero slide-in flash. */
+(function(){
+  var SEL='.pseg:not(.psrz):not([aria-hidden="true"]),.tg,.msw';
+  var raf=0,animQ=window.Set?new Set():null,animRaf=0;
+  function activeOf(el){
+    if(el.classList.contains('tg')){
+      var b=el.querySelector('button[aria-pressed="true"]');
+      if(b)return b;
+    }
+    var ls=el.querySelectorAll('label[for]'),i,r;
+    for(i=0;i<ls.length;i++){
+      r=document.getElementById(ls[i].getAttribute('for'));
+      if(r&&r.checked)return ls[i];
+    }
+    return null;
+  }
+  function queueAnim(el){
+    if(!animQ){el.classList.add('tg-anim');return}
+    animQ.add(el);
+    if(animRaf)return;
+    animRaf=requestAnimationFrame(function(){
+      animRaf=requestAnimationFrame(function(){
+        animRaf=0;
+        var arr=[];animQ.forEach(function(x){arr.push(x)});animQ.clear();
+        for(var i=0;i<arr.length;i++){
+          if(arr[i].isConnected&&arr[i].classList.contains('tg-rdy'))arr[i].classList.add('tg-anim');
+        }
+      });
+    });
+  }
+  function sync(root){
+    var nodes=(root&&root.querySelectorAll)?root.querySelectorAll(SEL):document.querySelectorAll(SEL);
+    if(!nodes.length)return;
+    var i,el,act,er,ar,z,x,y,w,h,R=[],H=[];
+    for(i=0;i<nodes.length;i++){
+      el=nodes[i];
+      if(el.closest('.tsub'))continue;
+      if(!el.offsetWidth||!el.offsetHeight){
+        if(el.classList.contains('tg-anim'))H.push(el);
+        continue;
+      }
+      act=activeOf(el);
+      if(!act)continue;
+      er=el.getBoundingClientRect();ar=act.getBoundingClientRect();
+      if(!ar.width||!ar.height){if(el.classList.contains('tg-anim'))H.push(el);continue}
+      z=el.currentCSSZoom||1;
+      x=(ar.left-er.left)/z-el.clientLeft;
+      y=(ar.top-er.top)/z-el.clientTop;
+      w=ar.width/z;h=ar.height/z;
+      R.push([el,x,y,w,h,el.classList.contains('tg-rdy')]);
+    }
+    for(i=0;i<H.length;i++)H[i].classList.remove('tg-anim');
+    for(i=0;i<R.length;i++){
+      var q=R[i];el=q[0];
+      el.style.setProperty('--tg-x',q[1].toFixed(2)+'px');
+      el.style.setProperty('--tg-y',q[2].toFixed(2)+'px');
+      el.style.setProperty('--tg-w',q[3].toFixed(2)+'px');
+      el.style.setProperty('--tg-h',q[4].toFixed(2)+'px');
+      if(!q[5]){el.classList.add('tg-rdy');queueAnim(el);}
+      else if(!el.classList.contains('tg-anim'))queueAnim(el);
+    }
+  }
+  function sched(){if(raf)return;raf=requestAnimationFrame(function(){raf=0;sync()})}
+  function onEvt(){sync();sched()}
+  window.__tgSync=sync;
+  document.addEventListener('change',onEvt);
+  document.addEventListener('click',function(e){
+    var t=e.target;
+    if(t&&t.closest&&t.closest('.tg,[data-ps],label[for],nav.tabs'))sched();
+  },true);
+  addEventListener('resize',sched);
+  document.addEventListener('panebuilt',onEvt);
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){onEvt();setTimeout(sync,300)});
+  setTimeout(sync,1200);
+  if(window.MutationObserver){
+    var mo=new MutationObserver(function(ms){
+      var hit=false;
+      for(var i=0;i<ms.length;i++){
+        var m=ms[i];
+        if(m.type==='attributes'){
+          var el=m.target;
+          if(el.matches&&(el.matches('.tg button')||el.matches('.pts,.pts .psc'))){hit=true;break}
+        }else if(m.addedNodes&&m.addedNodes.length){
+          for(var j=0;j<m.addedNodes.length;j++){
+            var n=m.addedNodes[j];
+            if(n.nodeType===1&&(n.matches&&n.matches(SEL)||n.querySelector&&n.querySelector(SEL))){hit=true;break}
+          }
+          if(hit)break;
+        }
+      }
+      if(hit){sync();sched();}
+    });
+    var tg=document.querySelector('.tg');
+    if(tg)mo.observe(tg,{subtree:true,attributes:true,attributeFilter:['aria-pressed']});
+    var pts=document.querySelector('.pts');
+    if(pts)mo.observe(pts,{subtree:true,attributes:true,attributeFilter:['hidden','class']});
+    if(document.body)mo.observe(document.body,{childList:true,subtree:true});
+  }
+  sync();
+})();
 </script>
