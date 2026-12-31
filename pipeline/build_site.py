@@ -49,7 +49,7 @@ _RZ=('<script>(function(){var Q=[],w=innerWidth,dp=devicePixelRatio,raf=0,ael=wi
 # player sheet data (PS-4, 2026-12-16): Paper Trail's history (paper_pt.json) and the season's game logs (psheet_stats.json) as
 # content-hashed files under p/, fetched by psheet.js when a player is first opened; current season only (a past page keeps PT inline).
 # They go through lazy.chunk (extra=) so CI keeps them with the chunks (DT_CHUNKS): a page left open across a deploy still opens a sheet.
-_PSX={};_PSF={}
+_PSX={};_PSF={};_GLF=None
 if LAZY and 'class="pts"' in s and os.path.exists(P+'paper_pt.json') and os.path.exists(P+'psheet_stats.json'):
     import hashlib as _hl
     for _k,_f,_n in (('h','paper_pt.json','psh'),('s','psheet_stats.json','pss')):
@@ -75,6 +75,9 @@ if LAZY and 'class="pts"' in s and os.path.exists(P+'paper_pt.json') and os.path
             print(f'psheet builder check: {len(_bn)} names, {len(_un)} unresolved')
             for _y in _un:print(f'WARNING psheet: builder name unresolved: {_y[0]} {_y[1]} {_y[2]}',file=sys.stderr)
     except Exception as _x:print(f'WARNING psheet: builder check failed ({_x})',file=sys.stderr)
+if LAZY and 'id="gls"' in s and os.path.exists(P+'game_lineups.json'):
+    import hashlib as _hl2
+    _gb=open(P+'game_lineups.json','rb').read();_GLF=f'p/gl.{_hl2.sha256(_gb).hexdigest()[:10]}.json';_PSX[_GLF]=_gb.decode('utf-8')
 _LZ=''
 if LAZY:
     import lazy as _lz,re as _rel
@@ -86,6 +89,9 @@ if LAZY:
              '.lzf .lze{display:block;width:100%;min-height:calc(60vh - 4px);border:0;background:none;color:var(--text-dim);font:600 15px var(--body);cursor:pointer}</style>'
              '<script>window.LZ='+json.dumps(_man,separators=(',',':'))+'</script><script>'+open(P+'lazy.js',encoding='utf-8').read()+'</script>')
         if _PSF:_LZ+='<script>window.PSF='+json.dumps(_PSF,separators=(',',':'))+'</script>'
+        if _GLF:_LZ+='<script>window.GLF='+json.dumps(_GLF)+'</script>'
+elif 'id="gls"' in s and os.path.exists(P+'game_lineups.json'):
+    _LZ='<script>window.GLD='+open(P+'game_lineups.json',encoding='utf-8').read().replace('</','<\\/')+'</script>'
 j=s.index('</style>')+len('</style>');s=s[:j]+_HIDE+_RZ+'\n</head>\n<body>'+s[j:]+_LZ+_SHOW+UPD+f'\n<!-- built {stamp} -->\n</body>\n</html>\n'
 s=s.replace('</style>','body{margin:0}</style>',1)
 # small TeamHub link on the eyebrow line (live site only; the download file stays as is). Negative margins keep the

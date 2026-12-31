@@ -30,7 +30,7 @@ const esc0=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;'
 function shell(nm,body){ST0.innerHTML='<span class="ptsn">'+esc0(nm)+'</span>';SS0.innerHTML='';SB0.innerHTML='';C.hidden=true;S.classList.add('pspl');RS.checked=true;SC.innerHTML=body;
  if(S.hidden){S.hidden=false;document.documentElement.classList.add('ptlock')}S.dataset.pend='1';XB.focus({preventScroll:true})}
 const frames='<section class="plp plps plpw" aria-busy="true"><div class="plh"><b>Season</b></div><div class="plsm">'+'<div class="plsc"><span class="plsl">Pts</span><span class="plsf"><b class="plsv">0</b></span></div>'.repeat(3)+'</div></section><section class="plp plpg plpw" aria-busy="true"><div class="plh"><b>Game log</b></div><div class="plgz0"></div></section>';
-function pclose(){PT0++;if(!S.dataset.pend)return;delete S.dataset.pend;S.hidden=true;document.documentElement.classList.remove('ptlock');if(OPEN&&OPEN.focus)OPEN.focus({preventScroll:true})}
+function pclose(){PT0++;if(!S.dataset.pend)return;delete S.dataset.pend;S.hidden=true;if(!document.querySelector('.pts:not([hidden])'))document.documentElement.classList.remove('ptlock');if(OPEN&&OPEN.focus)OPEN.focus({preventScroll:true})}
 XB.addEventListener('click',()=>{if(S.dataset.pend)pclose()});
 document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&S.dataset.pend){ev.preventDefault();pclose()}});
 function go(f,nm){const t=++PT0;let shown=false;const tm=setTimeout(()=>{if(t===PT0&&!API){shown=true;shell(nm,frames)}},300);
@@ -158,7 +158,7 @@ function show(kind,id,push,tab,nm){let t='',s='',rows=[],hm='';const sp=kind==='
  trFit();if(pl)stFit();
  const h=hashOf(kind,id,tab);if(push&&location.hash!==h){history.pushState({pt:1},'',h);pushed=true}
  requestAnimationFrame(()=>{fitT();trFit();if(pl){stFit();smFit()}S.querySelector('.ptsx').focus({preventScroll:true})});return true}
-function hide(fromPop){if(S.hidden)return;S.hidden=true;document.documentElement.classList.remove('ptlock');
+function hide(fromPop){if(S.hidden)return;S.hidden=true;if(!document.querySelector('.pts:not([hidden])'))document.documentElement.classList.remove('ptlock');
  if(!fromPop){if(pushed&&history.state&&history.state.pt){history.back()}else history.replaceState(null,'','#'+base())}pushed=false;cur=null;
  if(back&&back.focus)back.focus({preventScroll:true})}
 // trFit (2026-11-10), trade columns of the open sheet, per item: one line at full form -> approved short form (pick:

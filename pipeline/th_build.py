@@ -96,9 +96,9 @@ def avg(v):return sum(v)/len(v) if v else 0
 import re as _gre
 _glue=lambda s:_gre.sub(r'\b(Weeks?|Wk) (\d+)–(\d+)',lambda m:f'{m[1]}\u00a0{m[2]}–\u2060{m[3]}',s)
 def sec(title,sub=''):return f'<div class="sxh tqh"><b>{title}</b><span>{_glue(sub)}</span></div>'
-def kpi(lab,val,r=None,sub='',neutral=False):
+def kpi(lab,val,r=None,sub='',neutral=False,attrs=''):
     rr=(f'<em class="tqr">{ordn(r)}</em>' if neutral else rk(r)) if r else ''
-    return f'<div class="tqk"><span class="tqkl">{lab}</span><b class="tqkv">{val}</b><span class="tqks">{rr}{sub}</span></div>'
+    return f'<div class="tqk"{attrs}><span class="tqkl">{lab}</span><b class="tqkv">{val}</b><span class="tqks">{rr}{sub}</span></div>'
 # colour of a "Record with each team's schedule" cell (Nicklaus, 2026-11-17 14:53 ET): against the team's own record on its own
 # schedule, as the Stats matrix colours it: more wins = .up, the same = neutral, fewer = .dn
 def SWC(r,own):return 'up' if r[0]>own[0] else 'dn' if r[0]<own[0] else ''
@@ -121,12 +121,12 @@ def rec_view(t):
     R=SB.RC
     if not R or t not in R['byteam']:return ''
     b=R['byteam'][t];n=b['n'];yr=SB._rcyr() if R['done'] else ''
-    o=[sec('Franchise records',(f'Complete regular seasons {yr} · ' if yr else '')+(f'weeks through {R["cy"]} Wk {R["cg"]}' if R['cy'] else 'regular season'))]
+    o=[sec('Franchise records',(f'Complete regular seasons {yr} · ' if yr else '')+(f'weeks through {R["cy"]} Wk {R["cg"]}' if R['cy'] else 'regular season')+' · open a weekly record for lineups')]
     def sv(k,lab):return kpi(lab,f'{b[k]["tot"]:,.2f}',None,f'<span class="tqkn">{b[k]["year"]}{_std(b[k]["rank"],"lo" if k in ("pflo","palo") else "hi")}</span>')
     def s1(k,lab):   # one complete season: its standing in the high list, else the low list
         x=b[k];sd=_std(x['rank'],'s1hi') or _std(x.get('orank'),'s1lo')
         return kpi(lab,f'{x["tot"]:,.2f}',None,f'<span class="tqkn">{x["year"]}{sd}</span>')
-    def wv(k,lab):return kpi(lab,f'{b[k]["pts"]:.2f}',None,f'<span class="tqkn">Wk {b[k]["w"]}, {b[k]["year"]}{_std(b[k]["rank"],"wlo" if k=="wklo" else "hi")}</span>')
+    def wv(k,lab):return kpi(lab,f'{b[k]["pts"]:.2f}',None,f'<span class="tqkn">Wk {b[k]["w"]}, {b[k]["year"]}{_std(b[k]["rank"],"wlo" if k=="wklo" else "hi")}</span>',attrs=SB._gla(b[k]['year'],b[k]['w'],t,b[k].get('opp'),focus=t))
     tiles=''
     if n>=2:tiles=sv('pfhi','Most PF')+sv('pflo','Fewest PF')+sv('pahi','Most PA')+sv('palo','Fewest PA')
     elif n==1:tiles=s1('pfhi','Season PF')+s1('pahi','Season PA')
@@ -221,37 +221,40 @@ def data_view(t):
              +'<div class="tqdp">'+''.join(f'<div><i class="pz p-{p.lower()}">{p}</i><b class="tqv{" z" if DP[t][i]<0.005 else ""}">{DP[t][i]:.2f}</b>{(lambda r,tie:f'<i class="ch tqdr {tone(r)}"><span class="ct">{"T" if tie else ""}{r}</span></i>')(crank({u:DP[u][i] for u in TEAMS},t,True),sum(1 for u in TEAMS if u!=t and abs(DP[u][i]-DP[t][i])<1e-9)>0)}<span class="tqmini"><i class="p-{p.lower()}" style="height:{100*DP[t][i]/dmax:.1f}%"></i></span></div>' for i,p in enumerate(ORD) if p not in ('K','DEF'))+'</div></div>')
     # perfect-lineup record and could-have games (2026-11-10): weekly Max PF, the Standings card's Could have
     pf_=SB.PFX[t];cx=SB.CHX[t]
-    pfo=[sec('Perfect-lineup record','If every team had started its best lineup every week'),
+    pfo=[sec('Perfect-lineup record','If every team had started its best lineup every week · open a game for lineups'),
          '<div class="tqkg">'+kpi('Perfect-lineup record',SB._wr(pf_['o']),None,f'<span class="tqkn">actual {SB._wr(pf_["a"])}</span>')
          +kpi('Win difference',SB.sd_(pf_['dw']),None,'<span class="tqkn">perfect minus actual</span>')
          +kpi('Could have won',str(len(cx['won'])),None,'<span class="tqkn">winnable losses</span>')
          +kpi('Could have lost',str(len(cx['lost'])),None,'<span class="tqkn">losable wins</span>')+'</div>']
     for ttl,lab,gs in (('Could have won','Best',cx['won']),('Could have lost','Opp best',cx['lost'])):
         pfo.append(SB.table([(ttl,''),('Score','92px'),(lab,'70px')],[[f'<span class="tqgn"><small>Wk {g["w"]}</small><i class="wl {"w" if g["me"]>g["them"] else "l"}">{"W" if g["me"]>g["them"] else "L"}</i>{e(g["opp"])}</span>',
-                   f'<span class="sxv">{g["me"]:.2f}–{g["them"]:.2f}</span>',f'<span class="sxv b fm2"><b>{g["best"]:.2f}</b><i class="fma"><b>{g["bench"]:.2f}</b> bench</i></span>'] for g in gs],'tqcg'+('' if gs else ' tqce')))
+                   f'<span class="sxv">{g["me"]:.2f}–{g["them"]:.2f}</span>',f'<span class="sxv b fm2"><b>{g["best"]:.2f}</b><i class="fma"><b>{g["bench"]:.2f}</b> bench</i></span>'] for g in gs],'tqcg'+('' if gs else ' tqce'),
+                   rattrs=[SB._gla(D.CYEAR,g['w'],t,g['opp'],focus=t) for g in gs]))
         if not gs:pfo.append('<div class="tqnone">None</div>')
     o.append('<div class="tqsec tqsec-pf">'+''.join(pfo)+'</div>')
     # margins
     c=CLS[t];am={u:CLS[u]['avgm'] for u in TEAMS}
-    mgo=[sec('Margins','Close = 10 pts or less · blowout = 30+ pts'),
+    mgo=[sec('Margins','Close = 10 pts or less · blowout = 30+ pts · open a game for lineups'),
          '<div class="tqkg tq3">'+kpi('Close games',f'{c["close"][0]}-{c["close"][1]}')+kpi('Blowouts',f'{c["blow"][0]}-{c["blow"][1]}')+kpi('Avg margin',f'<span class="{"up" if c["avgm"]>=0.005 else "dn" if c["avgm"]<=-0.005 else ""}">{sg(c["avgm"],2)}</span>',crank(am,t))+'</div>']
     cg=SB.CGM[t]
     if cg:
         mgo.append(SB.table([('Close games',''),('Score','92px'),('Margin','54px')],[[f'<span class="tqgn"><small>Wk {g["w"]}</small><i class="wl {"w" if g["win"] else "l"}">{"W" if g["win"] else "L"}</i>{e(g["opp"])}</span>',
-                   f'<span class="sxv">{g["me"]:.2f}–{g["them"]:.2f}</span>',f'<span class="sxv b">{sg(g["m"] if g["win"] else -g["m"],2)}</span>'] for g in cg],'tqcg'))
+                   f'<span class="sxv">{g["me"]:.2f}–{g["them"]:.2f}</span>',f'<span class="sxv b">{sg(g["m"] if g["win"] else -g["m"],2)}</span>'] for g in cg],'tqcg',
+                   rattrs=[SB._gla(D.CYEAR,g['w'],t,g['opp'],focus=t) for g in cg]))
     else:mgo.append('<div class="tqnone">No games decided by 10 points or less</div>')
     o.append('<div class="tqsec tqsec-mg">'+''.join(mgo)+'</div>')
     # prime-time sweat (2026-11-10)
     if SB.SWL['of']:
         sp=SB.SWL['per'][t]
-        pto=[sec('Prime-time sweat','Still in reach when the final prime-time game kicked off, or turned around after it'),
+        pto=[sec('Prime-time sweat','Still in reach when the final prime-time game kicked off, or turned around after it · open a game for lineups'),
              '<div class="tqkg">'+kpi('Sweats',str(sp['n']),None,f'<span class="tqkn">{sp["w"]}-{sp["l"]} in them</span>' if sp['n'] else '<span class="tqkn">none yet</span>')
              +kpi('Avg margin in',SB.s2_(sp['avg']) if sp['n'] else '–',None,'<span class="tqkn">average lead at kickoff</span>')
              +kpi('Comebacks',str(sp['cb']),None,'<span class="tqkn">trailed at kickoff, won</span>')
              +kpi('Collapses',str(sp['co']),None,'<span class="tqkn">led at kickoff, lost</span>')+'</div>']
         if sp['games']:
             pto.append(SB.table([('Sweats',''),('At kickoff','64px'),('Final','64px')],[[f'<span class="tqgn"><small>Wk {g["w"]}</small><i class="wl {"w" if g["win"] else "l"}">{"W" if g["win"] else "L"}</i>{e(g["opp"])}</span>',
-                       f'<span class="sxv">{sg(g["m"],2)}</span>',f'<span class="sxv b">{sg(g["me"]-g["them"],2)}</span>'] for g in sp['games']],'tqcg'))
+                       f'<span class="sxv">{sg(g["m"],2)}</span>',f'<span class="sxv b">{sg(g["me"]-g["them"],2)}</span>'] for g in sp['games']],'tqcg',
+                       rattrs=[SB._gla(D.CYEAR,g['w'],t,g['opp'],focus=t) for g in sp['games']]))
         else:
             pto.append(SB.table([('Sweats',''),('At kickoff','64px'),('Final','64px')],[],'tqcg tqce'));pto.append('<div class="tqnone">None</div>')
         o.append('<div class="tqsec tqsec-pt">'+''.join(pto)+'</div>')
@@ -275,25 +278,27 @@ def data_view(t):
                  +f'<div class="sxr"><span class="mxn">Opp</span>{"".join(SB.soscell(u,w,i) for i,(w,u) in enumerate(zip(sw_,sr["opp"])))}<span class="hav">{sr["v"]:.2f}</span></div></div></div>')
     # season highs faced (2026-11-16): games against an opponent's season high so far
     hg=SB.HG[t];hf=sorted(hg['faced'],key=lambda g:-g['w']);hn=len(hf)
-    hgo=[sec('Season highs faced','Games against an opponent\'s highest score of the season so far'),
+    hgo=[sec('Season highs faced','Games against an opponent\'s highest score of the season so far · open a game for lineups'),
          '<div class="tqkg tq3">'+kpi('Faced',str(hn),None,'<span class="tqkn">season highs</span>')
          +kpi('Record',SB._wr([hg['w'],hg['l'],hg['t']]) if hn else '–',None,'<span class="tqkn">in those games</span>')
          +kpi('Own high',f'{hg["hi"]:.2f}' if hg['hi'] is not None else '–',None,f'<span class="tqkn">Wk {", ".join(str(w) for w in hg["hw"])}</span>' if hg['hw'] else '')+'</div>']
     hrows=[[f'<span class="tqgn"><small>Wk {g["w"]}</small><i class="wl {"w" if g["won"] else "l"}">{"W" if g["won"] else "L"}</i>{e(g["opp"])}</span>',
             f'<span class="sxv">{g["me"]:.2f}–{g["them"]:.2f}</span>',f'<span class="sxv">{SB.sgn(D.q2(D._fx(g["me"])-D._fx(g["them"])),2)}</span>'] for g in hf]
-    hgo.append(SB.table([('Games',''),('Score','92px'),('Margin','54px')],hrows,'tqcg'+('' if hf else ' tqce')))
+    hgo.append(SB.table([('Games',''),('Score','92px'),('Margin','54px')],hrows,'tqcg'+('' if hf else ' tqce'),
+               rattrs=[SB._gla(D.CYEAR,g['w'],t,g['opp'],focus=t) for g in hf]))
     if not hf:hgo.append('<div class="tqnone">None</div>')
     o.append('<div class="tqsec tqsec-hg">'+''.join(hgo)+'</div>')
     # median splits (2026-11-16): weeks above / below the league median, wins scored below it, losses scored above it
     ms=SB.MS[t];mg=sorted([(g,'w') for g in ms['wb']]+[(g,'l') for g in ms['la']],key=lambda x:-x[0]['w'])
-    mso=[sec('Median splits','Weeks above / below the league median; wins scored below it, losses scored above it, and opponents who scored above it'),
+    mso=[sec('Median splits','Weeks above / below the league median; wins scored below it, losses scored above it, and opponents who scored above it · open a game for lineups'),
          '<div class="tqkg">'+kpi('vs median',SB._wr([ms['ab'],ms['be'],ms['eq']]),None,'<span class="tqkn">weeks above–below</span>')
          +kpi('Won below',str(len(ms['wb'])),None,'<span class="tqkn">wins under the median</span>')
          +kpi('Lost above',str(len(ms['la'])),None,'<span class="tqkn">losses over the median</span>')
          +kpi('Opp above',str(ms['oa']),None,f'<span class="tqkn">{SB._wr([ms["oaw"],ms["oal"],ms["oat"]])} vs them</span>' if ms['oa'] else '<span class="tqkn">none yet</span>')+'</div>']
     mrows=[[f'<span class="tqgn"><small>Wk {g["w"]}</small><i class="wl {r}">{r.upper()}</i>{e(g["opp"])}</span>',
             f'<span class="sxv">{g["me"]:.2f}–{g["them"]:.2f}</span>',f'<span class="sxv">{SB.sgn(D.q2(D._fx(g["me"])-D._fx(g["them"])),2)}</span>'] for g,r in mg]
-    mso.append(SB.table([('Games',''),('Score','92px'),('Margin','54px')],mrows,'tqcg'+('' if mg else ' tqce')))
+    mso.append(SB.table([('Games',''),('Score','92px'),('Margin','54px')],mrows,'tqcg'+('' if mg else ' tqce'),
+               rattrs=[SB._gla(D.CYEAR,g['w'],t,g['opp'],focus=t) for g,_ in mg]))
     if not mg:mso.append('<div class="tqnone">None</div>')
     o.append('<div class="tqsec tqsec-ms">'+''.join(mso)+'</div>')
     # byes (none once the regular season is over)

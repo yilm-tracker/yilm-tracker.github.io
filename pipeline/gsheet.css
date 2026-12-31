@@ -1,0 +1,105 @@
+/* RC-1: Clickable Game Lineups — Game Box-Score Sheet (shared Classic base; Retro look in retro/theme.css) */
+/* Resting clickable game rows & Franchise Records weekly KPI tiles */
+.gml[data-gl],.tqcg .sxr[data-gl],.tqk[data-gl]{cursor:pointer;position:relative;transition:background-color .12s ease}
+.gml[data-gl]:focus-visible,.tqcg .sxr[data-gl]:focus-visible,.tqk[data-gl]:focus-visible{outline:2px solid var(--chalk);outline-offset:-2px}
+.gml[data-gl]:hover{background:rgba(255,255,255,.04)}
+.tqcg .sxr[data-gl]:hover,.tqk[data-gl]:hover{background:var(--row-lt)}
+html:not(.retro) .thx2 .tqsec .tqk[data-gl]:hover{background:var(--deck)}
+.gml[data-gl],.gml.gmh{padding-right:22px}
+.gml[data-gl]::after{content:"\203a";position:absolute;right:2px;top:50%;transform:translateY(-50%);font:600 16px/1 var(--display);color:var(--steel);pointer-events:none}
+.gml.rcg{grid-template-columns:34px minmax(0,1fr) 66px}
+.gml.rcg .gmv{min-width:66px;text-align:center;box-sizing:border-box}
+html:not(.retro) .gml.rcg{grid-template-columns:34px minmax(0,1fr) 72px}
+html:not(.retro) .gml.rcg .gmv{min-width:72px;justify-self:stretch;text-align:center;box-sizing:border-box}
+@media(max-width:430px){.gml.gm2[data-gl],.gml.gm2.gmh{padding-right:15px}.gml.gm2[data-gl]::after{right:-1px}}
+@media(min-width:1100px){.gml[data-gl],.gml.gmh{padding-right:24px}.gml[data-gl]::after{right:1px}}
+.tqcg .sxr{padding-right:22px!important}
+.tqcg .sxr[data-gl]::after{content:"\203a";position:absolute;right:7px;top:50%;transform:translateY(-50%);font:600 16px/1 var(--display);color:var(--steel);pointer-events:none}
+@media(min-width:1100px){.tqcg .sxr{padding-right:26px!important}.tqcg .sxr[data-gl]::after{right:9px;font-size:16px}}
+.tqk[data-gl]::after{content:"\203a";position:absolute;top:7px;right:9px;font:600 16px/1 var(--display);color:var(--steel);pointer-events:none}
+
+/* Game Box-Score Sheet shell & stacking (under Player Sheet z-index 1000) */
+.gl-bk{position:fixed;inset:0;z-index:998;background:rgba(0,0,0,.55)}.gl-bk[hidden]{display:none}
+.pts.gls{z-index:999}
+.pts.gls .ptsh{border-bottom:0;padding:16px 16px 12px}
+.pts.gls .ptss{margin-top:4px;gap:2px}
+.pts.gls .ptsm{font:500 12.5px/1.3 var(--body);color:var(--text-dim)}
+
+/* Mobile (<860px): joined 2-team segmented scoreboard switcher (Classic flat: recessed rail + --row-lt active card w/ 2px --chalk rim) */
+.gl-swc{padding:0 16px 14px;background:var(--deck);border-bottom:2px solid var(--frame)}
+.gl-swc[hidden]{display:none}
+.gl-sw{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px;padding:3px;border-radius:var(--r-panel);background:color-mix(in srgb,var(--pg) 55%,var(--frame));border:1px solid var(--frame);box-shadow:inset 0 1px 0 0 var(--frame)}
+html:not(.retro) .pts.gls .gl-sw{border-color:color-mix(in srgb,var(--line) 40%,var(--frame))!important}
+.gl-tab{all:unset;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;gap:6px;min-width:0;padding:8px 11px;border-radius:4px;cursor:pointer;background:transparent;border:0;color:var(--steel);transition:background-color .12s ease}
+.gl-tab[aria-selected="true"]:not(#_){background:var(--row-lt);border:0!important;border-radius:4px;box-shadow:inset 0 0 0 2px var(--chalk);color:var(--chalk)}
+.gl-tab:focus-visible{outline:2px solid var(--chalk);outline-offset:2px}
+.gl-t1{display:flex;align-items:center;gap:7px;min-width:0}
+.gl-t1 .pav{width:20px;height:20px;flex:none}
+.gl-tn{font:600 13px/1.2 var(--body);color:inherit;min-width:0;overflow-wrap:break-word}
+.gl-t2{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.gl-t2 .wl{margin:0;flex:none}
+.gl-sc{font:700 22px/1 var(--display);font-variant-numeric:tabular-nums;color:inherit;white-space:nowrap}
+@media(max-width:390px){
+  .gl-tab{padding:7px 7px;gap:5px}
+  .gl-t1{gap:5px}
+  .gl-t1 .pav{width:18px;height:18px}
+  .gl-tn{font-size:12.5px}
+}
+
+/* Columns wrapper */
+.gl-cols{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+.gl-col{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:14px 16px max(16px,env(safe-area-inset-bottom))}
+.pts.gls[data-side="a"] .gl-col-b,.pts.gls[data-side="b"] .gl-col-a{display:none}
+
+/* Desktop team header (hidden below 860px; shown at >=860px) */
+.gl-th{display:none;align-items:center;gap:10px;margin:0 0 14px;padding:12px 14px;background:var(--row-divider);border:2px solid var(--frame);border-radius:var(--r-panel);box-shadow:var(--sh-hard);box-sizing:border-box}
+.gl-th .pav{width:28px;height:28px;flex:none}
+.gl-thn{font:600 16px/1.2 var(--body);color:var(--chalk);min-width:0;overflow-wrap:break-word}
+.gl-thr{margin-left:auto;display:flex;align-items:center;gap:8px;flex:none}
+.gl-thr .wl{margin:0}
+.gl-ths{font:700 24px/1 var(--display);font-variant-numeric:tabular-nums;color:var(--chalk);white-space:nowrap}
+
+/* Lineup panels (reusing .plp + .plh recipe) */
+.gl-col>.plp.gl-p{margin:0;background:var(--deck);border:2px solid var(--frame);border-radius:var(--r-panel);box-shadow:var(--sh-hard);overflow:clip}
+.gl-col>.plp.gl-p+.plp.gl-p{margin-top:16px}
+.gl-p>.plh{height:34px;border-bottom:2px solid var(--frame)}
+.gl-tot{font:700 15px/1 var(--display);font-variant-numeric:tabular-nums;color:var(--chalk);white-space:nowrap}
+
+/* Player rows */
+.gl-list{display:flex;flex-direction:column}
+.gl-r{display:grid;grid-template-columns:36px minmax(0,1fr) auto;column-gap:8px;align-items:center;min-height:40px;padding:6px 14px;background:var(--deck);box-shadow:inset 0 1px 0 var(--row-divider);box-sizing:border-box}
+.gl-r:nth-child(odd){background-color:var(--row-lt)}
+.gl-r:first-child{box-shadow:none}
+.gl-r .pz{background:var(--pc,var(--text-dim));margin-right:0;width:32px;min-width:32px;justify-self:center}
+.gl-ep{display:inline-grid;place-items:center;width:32px;height:17px;border-radius:4px;background:var(--row-divider);color:var(--text-dim);font:700 11px/1 var(--display);font-style:normal;justify-self:center}
+.gl-nm{display:flex;align-items:center;gap:6px;min-width:0}
+.gl-pn{font:600 14px/1.25 var(--body);color:var(--chalk);min-width:0;overflow-wrap:break-word}
+.gl-pn.emp{color:var(--text-dim);font-weight:500}
+.gl-pn[data-ps]:hover{text-decoration:underline;text-underline-offset:2px}
+.gl-flx{font:600 11px/1 var(--display);letter-spacing:.05em;text-transform:uppercase;color:var(--text-dim);flex:none;margin-left:2px}
+.gl-pt{font:700 15px/1 var(--display);font-variant-numeric:tabular-nums;text-align:right;min-width:48px;color:var(--chalk);white-space:nowrap}
+.gl-pt.z{color:var(--text-dim)}
+.gl-pt.ng{color:var(--chalk)}
+.pts.gls .wl{width:18px;height:18px;font-size:12px!important}
+.pts.gls .wl.w{background:var(--row-divider);color:var(--win)}
+.pts.gls .wl.l{background:var(--row-divider);color:var(--loss)}
+.pts.gls .wl.t{background:var(--row-divider);color:var(--text-dim)}
+html:not(.retro) .pts.gls .gl-th .wl{background:var(--frame)}
+
+/* Loading / Error states */
+.gl-col .plpw .gl-sk{height:240px}
+.gl-col .plpf .plgr{display:block;width:100%;min-height:120px;border:0;background:none;color:var(--text-dim);font:600 15px var(--body);cursor:pointer}
+
+/* Desktop / wide (>=860px side-by-side; >=1100px 922px drawer matching .pts.pspl) */
+@media(min-width:860px){
+  .pts.gls .ptsh{border-bottom:2px solid var(--frame);padding:16px 16px 14px}
+  .pts.gls .gl-swc{display:none!important}
+  .pts.gls .gl-cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .pts.gls .gl-col{display:block!important;padding:16px}
+  .pts.gls .gl-col-a{border-right:2px solid var(--frame)}
+  .pts.gls .gl-th{display:flex}
+}
+@media(min-width:1100px){
+  .pts.gls{left:auto;width:922px;border-left:2px solid var(--frame);box-shadow:var(--sh-hard)}
+}
+@media(max-width:1099.98px){.gl-bk{display:none}}

@@ -622,7 +622,7 @@ def records():
                     b[nm]['orank']=1+sum(1 for u in rows if (u[k]<r[k] if hi else u[k]>r[k]))
         if wr:
             for nm,hi in (('wkhi',True),('wklo',False)):
-                r=(max if hi else min)(wr,key=lambda r:r['x']);b[nm]=dict(pts=r['pts'],year=r['year'],w=r['w'],rank=1+sum(1 for u in WKR if (u['x']>r['x'] if hi else u['x']<r['x'])))
+                r=(max if hi else min)(wr,key=lambda r:r['x']);b[nm]=dict(pts=r['pts'],year=r['year'],w=r['w'],opp=r['opp'],rank=1+sum(1 for u in WKR if (u['x']>r['x'] if hi else u['x']<r['x'])))
         held=[]
         for nm,k,hi in RECT:
             for r in season[nm]:

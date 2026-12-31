@@ -257,6 +257,23 @@ if _dt_os.path.exists(P+'paper_build.py') and _PTA:
         if _dt_os.environ.get('DT_PAST')!='1' and _PSH:sp0.run(['python3',P+'psheet_build.py'])
         h=h.replace(f'  <div class="pane pane-{_c}">','  <div class="pane pane-pt">\n  '+open(P+'paper_section.html',encoding='utf-8').read()+'\n  </div>\n  '+_PSH+f'\n  <div class="pane pane-{_c}">',1)
         _PTCSS=open(P+'paper_css.css',encoding='utf-8').read()+'#tab-pt:checked~.pane-pt{display:block}'
+# Game Box-Score Sheet (RC-1): sits outside all lazy panes (right after Player Sheet if present, else before </main>)
+_GLCSS=''
+if _dt_os.path.exists(P+'glineup.py') and _dt_os.path.exists(P+'gsheet.js') and _dt_os.path.exists(P+'gsheet.css'):
+    sp0.run(['python3',P+'glineup.py'])
+    _GLH=('<div class="gl-bk" id="glbk" hidden></div>'
+          '<div class="pts gls" id="gls" role="dialog" aria-modal="true" aria-labelledby="glsT" hidden>'
+          '<div class="ptsh"><button type="button" class="ptsx" aria-label="Close">'
+          '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>'
+          '<div class="ptsi"><h3 id="glsT" class="ptst"></h3><div class="ptss"></div></div></div>'
+          '<div class="psc gl-swc" hidden><div class="gl-sw" role="tablist" aria-label="Teams"></div></div>'
+          '<div class="gl-cols"><div class="gl-col gl-col-a" role="tabpanel"></div><div class="gl-col gl-col-b" role="tabpanel"></div></div></div>'
+          '<script>'+open(P+'gsheet.js',encoding='utf-8').read()+'</script>')
+    if _PTA and _PSH and _PSH in h:
+        h=h.replace(_PSH,_PSH+'\n  '+_GLH,1)
+    else:
+        h=h.replace('  <div class="pane pane-st">',_GLH+'\n  <div class="pane pane-st">',1)
+    _GLCSS=open(P+'gsheet.css',encoding='utf-8').read()
 # Bets tab (brief BT-1, 2026-12-15): Game Day, after Playoffs; bets_build.py writes bets_section.html / bets_css.css only when
 # bets.json exists. new_tail.js's group list and hash maps gain the tab only here, so a page without bets keeps its bytes.
 _BTCSS=''
@@ -287,5 +304,5 @@ def _navgroups(h):
     sub='<div class="lbc tsub" role="tablist" aria-label="Pages">'+''.join(f'<label for="{t}" role="tab" class="g-{g}">{labs[t]}</label>' for g,n,ts in GR for t in ts)+'</div>'
     return h[:m.start()]+rad+f'<div class="tnav" data-po="{po}">'+top+sub+'</div>'+h[m.end():]
 h=_navgroups(h)
-_i=h.rindex('</style>');h=h[:_i]+open(P+'readability.css',encoding='utf-8').read()+_LG+(_PLCSS if _PL else '')+_WRCSS+_DFCSS+_PTCSS+_BTCSS+('.tabs label.tpo{grid-column:1 / -1!important}' if _TH_OFF and not _PL else '.tabs label.tpo{grid-column:span 2!important}' if not _TH_OFF and _PL else '')+h[_i:]
+_i=h.rindex('</style>');h=h[:_i]+open(P+'readability.css',encoding='utf-8').read()+_LG+(_PLCSS if _PL else '')+_WRCSS+_DFCSS+_PTCSS+_GLCSS+_BTCSS+('.tabs label.tpo{grid-column:1 / -1!important}' if _TH_OFF and not _PL else '.tabs label.tpo{grid-column:span 2!important}' if not _TH_OFF and _PL else '')+h[_i:]
 open(P+'standings.html','w',encoding='utf-8').write(h+d+t)
