@@ -319,18 +319,17 @@ html,body{-webkit-text-size-adjust:100%!important;text-size-adjust:100%!importan
 /* Detailed values: a dot between items, clipped away at a line edge (same trick as the Lean stat line) */
 .dxl>span{column-gap:0!important}
 .dxl b{position:relative}
-.sdxa .dxl>span{margin-left:-11px;clip-path:inset(-4px -4px -4px 11px)}
-.sdxa .dxl b{margin-left:11px}
-.sdxa .dxl b::before{content:"·";position:absolute;left:-8px;color:var(--text-dim);font-weight:700}
-.sdxb .dxl>span{margin-right:-11px;clip-path:inset(-4px 11px -4px -4px)}
-.sdxb .dxl b{margin-right:11px}
-.sdxb .dxl b::after{content:"·";position:absolute;right:-8px;color:var(--text-dim);font-weight:700}
+.sdxa .dxl>span{margin-left:-9px;clip-path:inset(-4px -4px -4px 9px)}
+.sdxa .dxl b{margin-left:9px}
+.sdxa .dxl b::before{content:"·";position:absolute;left:-7px;color:var(--text-dim);font-weight:700}
+.sdxb .dxl>span{margin-right:-9px;clip-path:inset(-4px 9px -4px -4px)}
+.sdxb .dxl b{margin-right:9px}
+.sdxb .dxl b::after{content:"·";position:absolute;right:-7px;color:var(--text-dim);font-weight:700}
+html:not(.retro) .sdxa .dxl b::before{left:-6.5px}
+html:not(.retro) .sdxb .dxl b::after{right:-6.5px}
 .dxl b{color:var(--chalk)}
-.dxl b.dch s{text-decoration:none;color:var(--text-dim);margin:0 2px;font-weight:500}
-.dxl b.dch{white-space:normal}.dxl b.dch>span{white-space:nowrap}
-.dxl b.dch{display:block!important;min-width:0;white-space:normal!important}.sdxb .dxl b.dch{text-align:right}.dxl b.dch s{margin:0 1px!important}
 /* Detailed panel colours: every number white; line titles take the matching position-tile colour */
-.dxl b,.dxl b.dch,.dxl b.dch span{color:#fff!important}
+.dxl b{color:#fff!important}
 .dx-pass>u{color:#f7739c!important}.dx-rush>u{color:#3ddcc1!important}.dx-rec>u{color:#5ec6f4!important}
 .dx-xp>u,.dx-fg>u{color:#c491ff!important}.dx-def>u,.dx-allow>u{color:#c98a72!important}
 .dx-pts>u{color:var(--label)!important}
@@ -2332,3 +2331,5 @@ html:not(.retro) .msa:checked~.msw.tg-rdy label[for$="a"],
 html:not(.retro) .msb:checked~.msw.tg-rdy label[for$="b"]{
   background:transparent!important;box-shadow:none!important;color:var(--ink)!important;
 }
+/* TG-1b: keep open dropdowns/menus above .pseg isolation:isolate stacking contexts (under .tnav z-index:20) */
+.dd[open],.dd[open]>.ddm{z-index:12}
