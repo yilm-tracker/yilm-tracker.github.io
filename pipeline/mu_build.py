@@ -340,8 +340,8 @@ def lcell(p,side,es=''):
     ha=_gline((p[9] if len(p)>9 else ('vs' if tm in HOME else '@')),opp)
     # finished games: the points tile already says FINAL, so the game line is just home/away + opponent
     wn=_when(p,done)
-    st='BYE' if not opp else ha if done or (opp=='TBD' and wn=='TBD') else f'{ha}<i class="gsep">·</i><span class="gwhen">{wn}</span>'   # a week whose games are not known yet: "TBD" once (2026-11-13)
-    mk=_badge(tm).replace('<em class="nfl','<em class="nfl tm',1) if tm else ''
+    st=('–' if not tm or tm in('FA','None') else 'BYE') if not opp else ha if done or (opp=='TBD' and wn=='TBD') else f'{ha}<i class="gsep">·</i><span class="gwhen">{wn}</span>'   # a week whose games are not known yet: "TBD" once (2026-11-13)
+    mk=_badge(tm).replace('<em class="nfl','<em class="nfl tm',1)
     cur=(p[10] if len(p)>10 else W)==W and tm and opp and not _NH[0]  # current week, has a game: the page's live updater may patch it (never in a Playoffs panel, PD-4b)
     dp=f' data-p="{pid}" data-j="{proj:.2f}"' if cur else ''
     if (p[10] if len(p)>10 else W)==W and not _NH[0]:dp+=f' data-x="{_lx(p)[0]:.3f}"'   # build's live projection for this row (live.js falls back to it)

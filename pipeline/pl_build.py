@@ -78,7 +78,7 @@ def row(o,pos):
     own=f'<i class="own"><span class="of">{e(RN[o["own"]])}</span><span class="os">{e(SHORT0.get(RN[o["own"]],RN[o["own"]]))}</span></i>' if o['own'] in RN else '<i class="own fa">Free agent</i>'
     cls='rr2 plr'+('' if ina else ' xa')+('' if inb else ' xb')
     sq=f'<i class="pq p-{pos.lower()} t-{o["nfl"] or "FA"}"><span class="pqi"><span>{pos}</span><b class="ka">{o["ra"]}</b><b class="kb">{o["rb"] or ""}</b></span></i>'
-    nb=badge(o['nfl']).replace('<em class="nfl','<em class="nfl tm',1) if o['nfl'] else ''
+    nb=badge(o['nfl']).replace('<em class="nfl','<em class="nfl tm',1)
     return (f'<div class="{cls}" style="--a:{o["ra"]};--b:{o["rb"] or 999}">{sq}'
             f'<span class="rn"><b>{nmh(o["name"],pos,o["pid"])}{nb}{ag}</b><small><span class="gp">{o["gp"]} GP</span>{byh}{own}</small>'
             f'<span class="pst">{statline(pos,o["t"],o["gp"] or 1)}</span></span>'

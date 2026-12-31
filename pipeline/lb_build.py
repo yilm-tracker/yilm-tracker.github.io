@@ -28,7 +28,8 @@ tone=lg.tone
 teams=list(T)
 out=['<section class="lbx" aria-labelledby="lbh">',''.join(f'<input type="radio" name="lbm" id="lb-{k}" class="lr"{" checked" if i==0 else ""}>' for i,(k,*_) in enumerate(STATS)),
  '<div class="posh"><b id="lbh">Leaderboard</b></div>',
- '<div class="lbc" role="group" aria-label="Stat">'+''.join(f'<label for="lb-{k}">{lab}</label>' for k,lab,*_ in STATS)+'</div>']
+ '<div class="lbc lbc-t" role="group" aria-label="Team stat">'+''.join(f'<label for="lb-{k}">{lab}</label>' for k,lab,*_ in STATS[:5])+'<i class="lbbr" aria-hidden="true"></i>'+''.join(f'<label for="lb-{k}">{lab}</label>' for k,lab,*_ in STATS[5:9])+'</div>',
+ f'<div class="lbc lbc-p" role="group" aria-label="Position stat" style="--lbn:{len(STATS)-9}">'+''.join(f'<label for="lb-{k}">{lab}</label>' for k,lab,*_ in STATS[9:])+'</div>']
 css=[]
 for k,lab,f,disp,low in STATS:
     vals={t:f(t) for t in teams}

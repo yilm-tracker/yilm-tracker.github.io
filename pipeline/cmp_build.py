@@ -161,7 +161,7 @@ def cn(p,side,mode='p'):
     agh=f'<em class="pag {"ay" if ag<27 else "ap" if ag<31 else "ao"}">{ag:.1f}</em>' if ag else ''
     sm2=f'<span class="gp">{p[6]} GP</span>' if mode=='g' else agh
     sq=f'<i class="pq p-{p[2].lower()}{" l3" if (r and r>=100) or (p[2]=="DEF" and r and r>=10) else ""}"><span class="pqi"><span>{p[2]}</span><b>{r or "–"}</b></span></i>'
-    mk=badge(p[3]).replace('<em class="nfl','<em class="nfl tm',1) if p[3] else ''   # 2026-11-18: the Matchups lineup logo, after the name (no team: nothing, as Matchups)
+    mk=badge(p[3]).replace('<em class="nfl','<em class="nfl tm',1)   # 2026-11-18: the Matchups lineup logo, after the name (blank team -> FA chip)
     return f'<span class="cn {side}">{sq}<span class="cnm"><b>{ir}<span{_psa(p[0],p[1])}>{e(pname(p))}</span>{mk}{agh}</b><small><span class="gp">{p[6]} GP</span></small></span></span>'
 def cell(p,side,mode,xb=False):
     if p is None:return f'<span class="cn {side}"></span><span class="cv {side}"></span>'

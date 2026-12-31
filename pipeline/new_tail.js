@@ -896,7 +896,7 @@ window.__cmHd=function(){
 // 1/64px --ksy for the 5 non-Compare rows (Compare's y is owned by __cmHd); closes WF-1d(d) resize round-trip drift. Read all, then write.
 // Triggers: load, fonts.ready, resize, change, panebuilt, hashchange, click (rAF-guarded). window.__ksR for QA.
 (()=>{
-  const GR='.cmx .lbc.csub,.plx .lbc.plc,.thx2 .tqwk,.wrx .wpf,.pane-sx .sxg-k',SC='.pane-lb .lbc,.lbc.sxnav',ALL=GR+','+SC;
+  const GR='.cmx .lbc.csub,.pane-lb .lbc.lbc-p,.plx .lbc.plc,.thx2 .tqwk,.wrx .wpf,.pane-sx .sxg-k',SC='.lbc.sxnav',FX='.pane-lb .lbc.lbc-t',ALL=GR+','+SC+','+FX;
   const KSEL=':is(.cmx .lbc.csub,.pane-lb .lbc,.lbc.sxnav,.pane-sx .sxg-k,.plx .lbc.plc,.thx2 .tqwk) label,.wrx .wpf>.wpb';
   const BC7C="ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/-+.&#%()'";
   const BC7B=[13,13,44,24,34,31,44,38,44,27,44,11,34,34,44,44,44,45,14,44,44,15,44,14,41,41,44,44,34,34,43,20,34,34,44,20,27,24,24,24,41,41,22,22,20,21,25,25,24,24,20,24,30,30,9,36,24,17,23,32,14,14,31,23,31,23,13,10,30,30,18,32,17,37,24,24,24,23,33,32,27,33,34,34,44,44,1,59,59,1,15,15];
@@ -992,7 +992,7 @@ function injFit(){const T=[...document.querySelectorAll('.cr.lu .cnm .inj')].fil
   const lus=new Map();   // per lineup: the team logo's box height (one value)
   const J=T2.map(t=>{const h=host(t),cs=getComputedStyle(h),ts=getComputedStyle(t),lu=t.closest('.lus-a,.lus-o,.lus')||document.body;
     _cv.font=cs.fontStyle+' '+cs.fontWeight+' 100px '+cs.fontFamily;const cap=_cv.measureText('H').actualBoundingBoxAscent/100*parseFloat(cs.fontSize);
-    if(!lus.has(lu)){const g=[...lu.querySelectorAll('.cr.lu .cnm>b>.nfl.tm')].find(e=>e.offsetParent);lus.set(lu,g?g.getBoundingClientRect().height/(g.currentCSSZoom||1):0)}
+    if(!lus.has(lu)){const g=[...lu.querySelectorAll('.cr.lu .cnm>b>.nfl.tm:not(.n-FA)')].find(e=>e.offsetParent);lus.set(lu,g?g.getBoundingClientRect().height/(g.currentCSSZoom||1):0)}
     return {t,h,cap,lu,L:lus.get(lu),f:ts.fontWeight+' 100px '+ts.fontFamily,fs0:parseFloat(ts.fontSize),tx:t.textContent.trim(),rad:parseFloat(ts.borderTopLeftRadius)||0,z:t.currentCSSZoom||1}});
   // one plan per lineup and line size: H, letter size, one-letter width
   const plan=new Map();
