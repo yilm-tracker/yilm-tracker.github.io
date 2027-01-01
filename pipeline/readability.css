@@ -2359,3 +2359,73 @@ html:not(.retro) .pane-lb .lbc.lbc-t label:not(#_){--kp:8px}
 @media (min-width:500px){html:not(.retro) .pane-lb .lbc.lbc-t label:not(#_){--kp:5px}}
 @media (min-width:760px){html:not(.retro) .pane-lb .lbc.lbc-t label:not(#_){--kp:8px}}
 
+
+/* FR-5: Compare .csr/.cpk2/.ctg, Leaderboards framing, Points band frame (Classic, html:not(.retro)) */
+html:not(.retro){--gcrw:64px;--gcrk:106px;--gcrt:64px}
+/* Part A — Compare .csr / .cpk2 / .ctg single-row 36px strips + framed bodies */
+html:not(.retro) .cmx :is(.cs-sh,.cs-dy,.cs-tr) .msh:is(:has(+.mcmp>:is(.csr,.cpk2)),:has(+.mcmp.ctrs)){display:flex;align-items:center;justify-content:space-between;gap:12px;height:36px;box-sizing:border-box;margin:calc(16px + var(--gcsn,0px)) 0 0!important;padding:0 16px 2px!important;border:2px solid var(--frame)!important;border-bottom:0!important;border-radius:var(--r-panel) var(--r-panel) 0 0;background:var(--row-divider);box-shadow:inset 0 -2px 0 0 var(--frame),var(--sh-hard);font:700 16px/1 var(--display)!important;letter-spacing:.06em;text-transform:uppercase;color:var(--chalk)!important;position:relative;z-index:0}
+html:not(.retro) .cmx :is(.cs-sh,.cs-dy,.cs-tr) .msh:is(:has(+.mcmp>:is(.csr,.cpk2)),:has(+.mcmp.ctrs))>small{font:600 11px/1 var(--display)!important;letter-spacing:.14em!important;text-transform:uppercase;color:var(--text-dim)!important;white-space:nowrap;margin:0!important;text-align:right}
+html:not(.retro) .cmx .msh+.mcmp:is(:has(>:is(.csr,.cpk2)),.ctrs){margin:0!important;border:2px solid var(--frame);border-top:0;border-radius:0 0 var(--r-panel) var(--r-panel);overflow:clip;box-shadow:var(--sh-hard);position:relative;z-index:0}
+/* A1. Schedule › Week by week (.csr) */
+html:not(.retro) .cmx .mcmp>.mcr.csr{grid-template-columns:calc((100% - var(--gcrw) - 16px)/2 + var(--gcrs,0px)) minmax(0,var(--gcrw)) minmax(0,1fr);column-gap:8px;padding:0 16px;border-bottom:0!important;min-height:44px;height:auto;align-items:stretch;box-sizing:border-box;background:var(--deck);box-shadow:inset 0 1px 0 0 var(--row-divider)}
+html:not(.retro) .cmx .mcmp>.mcr.csr:nth-child(odd){background-color:var(--row-lt)}
+html:not(.retro) .cmx .mcmp>.mcr.csr:first-child{box-shadow:none}
+html:not(.retro) .cmx .mcmp>.mcr.csr>span{padding:7px 0;align-items:center;gap:5px;min-width:0}
+html:not(.retro) .cmx .mcmp>.mcr.csr>span b{color:var(--chalk)}
+html:not(.retro) .cmx .mcmp>.mcr.csr>em:not(#_){align-self:stretch;display:flex;align-items:center;justify-content:center;box-sizing:border-box;margin:0;padding:0 8px;padding-left:calc(8px + .1em);white-space:nowrap;background:var(--row-divider);color:var(--text-dim);box-shadow:inset 2px 0 0 0 var(--frame),inset -2px 0 0 0 var(--frame)}
+html:not(.retro) .cmx .csr .mby{background:var(--row-divider);color:var(--sky);box-shadow:inset 0 0 0 1px var(--sky);border-radius:3px;padding:2px 6px;line-height:1.2}
+/* A2. Dynasty › Rookie picks (.cpk2 + summary rows) */
+html:not(.retro) .cmx .mcmp:has(>.cpk2)>.mcr{grid-template-columns:calc((100% - var(--gcrk) - 12px)/2 + var(--gcrs,0px)) minmax(0,var(--gcrk)) minmax(0,1fr);column-gap:6px;padding:0 16px;border-bottom:0!important;box-sizing:border-box;background:var(--deck);box-shadow:inset 0 1px 0 0 var(--row-divider)}
+html:not(.retro) .cmx .mcmp:has(>.cpk2)>.mcr:nth-child(odd){background-color:var(--row-lt)}
+html:not(.retro) .cmx .mcmp:has(>.cpk2)>.mcr:first-child{box-shadow:none}
+html:not(.retro) .cmx .mcmp:has(>.cpk2)>.mcr.cpk2{min-height:40px;height:auto;align-items:stretch}
+html:not(.retro) .cmx .mcmp:has(>.cpk2)>.mcr.cpk2>span{display:flex;flex-wrap:wrap;align-items:center;align-content:center;gap:4px 2px;padding:8px 0;min-width:0}
+html:not(.retro) .cmx .cpk2 .pk{margin:0!important;width:17px;height:17px;font-size:11px;line-height:1;border-radius:3px}
+html:not(.retro) .cmx .pk:not(.via):not(.faab){background:var(--row-divider);color:var(--chalk);box-shadow:inset 0 0 0 1px var(--frame)}
+html:not(.retro) .cmx .pk.via{background:var(--sky);color:var(--frame);box-shadow:inset 0 0 0 1px var(--frame)}
+html:not(.retro) .cmx .mcmp:has(>.cpk2)>.mcr>em:not(#_){align-self:stretch;display:flex;align-items:center;justify-content:center;box-sizing:border-box;margin:0;padding:0 6px;padding-left:calc(6px + .1em);white-space:nowrap;background:var(--row-divider);color:var(--text-dim);box-shadow:inset 2px 0 0 0 var(--frame),inset -2px 0 0 0 var(--frame)}
+html:not(.retro) .cmx .mcmp:has(>.cpk2)>.mcr:not(.cpk2){height:var(--gcrh);align-items:center}
+html:not(.retro) .cmx .mcmp:has(>.cpk2)>.mcr.cpk2+.mcr:not(.cpk2){box-shadow:inset 0 2px 0 0 var(--frame)}
+html:not(.retro) .cmx .mcmp:has(>.cpk2)>.mcr:not(.cpk2)>span{translate:var(--fx,0px) var(--gcfy)}
+html:not(.retro) .cmx .mcmp:has(>.cpk2)>.mcr:not(.cpk2)>em:not(#_){padding:var(--gclt) 6px var(--gclb);padding-left:calc(6px + .1em)}
+/* A3. Trades › Trades with each other (.mcmp.ctrs) */
+html:not(.retro) .cmx .mcmp.ctrs{background:var(--deck)}
+html:not(.retro) .cmx .mcmp.ctrs>.mprev{margin:0;padding:14px 16px;text-align:center;color:var(--text-dim);font-size:13px}
+html:not(.retro) .cmx .mcmp.ctrs>.ctr{padding:0;border:0!important;background:var(--row-lt)}
+html:not(.retro) .cmx .mcmp.ctrs>.ctr:nth-child(even){background-color:var(--deck)}
+html:not(.retro) .cmx .mcmp.ctrs>.ctr+.ctr{border-top:2px solid var(--frame)!important}
+html:not(.retro) .cmx .mcmp.ctrs>.ctr>.mcr.ctg{grid-template-columns:calc((100% - var(--gcrt) - 16px)/2 + var(--gcrs,0px)) minmax(0,var(--gcrt)) minmax(0,1fr);column-gap:8px;padding:0 16px!important;border:0!important;align-items:stretch!important;background:none}
+html:not(.retro) .cmx .mcmp.ctrs>.ctr>.mcr.ctg>div{padding:11px 0;display:flex;flex-direction:column;gap:8px;min-width:0;justify-content:center}
+html:not(.retro) .cmx .mcmp.ctrs>.ctr>.mcr.ctg>em:not(#_){align-self:stretch;display:flex;flex-direction:column;align-items:center;justify-content:center;box-sizing:border-box;margin:0;padding:8px 6px;line-height:1.25;text-align:center;white-space:nowrap;background:var(--row-divider);color:var(--text-dim);box-shadow:inset 2px 0 0 0 var(--frame),inset -2px 0 0 0 var(--frame)}
+html:not(.retro) .cmx .mcmp.ctrs>.ctr>.mcr.ctg>em:not(#_):not(:has(br)){padding-left:calc(6px + .1em)}
+html:not(.retro) .cmx .mcmp.ctrs>.ctr>.mcr.ctg>:first-child{--tfd:row;--ta:left}
+html:not(.retro) .cmx .mcmp.ctrs>.ctr>.mcr.ctg>:last-child{--tfd:row-reverse;--ta:right}
+html:not(.retro) .cmx .ctg .ti{display:flex;flex-direction:var(--tfd,row);align-items:center;gap:6px;width:100%;color:var(--chalk)}
+html:not(.retro) .cmx .ctg .ti+.ti{padding-top:8px;border-top:1px solid color-mix(in srgb,var(--frame) 35%,transparent)}
+html:not(.retro) .cmx .ctg .ti>:is(.pp.sm,.pk){width:26px;min-width:26px;flex:none;box-sizing:border-box;justify-content:center;margin:0!important;border-radius:3px}
+html:not(.retro) .cmx .ctg .ti>span:not(.tin){flex:1 1 auto;min-width:0;text-align:var(--ta,left);text-wrap:pretty}
+html:not(.retro) .cmx .ctg .ti .tin{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:1px;text-align:var(--ta,left)}
+html:not(.retro) .cmx .ctg .ti .tin>span{min-width:0;color:var(--chalk);text-wrap:pretty}
+html:not(.retro) .cmx .ctg .ti .tin>b{flex:none;font-size:11.5px;font-weight:700;color:var(--text-dim);font-variant-numeric:tabular-nums;white-space:nowrap}
+@media (min-width:560px){html:not(.retro) .cmx .ctg .ti .tin{flex-direction:var(--tfd,row);align-items:baseline;justify-content:space-between;gap:8px}html:not(.retro) .cmx .ctg .ti .tin>b{font-size:12.5px;font-weight:600;color:var(--chalk)}}
+html:not(.retro) .cmx .ctg .ti.none{justify-content:center;text-align:center;color:var(--text-dim)}
+html:not(.retro) .cmx .pk.faab{background:var(--win);color:var(--ink);box-shadow:none}
+/* Part B — Leaderboards .pane-lb .lbt framing (strictly scoped to .pane-lb; Playoffs .pfpp untouched) */
+html:not(.retro) .pane-lb .lbx{padding-bottom:12px}
+html:not(.retro) .pane-lb .lbt{border:2px solid var(--frame);border-radius:var(--r-panel);overflow:clip;box-shadow:var(--sh-hard);background:var(--deck);margin-top:2px;position:relative;z-index:0}
+html:not(.retro) .pane-lb .lbt>.lbd{display:flex;flex-direction:column;gap:3px;margin:0;padding:10px 16px;background:var(--row-divider);box-shadow:inset 0 -2px 0 0 var(--frame)}
+html:not(.retro) .pane-lb .lbt>.lbd>b{font:700 16px/1.1 var(--display);letter-spacing:.06em;text-transform:uppercase;color:var(--chalk)}
+html:not(.retro) .pane-lb .lbt>.lbd>span{font:500 12px/1.3 var(--body);color:var(--text-dim);text-wrap:pretty}
+html:not(.retro) .pane-lb .lbt>.lbr{padding:9px 16px;border-top:0!important;background:var(--deck);box-shadow:inset 0 1px 0 0 var(--row-divider)}
+html:not(.retro) .pane-lb .lbt>.lbd+.lbr{box-shadow:none}
+html:not(.retro) .pane-lb .lbt>.lbr:nth-child(odd of .lbr){background-color:var(--row-lt)}
+html:not(.retro) .pane-lb .lbt>.lbr :is(.lbn,.lbv){color:var(--chalk)}
+/* Part C — Points band .mcr.ltot own frame + pinned opaque top & side curtain */
+html:not(.retro) .mcr.ltot.lsb,html:not(.retro) .lus-o .mcr.ltot:not(.lsb){border:2px solid var(--frame)!important;border-radius:var(--r-panel)!important;background:var(--ink)!important;box-shadow:var(--sh-hard)!important;padding-top:10px;padding-bottom:10px;transition:none}
+html:not(.retro) .mcr.ltot.lsb.stk,html:not(.retro) .lus-o .mcr.ltot:not(.lsb).stk{border:2px solid var(--frame)!important;padding-top:4px!important;padding-bottom:4px!important;box-shadow:var(--sh-hard),-1px -2px 0 0 var(--ltbg,var(--deck)),1px -2px 0 0 var(--ltbg,var(--deck))!important}
+html:not(.retro) :is(.mcr.ltot.lsb.stk,.lus-o .mcr.ltot:not(.lsb).stk)::before{content:"";position:absolute;left:var(--ltml,-2px);right:var(--ltmr,-4px);bottom:calc(100% + 2px);height:18px;background:var(--ltbg,var(--deck));pointer-events:none}
+html:not(.retro) .pane-po :is(.mcr.ltot.lsb.stk,.lus-o .mcr.ltot:not(.lsb).stk){--ltbg:var(--pg)}
+@media (max-width:1099.98px){
+  html:not(.retro) .pane-mu :is(.mcr.ltot.lsb.stk,.lus-o .mcr.ltot:not(.lsb).stk){--ltml:-10.5px;--ltmr:-10.5px;box-shadow:var(--sh-hard),-4px -2px 0 0 var(--deck),4px -2px 0 0 var(--deck),-4px 2px 0 0 var(--deck),4px 2px 0 0 var(--deck)!important}
+  html:not(.retro) .pane-mu :is(.mcr.ltot.lsb.stk,.lus-o .mcr.ltot:not(.lsb).stk)::after{content:"";position:absolute;left:-12.5px;right:-12.5px;top:-2px;bottom:-5px;border-left:10.5px solid var(--deck);border-right:9.5px solid var(--deck);pointer-events:none}
+}

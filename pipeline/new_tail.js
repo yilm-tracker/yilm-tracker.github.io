@@ -830,7 +830,7 @@ window.__cmHd=function(){
 (function(){
   const TN={600:{l:{0:.045,1:.067,2:.046,3:.044,4:.019,5:.053,6:.052,7:.045,8:.05,9:.039,'-':.024,'–':.024,'+':.024,'−':.024},r:{0:.046,1:.129,2:.038,3:.054,4:.019,5:.043,6:.043,7:.043,8:.051,9:.055,'-':.024,'–':.023,'+':.023,'−':.023}},
             700:{l:{0:.046,1:.066,2:.048,3:.044,4:.023,5:.057,6:.056,7:.046,8:.052,9:.039,'-':.027,'–':.027,'+':.027,'−':.027},r:{0:.046,1:.132,2:.038,3:.057,4:.022,5:.044,6:.044,7:.043,8:.052,9:.058,'-':.027,'–':.026,'+':.026,'−':.026}}};
-  const SEL='.mcard .mus>:is(b,.mrec,.hsc),.mcard>.mch>span,.msch>.msh>span,.mcard>.mcmp>.mcr:not(.mss):not(.xgtm)>span,.cmx .mcmp:not(:has(>:is(.cpk2,.csr,.ctg)))>.mcr>span';
+  const SEL='.mcard .mus>:is(b,.mrec,.hsc),.mcard>.mch>span,.msch>.msh>span,.mcard>.mcmp>.mcr:not(.mss):not(.xgtm)>span,.cmx .mcmp:not(:has(>:is(.cpk2,.csr,.ctg)))>.mcr>span,.cmx .mcmp:has(>.cpk2)>.mcr:not(.cpk2)>span';
   const wt=cs=>{const w=+cs.fontWeight;return w>=650?700:600};
   function sb(cs,ch,last){   // side bearing of ch in px at the element's font (positive = ink inside the advance)
     const fs=parseFloat(cs.fontSize)||0,w=wt(cs),T=TN[w];
@@ -852,9 +852,9 @@ window.__cmHd=function(){
     const A=SN.map(e=>[e,'--gcsn',e]).concat(CP.map(e=>[e,'--gccp',e.parentElement.nextElementSibling]));
     A.sort((a,b)=>a[2].compareDocumentPosition(b[2])&4?-1:1);A.forEach(a=>a[0].style.setProperty(a[1],'0px'));
     A.forEach(a=>{const y=a[2].getBoundingClientRect().top+scrollY;a[0].style.setProperty(a[1],(Math.ceil(y-1e-3)-y).toFixed(4)+'px')});
-    const dp=window.devicePixelRatio||1,RL=[...document.querySelectorAll('.mcard>.mcmp,.cmx .mcmp')].filter(l=>l.offsetParent&&l.querySelector(':scope>.mcr>em'));
+    const dp=window.devicePixelRatio||1,RL=[...document.querySelectorAll('.mcard>.mcmp,.cmx .mcmp')].filter(l=>l.offsetParent&&l.querySelector(':scope>.mcr>em,:scope>.ctr>.mcr.ctg>em'));
     RL.forEach(l=>l.style.setProperty('--gcrs','0px'));
-    const RS=RL.map(l=>{const x=l.querySelector(':scope>.mcr>em').getBoundingClientRect().left*dp;return (Math.round(x)-x)/dp});
+    const RS=RL.map(l=>{const x=l.querySelector(':scope>.mcr>em,:scope>.ctr>.mcr.ctg>em').getBoundingClientRect().left*dp;return (Math.round(x)-x)/dp});
     RL.forEach((l,i)=>l.style.setProperty('--gcrs',RS[i].toFixed(4)+'px'));
     const V=[...document.querySelectorAll('.mcard .mvs>.mv2')].filter(v=>v.offsetParent);V.forEach(v=>v.style.removeProperty('--fvs'));
     const M=V.map(v=>{const b=v.parentElement.querySelector('.mus>b');if(!b)return null;const a=mk(),c=mk();b.insertBefore(a,b.firstChild);v.insertBefore(c,v.firstChild);return [v,b,a,c]});

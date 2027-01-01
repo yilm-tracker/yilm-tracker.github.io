@@ -63,11 +63,11 @@ def cell(q,side):
             f'<small>{badge(q["nfl"])}<span class="gp">{sub}</span></small></span></span><span class="cv {side}">{q["pj"]:.2f}</span>')
 import mu_build as MB
 MB._PS[0]='s'   # PS-4: Playoffs names carry data-ps only (first-load pane in Weeks 15-17; psheet.js adds role / tabindex / label)
-RKROW=('<i aria-hidden="true"></i>','','Rank',MB.RKW)  # Matchups' Stats | Rank row without Stats: Rank keeps its grid cell (row 2, right)
+RKROW=(MB.LCW,'Colors','Rank',MB.RKW)  # FR-5: Colors (Position | Team) in row 2 left, Rank in row 2 right
 MB.HATILE=False  # home / road shown by the vs / @ tile in each game line
 RIDN=dict(lg.RID)
-def _rl(h,k):   # the lineup switches' labels point at this panel's radios ({k}lo-*, {k}lv-*, {k}rk-*)
-    return h.replace('for="lo-a"',f'for="{k}lo-a"').replace('for="lo-o"',f'for="{k}lo-o"').replace('for="lv-p"',f'for="{k}lv-p"').replace('for="lv-s"',f'for="{k}lv-s"').replace('for="rk-t"',f'for="{k}rk-t"').replace('for="rk-g"',f'for="{k}rk-g"')
+def _rl(h,k):   # the lineup switches' labels point at this panel's radios ({k}lo-*, {k}lv-*, {k}rk-*, {k}cl-*)
+    return h.replace('for="lo-a"',f'for="{k}lo-a"').replace('for="lo-o"',f'for="{k}lo-o"').replace('for="lv-p"',f'for="{k}lv-p"').replace('for="lv-s"',f'for="{k}lv-s"').replace('for="rk-t"',f'for="{k}rk-t"').replace('for="rk-g"',f'for="{k}rk-g"').replace('for="lc-p"',f'for="{k}cl-p"').replace('for="lc-t"',f'for="{k}cl-t"')
 def lineup(a,b,w,k='p'):
     """MU-15b: a projection lineup (matchup builder, a bracket panel without live lineups) never carries live.js hooks: mu_build's live
     week W is set to 0 for the call (rows of the live week PW are drawn like any other week's projection rows)"""
@@ -313,7 +313,7 @@ radios=('<input type="radio" name="pview" id="pv-b" class="lr" checked><input ty
         ''.join(f'<input type="radio" name="pa" id="pa-{i}" class="lr"{" checked" if i==0 else ""}>' for i in range(lg.N))+
         ''.join(f'<input type="radio" name="pb" id="pb-{i}" class="lr"{" checked" if i==1 else ""}>' for i in range(lg.N))+
         ''.join(f'<input type="radio" name="pw" id="pw-{w}" class="lr"{" checked" if w==_PW0 else ""}>' for w in WEEKS)+
-        ''.join(f'<input type="radio" name="{k}lopt" id="{k}lo-a" class="lr" checked><input type="radio" name="{k}lopt" id="{k}lo-o" class="lr"><input type="radio" name="{k}lview" id="{k}lv-p" class="lr" checked><input type="radio" name="{k}lview" id="{k}lv-s" class="lr"><input type="radio" name="{k}lrank" id="{k}rk-t" class="lr" checked><input type="radio" name="{k}lrank" id="{k}rk-g" class="lr">' for k in 'bp'))
+        ''.join(f'<input type="radio" name="{k}col" id="{k}cl-p" class="lr" checked><input type="radio" name="{k}col" id="{k}cl-t" class="lr"><input type="radio" name="{k}lopt" id="{k}lo-a" class="lr" checked><input type="radio" name="{k}lopt" id="{k}lo-o" class="lr"><input type="radio" name="{k}lview" id="{k}lv-p" class="lr" checked><input type="radio" name="{k}lview" id="{k}lv-s" class="lr"><input type="radio" name="{k}lrank" id="{k}rk-t" class="lr" checked><input type="radio" name="{k}lrank" id="{k}rk-g" class="lr">' for k in 'bp'))
 import gzip,base64
 if FINAL:PPX=''
 elif WSP:
@@ -396,8 +396,9 @@ else:
      '<div class="psame">Pick two different teams.</div>'+PPX+_SPICK+_SPAN+'</section>')
 def _lc(k,sc):
     q=lambda r,t:','.join(f'#{k}{r}:checked~{c} {t}' for c in sc)
-    return (q('lo-a',f'.lsw label[for="{k}lo-a"]')+','+q('lo-o',f'.lsw label[for="{k}lo-o"]')+','+q('lv-p',f'.lvw label[for="{k}lv-p"]')+','+q('lv-s',f'.lvw label[for="{k}lv-s"]')+','+q('rk-t',f'.lrw label[for="{k}rk-t"]')+','+q('rk-g',f'.lrw label[for="{k}rk-g"]')+'{background:var(--chalk);color:var(--ink)}'
-            +q('lo-o','.hrv-a')+'{display:none}'+q('lo-o','.hrv-o')+'{display:inline}'+q('lo-o','.lus-a')+'{display:none}'+q('lo-o','.lus-o')+'{display:block}'+q('lv-s','.lsv')+'{display:block}'+q('lv-s','.lpv')+'{display:none}'+q('rk-g','.pq .pqi>b.rkt')+'{display:none}'+q('rk-g','.pq .pqi>b.rkg')+'{display:block}')
+    return (q('lo-a',f'.lsw label[for="{k}lo-a"]')+','+q('lo-o',f'.lsw label[for="{k}lo-o"]')+','+q('lv-p',f'.lvw label[for="{k}lv-p"]')+','+q('lv-s',f'.lvw label[for="{k}lv-s"]')+','+q('rk-t',f'.lrw label[for="{k}rk-t"]')+','+q('rk-g',f'.lrw label[for="{k}rk-g"]')+','+q('cl-p',f'.lcw label[for="{k}cl-p"]')+','+q('cl-t',f'.lcw label[for="{k}cl-t"]')+'{background:var(--chalk);color:var(--ink)}'
+            +q('lo-o','.hrv-a')+'{display:none}'+q('lo-o','.hrv-o')+'{display:inline}'+q('lo-o','.lus-a')+'{display:none}'+q('lo-o','.lus-o')+'{display:block}'+q('lv-s','.lsv')+'{display:block}'+q('lv-s','.lpv')+'{display:none}'+q('rk-g','.pq .pqi>b.rkt')+'{display:none}'+q('rk-g','.pq .pqi>b.rkg')+'{display:block}'
+            +''.join(MB.team_tiles(f'#{k}cl-t:checked~{c}') for c in sc))
 css=_lc('b',['.bkx'])+_lc('p',['.ppx','.ppn'])
 css+=(':root:not(.retro) .pox .ppk{--ca:#7fa6ff;--cb:#f59a52}.pvw{display:inline-flex;margin:0 0 14px}#pv-b:checked~.pvw label[for="pv-b"],#pv-c:checked~.pvw label[for="pv-c"],#pv-s:checked~.pvw label[for="pv-s"]{background:var(--chalk);color:var(--ink)}'
       '#pv-s:checked~.prd,#pv-s:checked~.rkey,#pv-s:checked~.bkx,#pv-s:checked~.ppk,#pv-s:checked~.pwk,#pv-s:checked~.psame,#pv-s:checked~.ppx,#pv-s:checked~.ppn,'

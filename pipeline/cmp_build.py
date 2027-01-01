@@ -218,9 +218,9 @@ def schedule(a,b):
     for xa,xb in zip(fa,fb):
         oa,ob=FULL[xa[1]],FULL[xb[1]];na,nb=by(a,xa[0]),by(b,xb[0])
         ia=f'<i class="mby">{na}</i>' if na else '';ib=f'<i class="mby">{nb}</i>' if nb else ''
-        rows+=(f'<div class="mcr csr"><span>{chip(seed(oa))}<b>{e(oa)}</b>{ia}</span><em>Wk {xa[0]}</em>'
-               f'<span>{chip(seed(ob))}<b>{e(ob)}</b>{ib}</span></div>')
-    return f'<div class="cs cs-sh">{sec("Full season" if PAST else "Rest of season",s1,"final seeds · white = easier run" if PAST else "white = easier run")}{sec("Week by week",rows,"opponent seed · players on bye in blue")}</div>'
+        rows+=(f'<div class="mcr csr"><span>{chip(seed(oa))}<b{_fab(oa)}>{e(oa)}</b>{ia}</span><em>Wk {xa[0]}</em>'
+               f'<span>{chip(seed(ob))}<b{_fab(ob)}>{e(ob)}</b>{ib}</span></div>')
+    return f'<div class="cs cs-sh">{sec("Full season" if PAST else "Rest of season",s1,"final seeds · white = easier run" if PAST else "white = easier run")}{sec("Week by week",rows,"seed · blue = players on bye")}</div>'
 # ---------- Dynasty
 _Y=int(_dt_os.environ.get('DT_SEASON','2026'));SEAS=[str(_Y+1),str(_Y+2),str(_Y+3)]
 OWN={}
@@ -248,7 +248,7 @@ def dynasty(a,b):
     pr=''.join(f'<div class="mcr cpk2"><span>{pk(a,sn)}</span><em>{sn}</em><span>{pk(b,sn)}</span></div>' for sn in SEAS)
     n1=lambda t:sum(1 for sn in SEAS for rd,_ in picks(t,sn) if rd==1);nt=lambda t:sum(len(picks(t,sn)) for sn in SEAS)
     pr+=row('1st-rounders',str(n1(a)),str(n1(b)),n1(a),n1(b))+row('Total picks',str(nt(a)),str(nt(b)),nt(a),nt(b))
-    return f'<div class="cs cs-dy">{sec("Average age",ag,"QB, RB, WR, TE · younger in white")}{sec("Rookie picks",pr,"round number · blue outline = acquired")}</div>'
+    return f'<div class="cs cs-dy">{sec("Average age",ag,"QB, RB, WR, TE · younger in white")}{sec("Rookie picks",pr,"round · blue = acquired")}</div>'
 # ---------- Trades
 def trades(a,b):
     ra,rb=RID[a],RID[b]
@@ -262,16 +262,17 @@ def trades(a,b):
             for pid,to in (t['adds'] or {}).items():
                 if to==r:
                     nm,pos,tm=X['txp'][pid];since=_SD.since(pid,t['ts'],G)
-                    out.append(f'<div class="ti">{ppt(pos)}<span>{e(nm)}</span><b>{since:.2f}</b></div>')
+                    out.append(f'<div class="ti">{ppt(pos)}<span class="tin"><span>{e(nm)}</span><b>{since:.2f}</b></span></div>')
             for sn,rd,orig,to,frm in t['picks']:
-                if to==r:out.append(f'<div class="ti"><i class="pk"><span class="ct">{rd}</span></i><span>{sn} R{rd}{"" if orig==to else " · "+e(RN[orig])}</span></div>')
+                if to==r:out.append(f'<div class="ti"><i class="pk"><span class="ct">{rd}</span></i><span>{sn}{"" if orig==to else " · "+e(RN[orig])}</span></div>')
             for f in t['faab']:
                 if f['receiver']==r:out.append(f'<div class="ti"><i class="pk faab"><span class="ct">$</span></i><span>${f["amount"]} FAAB</span></div>')
             return ''.join(out) or '<div class="ti none">–</div>'
-        when='Pre-season' if t['ts']<OPEN else f'Week {t["w"]}'
-        items+=f'<div class="ctr"><div class="ctw">{when}</div><div class="mcr ctg"><div>{got(ra)}</div><em>gets</em><div>{got(rb)}</div></div></div>'
+        when='Pre-<br>season' if t['ts']<OPEN else f'Wk {t["w"]}'
+        items+=f'<div class="ctr"><div class="mcr ctg"><div>{got(ra)}</div><em>{when}</em><div>{got(rb)}</div></div></div>'
+    note='<small>each got · pts since</small>' if items else ''
     if not items:items='<div class="mprev">No trades between these two teams this season</div>'
-    return f'<div class="cs cs-tr">{sec("Activity",body)}<div class="msh">Trades with each other<small>points scored since the trade</small></div>{items}</div>'
+    return f'<div class="cs cs-tr">{sec("Activity",body)}<div class="msh">Trades with each other{note}</div><div class="mcmp ctrs">{items}</div></div>'
 SUBS=[('ov','Overview'),('sc','Scoring'),('po','Positions'),('pl','Players'),('dp','Depth'),('sh','Schedule'),('dy','Dynasty'),('tr','Trades')]
 if not lg.DYN:SUBS=[x for x in SUBS if x[0]!='dy']  # redraft league: no future picks
 def panel(i,j):
@@ -293,7 +294,7 @@ html_=('<section class="cmx" aria-labelledby="cmh">'+radios+
      '<div class="posh"><b id="cmh">Compare</b></div>'+
      '<div class="cpk">'+dd('a','A')+dd('b','B')+'</div>'+nav+
      '<div class="csame">Pick two different teams.</div>'+
-     ''.join(panel(i,j) for i in range(lg.N) for j in range(lg.N) if i<j)+'</section>'+fcfit('.cmx','__fcfC'))
+     ''.join(panel(i,j) for i in range(lg.N) for j in range(lg.N) if i<j)+'</section>'+fcfit('.cmx','__fcfC',':is(.mcard .mus>b,.csr>span>b)'))
 css=''.join(f'#ca-{i}:checked~.cpk .dd-a .sv-{i},#cb-{i}:checked~.cpk .dd-b .sv-{i}{{display:inline}}#ca-{i}:checked~.cpk .dd-a label[for="ca-{i}"],#cb-{i}:checked~.cpk .dd-b label[for="cb-{i}"]{{background:var(--chalk);color:var(--ink)}}#ca-{i}:checked~.cpk .dd-a label[for="ca-{i}"] i,#cb-{i}:checked~.cpk .dd-b label[for="cb-{i}"] i{{color:inherit}}' for i in range(lg.N))
 css+=','.join(f'#ca-{i}:checked~#cb-{j}:checked~.cp-{min(i,j)}-{max(i,j)}' for i in range(lg.N) for j in range(lg.N) if i!=j)+'{display:block}'
 css+=''.join(f'#ca-{i}:checked~#cb-{i}:checked~.csame{{display:block}}' for i in range(lg.N))
@@ -303,8 +304,8 @@ flip={'':'--ca:#f59a52;--cb:#7fa6ff','.mcr,.cgh':'grid-template-areas:"b m a"','
  '.mvs':'grid-template-areas:"b m a"','.mus.msl':'align-items:flex-end;text-align:right','.mus.msr':'align-items:flex-start;text-align:left',
  '.mus.msl .ch':'align-self:flex-end','.mus.msr .ch':'align-self:flex-start','.cleg':'flex-direction:row-reverse',
  '.cr':'grid-template-areas:"nb vb va na"','.cv.a':'text-align:left;padding:0 0 0 4px','.cv.b':'text-align:right;padding:0 4px 0 0','.cn.a':'flex-direction:row-reverse','.cn.b':'flex-direction:row','.cbp':'grid-template-areas:"nb m na"','.cn.a .cnm':'align-items:flex-end;text-align:right','.cn.a small':'flex-direction:row-reverse','.cn.a .cnm b':'flex-direction:row-reverse','.cn.b .cnm b':'flex-direction:row','.cn.b .cnm':'align-items:flex-start;text-align:left','.cn.b small':'flex-direction:row',
- '.ctg>:first-child':'align-items:flex-end','.ctg>:first-child .ti':'flex-direction:row-reverse','.ctg>:last-child':'align-items:flex-start','.ctg>:last-child .ti':'flex-direction:row',
- '.csr>:first-child':'flex-direction:row-reverse;justify-content:flex-start','.csr>:last-child':'flex-direction:row;justify-content:flex-start',
+ '.ctg>:first-child':'align-items:flex-end;--tfd:row-reverse;--ta:right','.ctg>:first-child .ti':'flex-direction:row-reverse','.ctg>:first-child .ti span':'text-align:right','.ctg>:last-child':'align-items:flex-start;--tfd:row;--ta:left','.ctg>:last-child .ti':'flex-direction:row','.ctg>:last-child .ti span':'text-align:left',
+ '.csr>:first-child':'flex-direction:row-reverse;justify-content:flex-start','.csr>:first-child b':'text-align:right','.csr>:last-child':'flex-direction:row;justify-content:flex-start','.csr>:last-child b':'text-align:left',
  '.cpk2>:first-child':'justify-content:flex-end','.cpk2>:last-child':'justify-content:flex-start'}
 css+=''.join(f'{FL}{" :is("+k+")" if k else ""}{{{v}}}' for k,v in flip.items())
 # FR-3 / FR-3b (2026-12-17): one gap down the Compare head: pickers -> section keys -> team tile -> meeting tiles -> SEASON (and every view's

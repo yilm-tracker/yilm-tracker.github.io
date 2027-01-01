@@ -1,6 +1,7 @@
 import os as _dt_os;__DTP__=_dt_os.path.dirname(_dt_os.path.abspath(__file__)).removesuffix('/pos')+'/'
 # Builds the "Leaderboard" section: pick a stat, see all 10 teams ranked by it (CSS-only radios, works without JS).
-import json,re,csv
+import json,re,csv,html
+e=html.escape
 P=__DTP__+''
 import sys as _s0;_s0.path.insert(0,P);import lg
 s=open(P+'data_block.js',encoding='utf-8').read()
@@ -37,7 +38,7 @@ for k,lab,f,disp,low in STATS:
     rk=lambda t:1+sum((vals[x]<vals[t]-1e-9) if low else (vals[x]>vals[t]+1e-9) for x in teams)
     tie=lambda t:sum(abs(vals[x]-vals[t])<1e-9 for x in teams)>1
     rws=''.join(f'<div class="lbr"><i class="ch {tone(rk(t))}"><span class="ct">{"T" if tie(t) else ""}{rk(t)}</span></i><span class="lbn">{t}</span><span class="lbv">{disp(t)}</span></div>' for t in order)
-    out.append(f'<div class="lbt lbt-{k}"><div class="lbd">{DESC[k]}</div>{rws}</div>')
+    out.append(f'<div class="lbt lbt-{k}"><div class="lbd"><b>{e(lab)}</b><span>{e(DESC[k])}</span></div>{rws}</div>')
     css.append(f'#lb-{k}:checked~.lbc label[for="lb-{k}"]{{background:var(--chalk);color:var(--ink);border-color:var(--chalk)}}#lb-{k}:checked~.lbt-{k}{{display:block}}')
 out.append('</section>')
 open(P+'lb_section.html','w',encoding='utf-8').write('\n'.join(out))

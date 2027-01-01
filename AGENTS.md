@@ -38,7 +38,7 @@ Where `DESIGN.md` (or `retro/RETRO.md` for Retro) conflicts with `CLAUDE.md` abo
 ### Working model (standing — applies to every chat)
 
 - **Role split:** This chat is the **translator**. Every **builder** (design jobs included) and every **independent critique pass** runs in a separate subagent.
-  - *Antigravity (approved 2026-12-22):* main chat on **Orchestrator** (Neon planner + Helium executor) or flagship model; **builders** use the fast tier (`flash`) for scoped/template-following jobs and the full flagship tier (`pro` / `inherit`) for brand-new layout redesigns or complex multi-screen design trade-offs; **independent blind critics** always use the full flagship tier (`pro`), never a lighter tier.
+  - *Antigravity (updated 2026-12-31):* main chat on **Orchestrator** (Neon planner + Helium executor); **builders** always default to the fast tier (`flash` / Helium) unless Nicklaus explicitly asks to escalate a builder; **independent blind critics** always use the full flagship tier (`pro` / Neon), never a lighter tier.
   - *Claude (original setup):* translator on Fable; every builder and critic on Opus.
 - **Audit ownership:** You do the design audit yourself; builders only build changes that follow approved designs or greenlighted tasks.
 
