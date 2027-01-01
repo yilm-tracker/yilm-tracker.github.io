@@ -232,7 +232,7 @@ def run():
         # (better seed picks later within a round), then non-playoff teams by reverse standings (worst seed first)
         finish=np.zeros((n,N),int)   # finish[:,team] = pick slot (1 = first pick)
         def put(ti,slot):finish[rows[:,0],ti]=slot
-        for k in range(PO,N):put(order[:,k],N-k)
+        for k_ in range(PO,N):put(order[:,k_],N-k_)
         def pair(a,b,hi):
             sa,sb=np.take_along_axis(seed_of,a[:,None],1)[:,0],np.take_along_axis(seed_of,b[:,None],1)[:,0]
             better=np.where(sa<sb,a,b);worse=np.where(sa<sb,b,a);put(worse,hi-1);put(better,hi)

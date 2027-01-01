@@ -191,7 +191,7 @@ for w in [x for x in (REG+1,REG+2,REG+3) if DONE==REG and wk_done(x)]:
     def ent(pid,pp):
         if not pid or pid=='0':return '0||0|0|'
         pj,opp,tm=(pw.get(pid) or [0,None,None])
-        tm=tm or (M8.get(pid) or [None,None,None])[2] or (A8.get(pid) or [None,''])[1] or '';opp=opp or sch.get(tm)
+        tm=tm or (M8.get(pid) or [None,None,None])[2] or (A8.get(pid) or [None,''])[1] or (PL.get(pid) or {}).get('team') or '';opp=opp or sch.get(tm)
         o='' if not opp else (opp if tm in home else '@'+opp)
         return f"{pid}|{tm}|{pj}|{pp}|{o}"
     for m in C[f'{L}/matchups/{w}']:

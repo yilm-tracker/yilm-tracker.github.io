@@ -128,7 +128,7 @@ def build(S,GAMES,win,winp,PT,SHORT,seed,e,tone,final=None,av=lambda t:'',live=N
          '.pbp{flex:none;font-size:11.5px;font-weight:500;color:var(--text-dim);font-variant-numeric:tabular-nums}'
          '.pbw .bn{color:var(--chalk);font-weight:600}.pbw .pbs{color:var(--chalk)}.pbl .pbav>.pba{opacity:.62}'
          '.pbe{align-items:center;font-family:var(--display);font-weight:700;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--text-dim)}'
-         '@media (max-width:374px){.pbav{height:24px;gap:4px}.pbav .pba{width:24px;height:24px}.pbt{padding:0 5px}.pbnr{gap:4px}.pbnr .pbwp{font-size:10.5px}}'
+         '@media (max-width:374px){.pbav{height:24px;gap:4px}.pbav .pba{width:24px;height:24px}.pbt{padding:0 5px}.pbnr{gap:4px}}'
          '.pbc{position:absolute;box-sizing:border-box;border:0 solid var(--line-strong);pointer-events:none}'
          '.pbc.up{border-top-width:2px;border-right-width:2px;border-top-right-radius:10px}.pbc.hz{border-top-width:2px}'
          '.pbc.dn{border-bottom-width:2px;border-right-width:2px;border-bottom-right-radius:10px}'

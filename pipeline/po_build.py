@@ -309,11 +309,11 @@ def bpanel(i,j):
 import po_sched
 _SR,_SPICK,_SPAN,_SCSS=po_sched.build(H,SHORT,e,WEEKS,mp,setlineup,pool,dd,opt=lambda t,w:{q['pid'] for q in BEST[(t,w)] if q},byes=S[:lg.BYE_N],held=held,slots=SLOTS,best=lambda t,w:BEST[(t,w)])
 _PW0=PW if PW in WEEKS else 17
-radios=('<input type="radio" name="pview" id="pv-b" class="lr" checked><input type="radio" name="pview" id="pv-c" class="lr"><input type="radio" name="pview" id="pv-s" class="lr">'+_SR+''.join(f'<input type="radio" name="bk" id="bk-{k}" class="lr"{" checked" if n==0 else ""}>' for n,(k,*_) in enumerate(GAMES))+
-        ''.join(f'<input type="radio" name="pa" id="pa-{i}" class="lr"{" checked" if i==0 else ""}>' for i in range(lg.N))+
+radios=('<input type="radio" name="pview" id="pv-b" class="lr" checked>'+('' if FINAL else '<input type="radio" name="pview" id="pv-c" class="lr"><input type="radio" name="pview" id="pv-s" class="lr">'+_SR)+''.join(f'<input type="radio" name="bk" id="bk-{k}" class="lr"{" checked" if n==0 else ""}>' for n,(k,*_) in enumerate(GAMES))+
+        ('' if FINAL else ''.join(f'<input type="radio" name="pa" id="pa-{i}" class="lr"{" checked" if i==0 else ""}>' for i in range(lg.N))+
         ''.join(f'<input type="radio" name="pb" id="pb-{i}" class="lr"{" checked" if i==1 else ""}>' for i in range(lg.N))+
-        ''.join(f'<input type="radio" name="pw" id="pw-{w}" class="lr"{" checked" if w==_PW0 else ""}>' for w in WEEKS)+
-        ''.join(f'<input type="radio" name="{k}col" id="{k}cl-p" class="lr" checked><input type="radio" name="{k}col" id="{k}cl-t" class="lr"><input type="radio" name="{k}lopt" id="{k}lo-a" class="lr" checked><input type="radio" name="{k}lopt" id="{k}lo-o" class="lr"><input type="radio" name="{k}lview" id="{k}lv-p" class="lr" checked><input type="radio" name="{k}lview" id="{k}lv-s" class="lr"><input type="radio" name="{k}lrank" id="{k}rk-t" class="lr" checked><input type="radio" name="{k}lrank" id="{k}rk-g" class="lr">' for k in 'bp'))
+        ''.join(f'<input type="radio" name="pw" id="pw-{w}" class="lr"{" checked" if w==_PW0 else ""}>' for w in WEEKS))+
+        ''.join(f'<input type="radio" name="{k}col" id="{k}cl-p" class="lr" checked><input type="radio" name="{k}col" id="{k}cl-t" class="lr"><input type="radio" name="{k}lopt" id="{k}lo-a" class="lr" checked><input type="radio" name="{k}lopt" id="{k}lo-o" class="lr"><input type="radio" name="{k}lview" id="{k}lv-p" class="lr" checked><input type="radio" name="{k}lview" id="{k}lv-s" class="lr"><input type="radio" name="{k}lrank" id="{k}rk-t" class="lr" checked><input type="radio" name="{k}lrank" id="{k}rk-g" class="lr">' for k in ('b' if FINAL else 'bp')))
 import gzip,base64
 if FINAL:PPX=''
 elif WSP:
@@ -399,7 +399,7 @@ def _lc(k,sc):
     return (q('lo-a',f'.lsw label[for="{k}lo-a"]')+','+q('lo-o',f'.lsw label[for="{k}lo-o"]')+','+q('lv-p',f'.lvw label[for="{k}lv-p"]')+','+q('lv-s',f'.lvw label[for="{k}lv-s"]')+','+q('rk-t',f'.lrw label[for="{k}rk-t"]')+','+q('rk-g',f'.lrw label[for="{k}rk-g"]')+','+q('cl-p',f'.lcw label[for="{k}cl-p"]')+','+q('cl-t',f'.lcw label[for="{k}cl-t"]')+'{background:var(--chalk);color:var(--ink)}'
             +q('lo-o','.hrv-a')+'{display:none}'+q('lo-o','.hrv-o')+'{display:inline}'+q('lo-o','.lus-a')+'{display:none}'+q('lo-o','.lus-o')+'{display:block}'+q('lv-s','.lsv')+'{display:block}'+q('lv-s','.lpv')+'{display:none}'+q('rk-g','.pq .pqi>b.rkt')+'{display:none}'+q('rk-g','.pq .pqi>b.rkg')+'{display:block}'
             +''.join(MB.team_tiles(f'#{k}cl-t:checked~{c}') for c in sc))
-css=_lc('b',['.bkx'])+_lc('p',['.ppx','.ppn'])
+css=_lc('b',['.bkx'])+('' if FINAL else _lc('p',['.ppx','.ppn']))
 css+=(':root:not(.retro) .pox .ppk{--ca:#7fa6ff;--cb:#f59a52}.pvw{display:inline-flex;margin:0 0 14px}#pv-b:checked~.pvw label[for="pv-b"],#pv-c:checked~.pvw label[for="pv-c"],#pv-s:checked~.pvw label[for="pv-s"]{background:var(--chalk);color:var(--ink)}'
       '#pv-s:checked~.prd,#pv-s:checked~.rkey,#pv-s:checked~.bkx,#pv-s:checked~.ppk,#pv-s:checked~.pwk,#pv-s:checked~.psame,#pv-s:checked~.ppx,#pv-s:checked~.ppn,'
       '#pv-b:checked~.psk,#pv-b:checked~.psx,#pv-b:checked~.pskey,#pv-c:checked~.psk,#pv-c:checked~.psx,#pv-c:checked~.pskey,'

@@ -138,12 +138,12 @@ def card(a,b,w=None,rn=None,bye=False):
     rn (MU-15): the playoff round of the live week PW's game ("Week 16 · Semi Final" in the header); the pre-game rows are the
     bracket card's (Best lineup / Win chance, _pwin), dropped once either team has started (OC-1 / PD-4b-b)"""
     wk=w or W
-    def side(x,cl):
-        bl=byes(x,wk)
-        lst=''.join(f'<div class="mbr"><i class="pp sm p-{p[2].lower()}"><span class="ct">{p[2]}</span></i>{_bys(p[1],p[2])}</div>' for p in bl) or '<div class="mbr none">None</div>'
+    bla,blb=byes(a,wk),byes(b,wk)
+    def side(x,cl,bl):
+        lst=''.join(f'<div class="mbr"><i class="pp sm p-{p[2].lower()}"><span class="ct">{p[2]}</span></i>{_bys(p[1],p[2])}</div>' for p in bl) or '<div class="mbr none" aria-label="None">–</div>'
         return (f'<div class="mus {cl}">{chip(seed(x))}<b{_fab(x)}>{e(x)}</b><span class="mrec">{rec(x)}</span><span class="mform">{form(x)}</span></div>',
                 f'<div class="mbl {cl}">{lst}</div>')
-    sa,ba=side(a,'msl');sb,bb=side(b,'msr')
+    sa,ba=side(a,'msl',bla);sb,bb=side(b,'msr',blb)
     on=w is None and _gst(a,b)   # WP-3: the live week's game has started (_gst, live.js's rule)
     if rn is None and not on:ma,mb,pw=_pre(a,b) if w is None else _fsim(a,b,w);pa=round(pw*100);pb=100-pa
     rows=(([] if on else [('Sim pts',f'{ma:.2f}',f'{mb:.2f}',ma,mb),('Sim win',f'{pa}%',f'{pb}%',pa,pb)]) if rn is None else
@@ -153,7 +153,7 @@ def card(a,b,w=None,rn=None,bye=False):
           ('All-play',f'{T[a][10]}-{T[a][11]}',f'{T[b][10]}-{T[b][11]}',T[a][10],T[b][10]),
           *([] if bye else [('Every-week H2H',*(lambda w,l:(f'{w}-{l}',f'{l}-{w}',w,l))(sum(p[2]>q[2] for p,q in zip(WK[a],WK[b])),sum(p[2]<q[2] for p,q in zip(WK[a],WK[b]))))]),
           ('Luck',f'{T[a][12]:+.2f}',f'{T[b][12]:+.2f}',None,None),
-          *([] if rn else [('On bye',str(len(byes(a,wk))),str(len(byes(b,wk))),-len(byes(a,wk)),-len(byes(b,wk)))]),   # MU-15: no NFL byes in Weeks 15-17
+          *([] if rn else [('On bye',str(len(bla)),str(len(blb)),-len(bla),-len(blb))]),   # MU-15: no NFL byes in Weeks 15-17
           (HRLAB,*[hrval(hr_count(X['st']),hr_count(optimal(_rpool(X)))) for X in (_lux(a,w),_lux(b,w))],None,None)]
     if bye:rows=[(l,x,y,None,None) for l,x,y,_,_ in rows]
     cmp=''.join(f'<div class="mcr{" msim" if w is None and l in _SIML else ""}"><span class="{"up" if va is not None and va>vb else ""}">{x}</span><em>{l}</em><span class="{"up" if va is not None and vb>va else ""}">{y}</span></div>' for l,x,y,va,vb in rows)
@@ -165,7 +165,7 @@ def card(a,b,w=None,rn=None,bye=False):
     prev=[] if bye else [x for x in WK[a] if FULL[x[1]]==b]
     pv=''.join(f'<div class="mprev">Week {x[0]}: <b class="{"w" if x[2]>x[3] else "l"}"{_hab(a if x[2]>x[3] else b)}>{e(a) if x[2]>x[3] else e(b)}</b> won {max(x[2],x[3]):.2f}–\u2060{min(x[2],x[3]):.2f}</div>' for x in prev)
     return (f'<div class="mcard{" byec" if bye else ""}{" mstd" if on else ""}"{f' data-lv="{e(hd)}"' if lv else ""}><div class="mch"><span>{hd}{" · Live" if lv and on and not _mdone(a,b) else ""}</span></div>'
-            f'<div class="mvs">{sa}<span class="mv2">{"bye" if bye else "vs"}</span>{sb}</div><div class="mcmp">{cmp}</div>{_mft(pv+("" if rn else f'<div class="mbys"><div class="mbh">On bye</div>{ba}{bb}</div>'))}</div>')
+            f'<div class="mvs">{sa}<span class="mv2">{"bye" if bye else "vs"}</span>{sb}</div><div class="mcmp">{cmp}</div>{_mft(pv+(f'<div class="mbys"><div class="mbh">On bye</div>{ba}{bb}</div>' if (not rn and (bla or blb)) else ""))}</div>')
 def sched(t):
     o=['<div class="msh"><span>Results</span></div>'];ww=wl=0
     for x in WK[t]:
@@ -1295,7 +1295,7 @@ sec+=fcfit('.mux','__fcfR',':is(.msw>label,.msch .mop>span:first-of-type)')   # 
 # unchanged; the SIM SUB row (WP-3b) and its fitter
 css+=('.mcard.mstd .msim{display:none}.g4:not(.mstd):not(.fin) .g4o{visibility:hidden}'
       # SIM SUB row (WP-3b): the on-bye list's .mbl / .mbr declarations (new_head.html), pairs 6px apart, line 2 = .mprev's size and colour
-      '.mcmp .mss>span{font-weight:400}.mcmp .mss .mbl{gap:6px}.mcmp .mss .msp{display:flex;flex-direction:column;gap:2px;min-width:0}'
+      '.mcmp .mss>span{font-weight:400;display:flex;align-items:center}.mcmp .mss>span:last-of-type{justify-content:flex-end}.mcmp .mss .mbl{display:inline-flex;gap:7px}.mcmp .mss .msp{display:flex;flex-direction:column;gap:2px;min-width:0}'
       '.mcmp .mss .mbl.msr .msp{align-items:flex-end}.mcmp .mss .mbr,.mcmp .mss .msf,.mcmp .mss>em{white-space:nowrap}'
       '.mcmp .mss .msf{display:block;font-size:12.5px;color:var(--steel);line-height:1.2}')
 sec+=('<script>(function(){var r=document.createRange();'

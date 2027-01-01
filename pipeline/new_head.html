@@ -386,7 +386,7 @@ LB_CSS
 .mprev b{font-weight:600}
 .mprev b.w,.mprev b.l{color:var(--chalk)}
 .mbys{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:12px;margin-top:8px}
-.mbys:has(>.mbl.msl>.mbr.none){grid-template-columns:auto minmax(0,1fr)}.mbys:has(>.mbl.msr>.mbr.none){grid-template-columns:minmax(0,1fr) auto}
+.mbys:not(.mbys1):has(>.mbl.msl>.mbr.none){grid-template-columns:auto minmax(0,1fr)}.mbys:not(.mbys1):has(>.mbl.msr>.mbr.none){grid-template-columns:minmax(0,1fr) auto}
 .mbys>.mbh{grid-column:1/-1;margin-bottom:-2px;text-align:center;font-family:var(--display);font-weight:600;font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--text-dim)}
 .mbys.mbys1{grid-template-columns:minmax(0,1fr)}
 .mbl{display:flex;flex-direction:column;gap:5px;min-width:0}
