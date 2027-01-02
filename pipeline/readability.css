@@ -192,9 +192,15 @@ html,body{-webkit-text-size-adjust:100%!important;text-size-adjust:100%!importan
 @media (max-width:370px){.mug label span{font-size:13px!important}}
 .prd .prl b{white-space:normal;text-align:center;max-width:8.5em;line-height:1.1}
 /* Slate: To win row sits directly under Running total */
-.slc:has(+.sltw){padding-bottom:0!important}
+.slc:has(+.sltw:not([hidden])){padding-bottom:0!important}
+.lsv>.slx>.mcr.slc:not(.sltw):not(:has(+.sltw:not([hidden]))){border-bottom:0!important}
 .sltw{padding:3px 0 8px!important}
 .sltw em{color:var(--steel)!important}
+.slp{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-width:50px;text-align:center;font-style:normal;font-family:var(--display);font-weight:700;font-size:11.5px;line-height:1;padding:2px 5px 3px;border-radius:3px;font-variant-numeric:tabular-nums;vertical-align:middle;margin-left:6px;white-space:nowrap}
+.slp:only-child{margin-left:0}
+.slp.up{color:var(--win);background:rgba(63,214,155,.14);box-shadow:inset 0 0 0 1px rgba(63,214,155,.45)}
+.slp.dn{color:var(--fdf-dn,#ffa1ae);background:rgba(255,93,115,.14);box-shadow:inset 0 0 0 1px rgba(255,93,115,.45)}
+.slp.ev{color:var(--steel);background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 1px var(--line)}
 /* Points columns run the full height of the row, like the position band: final = green/red, projected = neutral */
 .cr.lu .cv.act,.cr.lu .cv.pjc{align-self:stretch;margin-block:-8px;display:flex;align-items:stretch;justify-content:center!important;padding:0!important}
 .cr.lu .cv .fs{width:100%!important;height:auto!important;min-height:0!important;border-radius:0!important;gap:4px!important}
@@ -1795,6 +1801,8 @@ html:not(.retro) :is(.pane-mu,.pane-po) .fs6 .cr.lu:not(.psr) .cv{font-size:14px
   .lsv>.slx>.mcr.slh>span,.lsv>.slx>.mcr.slc .sqo::before{font-size:15px}
   .lsv>.slx>.mcr.slc>span,.lsv>.slx>.mcr.slh .sqo::before,.lsv>.slx>.mcr.sltw>b.slw{font-size:12.5px}
   .lsv>.slx>.mcr:is(.slh,.slc) small,.lsv>.slx>.mcr:is(.slh,.slc) .dlt{font-size:11px}
+  .lsv>.slx>.mcr.sltw .slp{min-width:44px;font-size:11px;padding-inline:4px;margin-left:5px}
+  .lsv>.slx>.mcr.sltw .slp:only-child{margin-left:0}
   .lsv>:is(.slx,.slx[data-sw])>.mcr:is(.slh,.slc)>:is(span:first-of-type,b.slw) :is(.dlt,small.sq){margin-right:3px}
   .lsv>:is(.slx,.slx[data-sw])>.mcr:is(.slh,.slc)>span:last-of-type :is(.dlt,small.sq){margin-left:3px}
 }

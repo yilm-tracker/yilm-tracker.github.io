@@ -53,27 +53,38 @@
         if(!n)return;
         if(sel==='.lus-a')band.querySelectorAll('[data-r]').forEach(function(sp,i){var v=sp.querySelector('.llv'),q=S[i?'b':'a'];if(!v)return;
           if(q[1]){v.className='llv fz';v.removeAttribute('title');v.textContent='Final'}else{v.className='llv';v.title='Live projection';v.textContent=f2(q[0])}});
-        // slate by slate (2026-11-13): finished slates (every game in them over, from the scores feed, not the slate chip)
-        // keep the gap as it stood when they ended, G = actual points in slates up to it + pre-game projection (data-j)
-        // after it; the current slate (first not finished) shows the live gap; later slates and No game: empty
-        var D=r2(r2(S.a[0])-r2(S.b[0])),X=[];
+        // slate by slate (SO-2): entering-slate gap |G_A - G_B| (actuals in slates < k + pre-game projection data-j from k
+        // onward) for k <= cur (or all non-Bye slates if cur === -1), plus net-over-projection pill for finished players in k
+        // ('Proj need · net', or 'Net vs proj' alone when tied entering or trailing has no starters left); later & Bye hidden
+        var X=[];
         bk.querySelectorAll(':scope>.lsv>.slx').forEach(function(sx){
-          var q={el:sx,bye:sx.classList.contains('sx-bye'),fin:true,n:0,act:[0,0],pj:[0,0],gm:[false,false]};   // gm: a starter with a game in this slate
+          var q={el:sx,bye:sx.classList.contains('sx-bye'),fin:true,n:0,act:[0,0],pj:[0,0],gm:[false,false],finAct:[0,0],finPj:[0,0],finAny:[false,false]};   // gm: a starter with a game in this slate
           sx.querySelectorAll('.cv').forEach(function(el){if(el.dataset.x===undefined)return;q.n++;
             var i=el.classList.contains('a')?0:1,r=lx(el,st,pp,lf);if(el.dataset.p)q.fin=q.fin&&r[1];if(r[1]||!el.dataset.p)q.act[i]+=r[0];   // a starter without a game line (no data-p) never holds a slate open
-            q.pj[i]+=el.dataset.j!==undefined?+el.dataset.j:+el.dataset.x;if(el.dataset.p)q.gm[i]=true});
+            var pj=el.dataset.j!==undefined?+el.dataset.j:+el.dataset.x;q.pj[i]+=pj;if(el.dataset.p)q.gm[i]=true;
+            if(r[1]&&el.dataset.p){q.finAct[i]+=r[0];q.finPj[i]+=pj;q.finAny[i]=true}});
           X.push(q)});
         var cur=-1;for(var k=0;k<X.length;k++)if(!X[k].bye&&!(X[k].n&&X[k].fin)){cur=k;break}
         X.forEach(function(q,k){
-          var c=q.el.querySelector('.sltw');if(!c)return;c=c.querySelectorAll(':scope>span');if(c.length!==2)return;
-          var d=null,lt=[false,false];
-          if(q.bye||(cur>=0&&k>cur)){}                                           // later slates and No game: empty
-          else if(k===cur){d=D;lt=[S.a[2],S.b[2]]}                                // current slate: the live gap
-          else{var g=[0,0];X.forEach(function(p,m){for(var i=0;i<2;i++){g[i]+=(!p.bye&&m<=k)?p.act[i]:p.pj[i];
-                if(!p.bye&&m>k&&p.gm[i])lt[i]=true}});   // '–' only if nobody played after it
-            d=r2(r2(g[0])-r2(g[1]))}                                              // finished slate: frozen at its end
-          var tr=d===null?-1:d<=-0.005?0:d>=0.005?1:-1;
-          for(var i=0;i<2;i++){var v='+'+Math.abs(d).toFixed(2),h=i!==tr?'':lt[i]?'<i class="dlt dn" data-l="+" data-r="'+v.slice(-1)+'">'+v+'</i>':'\u2013';if(c[i].innerHTML!==h)c[i].innerHTML=h}
+          var c=q.el.querySelector('.sltw');
+          if(c){var sp=c.querySelectorAll(':scope>span');if(sp.length===2){
+            var d=null,lt=[false,false],hid=q.bye||(cur>=0&&k>cur),hf=q.finAny[0]||q.finAny[1];
+            c.hidden=hid;
+            if(!hid){
+              var g=[0,0];X.forEach(function(p,m){for(var i=0;i<2;i++){g[i]+=(!p.bye&&m<k)?p.act[i]:p.pj[i];
+                    if(!p.bye&&m>=k&&p.gm[i])lt[i]=true}});
+              d=r2(r2(g[0])-r2(g[1]))}                                              // entering-slate gap for k<=cur (or all if cur===-1)
+            var tr=d===null?-1:d<=-0.005?0:d>=0.005?1:-1,noNeed=(tr===-1||!lt[tr]);
+            if(!hid){var em=c.querySelector('em');if(em)em.textContent=hf?(noNeed?'Net vs proj':'Proj need \u00b7 net'):'Needs over proj'}
+            var na=r2((q.finAny[0]?q.finAct[0]-q.finPj[0]:0)-(q.finAny[1]?q.finAct[1]-q.finPj[1]:0)),nb=r2(-na);
+            function pill(pv){var ac=pv>=0.005?'up':pv<=-0.005?'dn':'ev',ps=(pv>=0.005?'+':pv<=-0.005?'\u2212':'\u00b1')+Math.abs(pv).toFixed(2);return '<i class="slp '+ac+'">'+ps+'</i>'}
+            for(var i=0;i<2;i++){var h='';
+              if(!hid){
+                if(i===tr){var v=Math.abs(d).toFixed(2),tg=lt[i]?'<i class="dlt dn" data-l="'+v[0]+'" data-r="'+v.slice(-1)+'">'+v+'</i>':'\u2013';h=hf?(lt[i]?tg+pill(i===0?na:nb):pill(i===0?na:nb)):tg}
+                else if(tr===-1&&hf){if(i===0&&na>=0.005)h=pill(na);else if(i===1&&nb>=0.005)h=pill(nb);else if(i===0&&Math.abs(na)<0.005)h=pill(0)}
+              }
+              if(sp[i].innerHTML!==h)sp[i].innerHTML=h}
+          }}
         });
       });
     });

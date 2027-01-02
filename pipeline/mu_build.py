@@ -468,14 +468,15 @@ def sview(sa,sb,sid_a=None,sid_b=None,fut=False,bye=False):
             s=_slate(_pw(p),p[3]);k=s[0] if s else ('9','~');lab=s[1] if s else 'No game'
             g=groups.setdefault(k,{'lab':lab,'a':[],'b':[]});g[side].append(p)
     o=[];ca=cb=pa=pb=0.0;strip=[];rda=[0.0,False];rdb=[0.0,False]
-    # Needs over proj, slate by slate (2026-11-13, Nicklaus; replaces the same-figure-on-every-unfinished-slate rule).
+    # Needs over proj / Proj need · net, slate by slate (SO-2, entering-slate model).
     # Slates in kickoff order; Final = every game in it finished. Current slate = the first slate not Final (live, or the
-    # next to start). Finished slate S: the gap between G_A(S) and G_B(S), G_X(S) = actual points of X's starters in slates
-    # <= S + pre-game projection of X's starters after S (No game group included at its projection, as .llv does), each
-    # side to 0.1 as shown, on the side trailing at that point; trailing side with no starter in a slate after S: '–'.
-    # Current slate: the live gap |llv A - llv B| as shown (_llr), as the Points band. Later slates and No game: empty
-    # line. Level (under 0.05): empty. live.js applies the same rule on every poll.
-    KS=sorted(groups);LA,LB=_llr(sa),_llr(sb);LD=_r2(LA-LB) if LA>=LB else -_r2(LB-LA)
+    # next to start). Every non-Bye slate k <= CUR (or all non-Bye slates if CUR is None) shows the unsigned red target
+    # |G_A - G_B| entering slate k (actuals in slates < k + pre-game projections from slate k onward) on the trailing side
+    # ('–' if that side has no starter with a game in m >= k). When at least one starter in slate k has finished, the label
+    # becomes 'Proj need · net' and the net-over-projection pill ±X.XX ((act_A - pj_A) - (act_B - pj_B) for finished
+    # ('Proj need · net', or 'Net vs proj' alone when tied entering or trailing has no starters left); later slates (k > CUR)
+    # emit hidden; No game (Bye) is omitted. live.js applies the same rule on every poll.
+    KS=sorted(groups)
     def _st(k):
         g=groups[k]
         if g['lab']=='No game':return 'Bye'
@@ -484,24 +485,39 @@ def sview(sa,sb,sid_a=None,sid_b=None,fut=False,bye=False):
     STS={k:_st(k) for k in KS}
     CUR=next((k for k in KS if STS[k] not in('Final','Bye')),None)   # None: every slate finished
     if fut:CUR=()   # a projected week (Matchups future weeks 2026-11-13, Playoffs 2026-11-14): no current slate, every slate is later (no need line, running total "– (proj)")
-    def _G(L,k):   # G_X(S) for the finished slate k, to 0.01 as shown
-        return _r2(sum((p[5] if (_slk(p)<=k and STS[_slk(p)]!='Bye') else p[4]) for p in L if p))
+    def _G_before(L,k):   # G_X entering slate k: actual points of X's starters in slates < k + pre-game projection from slate k onward
+        return _r2(sum((p[5] if (_slk(p)<k and STS[_slk(p)]!='Bye') else p[4]) for p in L if p))
     def _slk(p):
         s=_slate(_pw(p),p[3]);return s[0] if s else ('9','~')
-    def _after(L,k):   # a starter with a game in a slate after k (as things stood when k ended: fixed once k is finished)
-        return any(p and p[6] and _slk(p)>k and STS[_slk(p)]!='Bye' for p in L)
-    def need_row(k,gh=''):
-        if bye:return ''
-        cell=['','']
+    def _from(L,k):   # a starter with a game in slate k or later
+        return any(p and p[6] and _slk(p)>=k and STS[_slk(p)]!='Bye' for p in L)
+    def need_row(k,sda,sdb,gh=''):
+        if bye or fut:return ''
         st=STS[k]
-        if st=='Bye' or (CUR is not None and k>CUR):d=None              # later slates and No game: empty line
-        elif k==CUR:d=LD;lf=lambda t:_left((sa,sb)[t])                   # current slate: the live gap
-        else:ga,gb=_G(sa,k),_G(sb,k);d=_r2(ga-gb) if ga>=gb else -_r2(gb-ga);lf=lambda t:_after((sa,sb)[t],k)  # finished slate: frozen at its end
-        if d is not None:
-            tr=0 if d<=-0.005 else 1 if d>=0.005 else None
-            if tr is not None:
-                v=f'+{abs(d):.2f}';cell[tr]=f'<i class="dlt dn" data-l="+" data-r="{v[-1]}">{v}</i>' if lf(tr) else '–'   # live.js writes the same string
-        return f'<div class="mcr slc sltw">{gh}<span>{cell[0]}</span><em>Needs over proj</em><span>{cell[1]}</span></div>'
+        if st=='Bye':return ''
+        if CUR is not None and k>CUR:return f'<div class="mcr slc sltw" hidden>{gh}<span></span><em>Needs over proj</em><span></span></div>'
+        has_fin=(sda is not None or sdb is not None)
+        cell=['','']
+        ga,gb=_G_before(sa,k),_G_before(sb,k);d=_r2(ga-gb) if ga>=gb else -_r2(gb-ga);lf=lambda t:_from((sa,sb)[t],k)
+        tr=0 if d<=-0.005 else 1 if d>=0.005 else None
+        no_need=(tr is None or not lf(tr))
+        lab=('Net vs proj' if no_need else 'Proj need · net') if has_fin else 'Needs over proj'
+        na=_r2((sda or 0.0)-(sdb or 0.0));nb=_r2(-na)
+        def pill(v):
+            c='up' if v>=0.005 else 'dn' if v<=-0.005 else 'ev'
+            s=f'{"+" if v>=0.005 else "−" if v<=-0.005 else "±"}{abs(v):.2f}'
+            return f'<i class="slp {c}">{s}</i>'
+        if tr is not None:
+            if lf(tr):
+                v=f'{abs(d):.2f}';targ=f'<i class="dlt dn" data-l="{v[0]}" data-r="{v[-1]}">{v}</i>'
+                cell[tr]=f'{targ}{pill(na if tr==0 else nb)}' if has_fin else targ
+            else:
+                cell[tr]=pill(na if tr==0 else nb) if has_fin else '–'
+        elif has_fin:
+            if na>=0.005:cell[0]=pill(na)
+            elif nb>=0.005:cell[1]=pill(nb)
+            else:cell[0]=pill(0.0)
+        return f'<div class="mcr slc sltw">{gh}<span>{cell[0]}</span><em>{lab}</em><span>{cell[1]}</span></div>'
     for ki,k in enumerate(KS):
         g=groups[k]
         for sd in 'ab':g[sd].sort(key=lambda p:(_PO.get(p[1],9),-p[4]))
@@ -514,16 +530,17 @@ def sview(sa,sb,sid_a=None,sid_b=None,fut=False,bye=False):
         if sda is not None:rda[0]+=sda;rda[1]=True
         if sdb is not None:rdb[0]+=sdb;rdb[1]=True
         started=st in('Final','Live')
-        def dl(v):
+        def dl(v,bear=False):
             if v is None:return ''
             c='up' if v>=0.005 else 'dn' if v<=-0.005 else 'ev'
-            return f'<i class="dlt {c}">{"+" if v>=0.005 else "−" if v<=-0.005 else "±"}{abs(v):.2f}</i>'
+            s=f'{"+" if v>=0.005 else "−" if v<=-0.005 else "±"}{abs(v):.2f}'
+            return f'<i class="dlt {c}"{f" data-l=\"{s[0]}\" data-r=\"{s[-1]}\"" if bear else ""}>{s}</i>'
         fa=lambda x,j:(f'{x:.2f}' if started else '–')+f' <small>({j:.2f})</small>'
-        _lt=CUR is not None and (st=='Bye' or k>CUR)   # later slate, and No game until every slate is Final: no actual, no margin (as the SLATE row of an upcoming slate)
-        ((h1a,h1b),(h2a,h2b)),gh,sw=_slcard([(f"{xa:.2f}" if started else "–",f"{ja:.2f}",dl(sda)),(f"{xb:.2f}" if started else "–",f"{jb:.2f}",dl(sdb))],
+        _lt=(st=='Upcoming') or (st=='Bye' and CUR is not None)   # unstarted slates, and No game until every slate is Final: no actual, no margin (as the SLATE row of an upcoming slate)
+        ((h1a,h1b),(h2a,h2b)),gh,sw=_slcard([(f"{xa:.2f}" if started else "–",f"{ja:.2f}",""),(f"{xb:.2f}" if started else "–",f"{jb:.2f}","")],
             [("–",f"{pa:.2f}",""),("–",f"{pb:.2f}","")] if _lt else [(f"{ca:.2f}",f"{pa:.2f}",dl(rda[0] if rda[1] else None)),(f"{cb:.2f}",f"{pb:.2f}",dl(rdb[0] if rdb[1] else None))])
         o.append(f'<div class="slx sx-{st.lower()}"{sw}><div class="slg"><b>{g["lab"]}</b><em>{len(g["a"])}<u>·</u>{len(g["b"])} starters</em><i class="ss {st.lower()}">{st}</i></div><div class="mcr slh"><span class="{"up" if not bye and started and xa>xb else ""}">{h1a}</span><em>Slate</em><span class="{"up" if not bye and started and xb>xa else ""}">{h1b}</span></div>'
-                 +f'<div class="mcr slc"><span>{h2a}</span><em>Running total</em><span>{h2b}</span></div>'+need_row(k,gh))
+                 +f'<div class="mcr slc"><span>{h2a}</span><em>Running total</em><span>{h2b}</span></div>'+need_row(k,sda,sdb,gh))
         for i in range(max(len(g['a']),len(g['b']))):
             x=g['a'][i] if i<len(g['a']) else None;y=g['b'][i] if i<len(g['b']) else None;r=lrow(x,y,'')
             if sid_a is not None and x and x[0] not in sid_a:r=_swp(r,'a')
@@ -816,61 +833,60 @@ def needchk(h,where):
     except Exception as x:print(f'WARNING needs-check {where}: check failed ({x!r})',file=sys.stderr)   # never fatal
 def _needchk(h,where):
     import sys
-    """build check (2026-11-13, slate by slate), never fatal. In every slate view (Actual and Optimal): a finished slate's
-    'Needs over proj' figure = |G A - G B| recomputed from the Running total rows (G(S) = actual through S + pre-game
-    projection after S = running actual(S) + running projection(last) - running projection(S)), on the side trailing at
-    that point, to 0.035 (three figures shown to 0.01 per side); the current slate (first not Final) = |llv A - llv B| as
-    shown in the Points band (Actual only; a side whose band says Final reads its total), to 0.01; later slates and No game:
-    empty"""
-    n=bad=0;mx=0.0;nf=0
-    num=lambda x:float(x.replace('−','-'))
-    h=re.sub(r'<b class="slw"[^>]*>.*?</b>','',h)   # the Needs row's hidden group copies (slate figures, SO-1)
+    """build check (entering-slate Needs over proj): for every non-Bye slate i <= cur (Actual and Optimal, or all non-Bye
+    slates if cur is None), 'Needs over proj' = |G_A - G_B| entering slate i (actuals in slates < i + pre-game projections
+    from slate i onward), within 0.035; later slates and No game: empty."""
+    n=bad=0;mx=0.0;nf=0;n_net=0
+    h=re.sub(r'<b class="slw"[^>]*>.*?</b>','',h)   # the Needs rows' hidden group copies (slate figures, SO-1)
     sg=re.split(r'<div class="lus(?: fs6)?"((?: data-fw="\d+")?(?: data-bye="1")?)>',h)
     for fw,lu in zip(sg[1::2],sg[2::2]):
         if 'data-bye="1"' in fw:continue
         parts=lu.split('<div class="lus-o">',1)
         pj=fw or 'starters as set in Sleeper now' in lu[:3000]   # projected lineups (Matchups future weeks, Playoffs, 2026-11-14): no need figure
-        if pj:   # every slate a later slate: need line empty, running total "– (proj)"
+        if pj:   # every slate a later slate: need line omitted/hidden, running total "– (proj)"
             for part in parts:
                 if '<div class="lsv">' not in part:continue
                 for sl in part.split('<div class="lsv">',1)[1].split('<div class="slx ')[1:]:
                     rt=re.search(r'<div class="mcr slc"><span>(.*?)</span><em>Running total</em><span>(.*?)</span></div>',sl).groups()
-                    ca,cb=re.search(r'<div class="mcr slc sltw"><span>(.*?)</span><em>Needs over proj</em><span>(.*?)</span></div>',sl).groups()
+                    mw=re.search(r'<div class="mcr slc sltw"([^>]*)><span>(.*?)</span><em>(?:Needs over proj|Proj need · net|Net vs proj)</em><span>(.*?)</span></div>',sl)
+                    ca,cb=(mw.group(2),mw.group(3)) if mw else ('','')
                     nf+=1
-                    if ca or cb or not all(_rtp(x) and _rtp(x)[0]=='–' for x in rt):bad+=1;print(f'WARNING needs-check {where}: projected lineup{fw} shows "{ca}{cb}" / {rt!r}',file=sys.stderr)
+                    if (mw and 'hidden' not in mw.group(1)) or ca or cb or not all(_rtp(x) and _rtp(x)[0]=='–' for x in rt):
+                        bad+=1;print(f'WARNING needs-check {where}: projected lineup{fw} shows "{ca}{cb}" / {rt!r}',file=sys.stderr)
             continue
         for pi,part in enumerate(parts):
             if '<div class="lsv">' not in part:continue
-            la=lb=None
-            m=re.search(r'<div class="mcr ltot lsb">(.*?)<em>Points</em>(.*?)</div>',part) if pi==0 else None
-            if m:
-                def lv(x):
-                    v=re.search(r'class="llv[^"]*"[^>]*>([^<]*)<',x).group(1)
-                    return float(re.search(r'class="lt-v">([^<]*)<',x).group(1).replace('–','0')) if v=='Final' else float(v)
-                la,lb=lv(m.group(1)),lv(m.group(2))
             sv=part.split('<div class="lsv">',1)[1]
             rows=[]
             for sl in sv.split('<div class="slx ')[1:]:
                 sx=sl[:sl.index('"')]
                 rt=re.search(r'<div class="mcr slc"><span>(.*?)</span><em>Running total</em><span>(.*?)</span></div>',sl).groups()
-                ca,cb=re.search(r'<div class="mcr slc sltw"><span>(.*?)</span><em>Needs over proj</em><span>(.*?)</span></div>',sl).groups()
+                mw=re.search(r'<div class="mcr slc sltw"([^>]*)><span>(.*?)</span><em>(Needs over proj|Proj need · net|Net vs proj)</em><span>(.*?)</span></div>',sl)
+                hid=None if not mw else ('hidden' in mw.group(1))
+                ca,lab,cb=(mw.group(2),mw.group(3),mw.group(4)) if mw else ('','','')
                 rv=[_rtp(x) for x in rt]
                 if not all(rv):bad+=1;print(f'WARNING needs-check {where}: unread running total {rt!r}',file=sys.stderr);continue
-                rows.append((sx,[(None if r[0]=='–' else float(r[0]),float(r[1])) for r in rv],ca,cb))
+                rows.append((sx,[(None if r[0]=='–' else float(r[0]),float(r[1])) for r in rv],hid,lab,ca,cb))
             if not rows:continue
             ptot=[rows[-1][1][0][1],rows[-1][1][1][1]]
             cur=next((i for i,r in enumerate(rows) if r[0] not in('sx-final','sx-bye')),None)
-            for i,(sx,rv,ca,cb) in enumerate(rows):
-                fig=[re.search(r'\+([\d.]+)<',c) for c in (ca,cb)]
+            for i,(sx,rv,hid,lab,ca,cb) in enumerate(rows):
+                fig=[re.search(r'<i class="dlt[^>]*>([\d.]+)</i>',c) for c in (ca,cb)]
+                pm=[re.search(r'<i class="slp [^"]*">([+\u2212\u00b1]?[\d.]+)</i>',x) for x in (ca,cb)]
                 if sx=='sx-bye' or (cur is not None and i>cur):
-                    if ca or cb:bad+=1;print(f'WARNING needs-check {where}: {sx} slate {i+1} (later / No game) shows "{ca}{cb}"',file=sys.stderr)
+                    if hid is False or ca or cb:bad+=1;print(f'WARNING needs-check {where}: {sx} slate {i+1} (later / No game) visible or shows "{ca}{cb}"',file=sys.stderr)
                     continue
-                if i==cur:
-                    if la is None:continue   # Optimal: no live projection on the page
-                    ga,gb=la,lb;tol=0.01
+                if hid is not False:bad+=1;print(f'WARNING needs-check {where}: {sx} slate {i+1} sltw missing or hidden',file=sys.stderr);continue
+                has_pill=any(pm);has_dlt=any(fig)
+                exp_lab=('Proj need · net' if has_dlt else 'Net vs proj') if has_pill else 'Needs over proj'
+                if lab!=exp_lab:bad+=1;print(f'WARNING needs-check {where}: {sx} slate {i+1} label "{lab}" != "{exp_lab}"',file=sys.stderr)
+                if sx=='sx-final' and not has_pill:bad+=1;print(f'WARNING needs-check {where}: {sx} slate {i+1} Final missing pill',file=sys.stderr)
+                if i==0:
+                    ga,gb=ptot[0],ptot[1];tol=0.035
                 else:
-                    if rv[0][0] is None or rv[1][0] is None:bad+=1;print(f'WARNING needs-check {where}: finished slate {i+1} has no running actual',file=sys.stderr);continue
-                    ga=rv[0][0]+ptot[0]-rv[0][1];gb=rv[1][0]+ptot[1]-rv[1][1];tol=0.035
+                    pv=rows[i-1][1]
+                    if pv[0][0] is None or pv[1][0] is None:bad+=1;print(f'WARNING needs-check {where}: slate {i+1} prior slate has no running actual',file=sys.stderr);continue
+                    ga=pv[0][0]+ptot[0]-pv[0][1];gb=pv[1][0]+ptot[1]-pv[1][1];tol=0.035
                 d=ga-gb;tr=0 if d<=-0.005 else 1 if d>=0.005 else None
                 for s in (0,1):
                     f=fig[s];c=(ca,cb)[s]
@@ -878,11 +894,25 @@ def _needchk(h,where):
                         if c and abs(d)>=0.005+tol:bad+=1;print(f'WARNING needs-check {where}: {sx} slate {i+1} side {"ab"[s]} shows "{c}" but is not trailing ({ga:.2f} vs {gb:.2f})',file=sys.stderr)
                         continue
                     if not f:
-                        if c!='–' and abs(d)>=0.005+tol:bad+=1;print(f'WARNING needs-check {where}: {sx} slate {i+1} side {"ab"[s]} empty, gap {abs(d):.2f}',file=sys.stderr)
+                        if not (c=='–' or pm[s]) and abs(d)>=0.005+tol:bad+=1;print(f'WARNING needs-check {where}: {sx} slate {i+1} side {"ab"[s]} empty, gap {abs(d):.2f}',file=sys.stderr)
                         continue
                     n+=1;e=abs(float(f.group(1))-abs(d));mx=max(mx,e)
-                    if e>tol+1e-9:bad+=1;print(f'WARNING needs-check {where}: {sx} slate {i+1} side {"ab"[s]} shows +{f.group(1)}, recomputed {abs(d):.2f} ({ga:.2f} vs {gb:.2f})',file=sys.stderr)
-    print(f'needs-check {where}: {n} figures checked, {bad} off, max diff {mx:.2f}'+(f', {nf} projected slates empty' if nf else ''),file=sys.stderr)   # stderr: the build runs this with stdout discarded
+                    if e>tol+1e-9:bad+=1;print(f'WARNING needs-check {where}: {sx} slate {i+1} side {"ab"[s]} shows {f.group(1)}, recomputed {abs(d):.2f} ({ga:.2f} vs {gb:.2f})',file=sys.stderr)
+                if sx=='sx-final':
+                    pop=[s for s in (0,1) if pm[s]]
+                    if len(pop)!=1:bad+=1;print(f'WARNING needs-check {where}: {sx} slate {i+1} slp sides={pop}',file=sys.stderr);continue
+                    ps=pop[0]
+                    if tr is not None and abs(d)>=0.005+tol and ps!=tr:
+                        bad+=1;print(f'WARNING needs-check {where}: {sx} slate {i+1} slp on side {"ab"[ps]} != trailing {"ab"[tr]}',file=sys.stderr)
+                    val=float(pm[ps].group(1).replace('\u2212','-').replace('\u00b1',''))
+                    na_shown=val if ps==0 else -val
+                    if i+1<len(rows) and rows[i+1][0]!='sx-bye':
+                        nx=rows[i][1]
+                        if nx[0][0] is not None and nx[1][0] is not None:
+                            ga_nx=nx[0][0]+ptot[0]-nx[0][1];gb_nx=nx[1][0]+ptot[1]-nx[1][1]
+                            ce=abs(((ga-gb)+na_shown)-(ga_nx-gb_nx));mx=max(mx,ce);n_net+=1
+                            if ce>tol+1e-9:bad+=1;print(f'WARNING needs-check {where}: {sx} slate {i+1} net chain {(ga-gb):.2f} + {na_shown:.2f} != {(ga_nx-gb_nx):.2f}',file=sys.stderr)
+    print(f'needs-check {where}: {n} figures checked ({n_net} net chains), {bad} off, max diff {mx:.2f}'+(f', {nf} projected slates empty' if nf else ''),file=sys.stderr)   # stderr: the build runs this with stdout discarded
 def _lp(t):
     st=[p for p in LW['out'][str(RID[t])]['st'] if p];x=[_lx(p) for p in st];s2=sum(p[4]**2 for p in st)
     return sum(e for e,_ in x),(TSD**2*sum(w*p[4]**2 for (_,w),p in zip(x,st))/s2 if s2 else 0.0)
@@ -1331,7 +1361,7 @@ css+=('.lsv>.slx>.mcr:is(.slh,.slc){--sl-gap:30.47px;--sl-gap-min:10.35px;'   # 
       '.lsv>.slx>.mcr:is(.slh,.slc)>span:first-of-type{grid-area:1/1;white-space:nowrap;text-align:right}'
       '.lsv>.slx>.mcr:is(.slh,.slc)>span:last-of-type{grid-area:1/5;white-space:nowrap;text-align:left}'
       '.lsv>.slx>.mcr:is(.slh,.slc)>em{grid-area:1/3;padding:0 0 0 .1em;white-space:nowrap}'   # left padding = the label's letter-spacing (new_head.html .mcr em): its trailing spacing no longer pulls the ink off the column centre
-      '.lsv>.slx>.mcr:is(.slh,.slc)>em::before{content:"Running total"}.lsv>.slx>.mcr:is(.slh,.slc)>em::after{content:"Needs over proj"}'   # one label column: the widest of the three labels
+      '.lsv>.slx>.mcr:is(.slh,.slc)>em::before{content:"Running total"}.lsv>.slx>.mcr:is(.slh,.slc)>em::after{content:"Needs over proj"}'   # one label column: the widest of the labels
       '.lsv>.slx>.mcr:is(.slh,.slc)>em::before,.lsv>.slx>.mcr:is(.slh,.slc)>em::after{display:block;height:0;overflow:hidden;visibility:hidden}'
       '.lsv>.slx>.mcr.sltw>b.slw{grid-area:1/1;visibility:hidden;white-space:nowrap;font-family:var(--display);font-weight:600;font-size:14px;font-variant-numeric:tabular-nums}'   # = .slc>span (new_head.html)
       '.lsv>.slx>.mcr.sltw>b.slw+b.slw{grid-area:1/5}.lsv>.slx>.mcr.sltw>b.slw .sq{vertical-align:top}'
@@ -1348,7 +1378,7 @@ css+=('.lsv>.slx>.mcr:is(.slh,.slc){--sl-gap:30.47px;--sl-gap-min:10.35px;'   # 
       '@media (max-width:440px){.lsv>.slx[data-sw]>.mcr:is(.slh,.slc)>:is(span:first-of-type,b.slw) .dlt{margin-right:.2em}.lsv>.slx[data-sw]>.mcr:is(.slh,.slc)>span:last-of-type .dlt{margin-left:.2em}}'   # fallback b, widest cards at the phone step: change to projection = the change font's word space (Barlow Condensed .2em) instead of 5px
       '.lsv>.slx>.mcr:is(.slh,.slc)>span:first-of-type :is(.slv,small){left:calc(var(--br,0)*1em)}.lsv>.slx>.mcr:is(.slh,.slc)>span:last-of-type :is(.slv,small){left:calc(var(--bl,0)*-1em)}'
       '.lsv>.slx>.mcr:is(.slh,.slc):not(.sltw)>span:first-of-type .dlt{left:calc(var(--bl,0)*-1em)}.lsv>.slx>.mcr:is(.slh,.slc):not(.sltw)>span:last-of-type .dlt{left:calc(var(--br,0)*1em)}'
-      '.lsv>.slx>.mcr.sltw>span:first-of-type .dlt{left:calc(var(--br,0)*1em)}.lsv>.slx>.mcr.sltw>span:last-of-type .dlt{left:calc(var(--bl,0)*-1em)}')
+      '.lsv>.slx>.mcr.sltw>span:first-of-type .dlt{left:calc(var(--br,0)*1em)}.lsv>.slx>.mcr.sltw>span:last-of-type .dlt{left:calc(var(--bl,0)*-1em)}.lsv>.slx>.mcr.sltw>span:first-of-type .dlt:has(+.slp){left:0}')
 css+=('.mup>.mcard{margin-top:20px}.mup>.lus{margin-top:4px}'
      '.mpk{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:0 0 12px}.mpk label:last-child:nth-child(odd){grid-column:1/-1;justify-self:center;width:calc(50% - 2.5px)}'
       '.mop .mrc{font-style:normal;flex:none;color:var(--steel);font-size:.86em;font-variant-numeric:tabular-nums;margin-left:6px}'
